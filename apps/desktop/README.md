@@ -1,7 +1,8 @@
 # Madi desktop migration
 
-This is an **isolated, debug-only UI parity harness**, not the Madi product.
-The existing `apps/macos` app remains the shipping implementation.
+The Windows x64 host provides CPU file transcription in a portable ZIP.
+On macOS this directory builds the debug UI parity harness. The shipping
+Mac app is in `apps/macos` and uses Metal.
 The host has its own `tv.devart.madi.parity` identifier and persists its settings
 separately. On macOS it reads the original model locations and initial settings,
 exposes explicit model downloads, and connects file/live transcription,
@@ -112,3 +113,26 @@ approved parity exceptions.
 
 See `docs/TAURI_MIGRATION_PLAN.md`, `docs/TAURI_MIGRATION_STATUS.md` and
 `design/parity/README.md` at the repository root for gates and evidence.
+
+### Windows x64 file transcription
+
+The Windows file runtime uses the same Whisper large-v3-turbo Q8 model and word
+alignment as the Mac. It opens PCM and IEEE-float WAV files, mixes channels to
+mono, and converts the sample rate to 16 kHz. On first launch, download the Q8
+model in the app. Choose a WAV, start transcription, and select **Detail** to
+inspect each word's start and end. The portable distribution needs the Evergreen
+WebView2 Runtime on the user's PC.
+
+Build on Windows x64 with the repository Rust toolchain, MSVC build tools, Node,
+Python 3 and Zig 0.14.1 on PATH (or set `ZIG`). From `apps/desktop`:
+
+```powershell
+npm ci
+npm run tauri -- build --no-bundle
+python ../../scripts/prepare_windows_cpu.py --package-host ../../target/release/madi-desktop.exe
+```
+
+The ZIP is written to `out/Madi-Windows-x64.zip`. Extract the entire directory
+before launching Madi.exe. The build verifies hashes for the small model assets
+and the OpenBLAS Windows DLL. First-run model installation verifies the larger
+Q8 download separately.

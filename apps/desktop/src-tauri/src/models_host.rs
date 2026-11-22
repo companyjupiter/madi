@@ -1,7 +1,7 @@
 use madi_core::model_setup::ModelSetupCommand;
 use madi_platform::model_setup_service::{ModelSetupService, ModelSnapshot};
 use std::sync::atomic::{AtomicU8, Ordering};
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 use tauri::Emitter;
 use tauri::Manager;
 
@@ -43,9 +43,27 @@ pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             shutdown: AtomicU8::new(0),
         }
     };
-    // Windows remains the explicit setup parity harness until its native model/
-    // ASR integration exists. Do not start macOS model downloads on that host.
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    let host = {
+        let locations = crate::files_host::model_locations(app.handle())?;
+        let events = app.handle().clone();
+        let service = ModelSetupService::new(
+            locations,
+            0,
+            None,
+            |bytes| format!("{} MiB", bytes.div_ceil(1024 * 1024)),
+            move |snapshot| {
+                for label in ["main", "settings"] {
+                    let _ = events.emit_to(label, "models-changed", &snapshot);
+                }
+            },
+        );
+        ModelsHost {
+            service: Some(service),
+            shutdown: AtomicU8::new(0),
+        }
+    };
+    #[cfg(not(any(target_os = "macos", windows)))]
     let host = ModelsHost {
         service: None,
         shutdown: AtomicU8::new(0),

@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-# This first host is an isolated parity harness, never a releasable product.
+# The macOS parity harness is debug-only. Windows also builds the WAV file host.
 default = ["parity-harness"]
 parity-harness = []
 custom-protocol = ["tauri/custom-protocol"]

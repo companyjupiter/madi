@@ -3,12 +3,16 @@ use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(windows)]
+mod windows;
 
 /// Must be called on AppKit's main thread. Cancellation preserves the old selection.
 pub fn choose() -> Result<Option<PathBuf>, &'static str> {
     #[cfg(target_os = "macos")]
     return macos::choose();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    return windows::choose();
+    #[cfg(not(any(target_os = "macos", windows)))]
     Err("native media selection is not implemented on this platform")
 }
 
@@ -17,7 +21,12 @@ pub fn choose() -> Result<Option<PathBuf>, &'static str> {
 pub fn accepts_drop(path: &Path) -> bool {
     #[cfg(target_os = "macos")]
     return macos::accepts_drop(path);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    return path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+        && path.is_file();
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = path;
         false

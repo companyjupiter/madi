@@ -1,3 +1,4 @@
+import { windowsFileRuntime } from './bridge';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { interimContinuation } from './previewText';
 import { useShownInterim } from './useShownInterim';
@@ -160,6 +161,9 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
                 if (event.key === 'Escape') { event.preventDefault(); setEditing(null); }
                 if (event.key === 'Enter' && event.metaKey) { event.preventDefault(); saveEdit(); }
               }} /><div className="transcript-edit-actions"><button onClick={saveEdit}>{text('Save')}</button><button onClick={() => setEditing(null)}>{text('Cancel')}</button></div></> : <p className={`transcript-body${hasReviewLinks(line, preferences.settings.vadConfThreshold ?? .55) ? ' has-review-words' : ''}`} onDoubleClick={() => beginEdit(line)}><TranscriptLineText line={line} threshold={preferences.settings.vadConfThreshold ?? .55} review={wordReview.open} />{line.overlapSpeakers.map(speaker => <span key={speaker} className="transcript-overlap" style={{ color: speakerColor(speaker) }}>{l(`  ⟨+${name(speaker)} 겹침⟩`, `  ⟨+${name(speaker)} overlap⟩`, `  ⟨+${name(speaker)} 重なり⟩`)}</span>)}{liveTail(index === state.lines.length - 1)}</p>}
+              {windowsFileRuntime && line.editedText === null && <div className="word-times" aria-label={l('단어별 시간', 'Word timestamps', '単語の時刻')}>
+                {line.words.map(word => <span key={word.id}><b>{word.text}</b><small>{word.t0.toFixed(2)}–{word.t1.toFixed(2)} s</small></span>)}
+              </div>}
               {Object.entries(line.translations).map(([lang, value]) => <p className="transcript-translation" key={lang}>{value}</p>)}
               {Object.entries(line.staleTranslations).filter(([lang]) => !line.translations[lang]).map(([lang, value]) => <p className="transcript-translation stale" key={lang}>{value}</p>)}
             </article>;
