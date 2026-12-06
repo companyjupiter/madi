@@ -34,9 +34,9 @@ def download(url, digest, cache):
 
 
 def stage_assets(target, cache):
-    reference = json.loads((ROOT / "design/parity/runtime-assets-reference.json").read_text())
+    reference = json.loads((ROOT / "design/parity/runtime-assets-reference.json").read_text(encoding="utf-8"))
     hashes = {row["name"]: row["sha256"] for row in reference["files"]}
-    release = (ROOT / "apps/macos/scripts/madi_release.sh").read_text()
+    release = (ROOT / "apps/macos/scripts/madi_release.sh").read_text(encoding="utf-8")
     assets_dir = ROOT / "engine/metal/assets"
     for name in ASSETS:
         source = assets_dir / name
