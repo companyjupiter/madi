@@ -68,9 +68,9 @@ def prepare(zig, target):
     with tempfile.TemporaryDirectory() as temp:
         build = Path(temp)
         executable = build / "madi-cpu.exe"
-        shader = (ROOT / "engine/cpu/linear.hlsl").read_text()
+        shader = (ROOT / "engine/cpu/linear.hlsl").read_text(encoding="utf-8")
         (build / "linear_shader.inc").write_text(
-            'static constexpr char shader_source[] = R"HLSL(' + shader + ')HLSL";\n')
+            'static constexpr char shader_source[] = R"HLSL(' + shader + ')HLSL";\n', encoding="utf-8")
         objects = []
         for source in ("whisper_cpu", "windows_graphics"):
             obj = str(build / (source + ".o"))
@@ -117,7 +117,7 @@ def make_installer(bundle, output, makensis):
             name = path.relative_to(payload).as_posix().replace("/", "\\")
             removals.append(f'{action} "$INSTDIR\\{name}"')
         manifest = work / "remove.nsh"
-        manifest.write_text("\n".join(removals))
+        manifest.write_text("\n".join(removals), encoding="utf-8")
         dest = work / "Setup.exe"
         values = {"OUTPUT": dest, "ICON": ROOT / "apps/desktop/src-tauri/icons/icon.ico",
                   "PAYLOAD": payload, "BOOTSTRAPPER": webview, "REMOVE_FILES": manifest}
