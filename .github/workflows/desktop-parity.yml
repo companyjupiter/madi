@@ -133,6 +133,12 @@ jobs:
           npm ci
           npm run prepare-native
           npm run build
+      - name: Check the installed Windows compute shader against its CPU reference
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ./out/desktop-native/windows/madi-cpu.exe --test-software-shader
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check formatting and shared behavior
         run: |
           python scripts/sync_desktop_resources.py

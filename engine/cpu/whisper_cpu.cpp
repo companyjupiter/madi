@@ -19,6 +19,7 @@
 #include <vector>
 #ifdef _WIN32
 #include <windows.h>
+#include "windows_graphics.h"
 
 #else
 #include <Accelerate/Accelerate.h>
@@ -127,6 +128,9 @@ Vec linear(const Vec &x, const Vec &w, int n) {
   if (size_t(m) * k != x.size())
     throw std::runtime_error("linear shape");
   Vec y(size_t(m) * n);
+#ifdef _WIN32
+  if (graphics::try_linear(m,n,k,x.data(),w.data(),y.data())) return y;
+#endif
   gemm(Transpose, m, n, k, x.data(), k, w.data(), k, y.data(), n);
   return y;
 }
@@ -331,6 +335,11 @@ extern "C" bool madi_cpu_init(const wchar_t *library) try {
   thread_count =
       std::max(1, std::min(4, int(std::thread::hardware_concurrency())));
   init_blas(library);
+#ifdef _WIN32
+  graphics::select([](int m, int n, int k, const float *x, const float *w, float *out) {
+    gemm(Transpose,m,n,k,x,k,w,k,out,n);
+  });
+#endif
   model = std::make_unique<Weights>();
   decoder = std::make_unique<Decoder>(*model);
   return true;
@@ -389,3 +398,8 @@ extern "C" int madi_cpu_decode(const float *mel, int context,
   std::cerr << e.what() << "\n";
   return -1;
 }
+
+#ifdef _WIN32
+extern "C" bool madi_test_shader() { return graphics::test_software_shader(); }
+extern "C" void madi_graphics_report() { graphics::report(); }
+#endif

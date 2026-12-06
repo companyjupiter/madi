@@ -43,11 +43,11 @@ cd ../..
 cargo build --locked -p madi-desktop --features custom-protocol
 ```
 
-Release builds deliberately fail until product runtime and migration gates are
+macOS parity release builds deliberately fail until product runtime and migration gates are
 implemented. In the native macOS host, Start buttons call the real Rust workflow
 and installed inference engines. The browser fixture remains read-only. Final
-summary/title, coach, calendar/voice identity, Windows native audio/ASR and
-installer/update migration remain incomplete. Do not distribute this debug
+summary/title, coach, calendar/voice identity, Windows live audio capture and
+automatic updates remain incomplete. Do not distribute this debug
 candidate as a working Madi release.
 
 macOS dev/build hooks stage the Cargo-built decoder, original ASR engine,
@@ -136,3 +136,31 @@ The ZIP is written to `out/Madi-Windows-x64.zip`. Extract the entire directory
 before launching Madi.exe. The build verifies hashes for the small model assets
 and the OpenBLAS Windows DLL. First-run model installation verifies the larger
 Q8 download separately.
+
+
+### Automatic Intel and AMD graphics on Windows
+
+For each transcription the sidecar enumerates local DXGI adapters, checks Direct3D
+feature level 11 and compares a tiled compute shader with OpenBLAS on the same
+576 × 1280 × 1280 projection. The check includes upload, dispatch and readback.
+It selects the fastest qualifying Intel or AMD GPU if its median is at least
+10% faster than the CPU and the results agree. Large linear projections can run
+on the GPU. Smaller operations, alignment, and WAV preparation use the CPU.
+A device or buffer failure recomputes the current projection on the CPU and
+continues the file. The Q8 model download is shared by both paths.
+
+After a WAV finishes, open **Madi Graphics Report** from the Start menu. The
+report at `%LOCALAPPDATA%\Madi\graphics.txt` records the CPU vendor, selected
+backend, adapter calibration and completed GPU model operations. The report
+contains no audio, file name, or transcript.
+
+To build the per-user installer, install NSIS 3 and add the installer argument
+to the package step from `apps/desktop`:
+
+```powershell
+python ../../scripts/prepare_windows_cpu.py --package-host ../../target/release/madi-desktop.exe --installer ../../out/Madi-Setup-x64.exe
+```
+
+Setup installs Madi and the Start menu shortcuts for the current user and checks
+for WebView2. If needed, the bundled Microsoft bootstrapper downloads Evergreen.
+Uninstall through Windows Settings. Downloaded models are retained.

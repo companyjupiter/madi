@@ -66,13 +66,21 @@ def prepare(zig, target):
         (target / "madi-openblas.dll").write_bytes(wheel.read(lib))
         (target / "OpenBLAS-LICENSE.txt").write_bytes(wheel.read(license_file))
     with tempfile.TemporaryDirectory() as temp:
-        obj = str(Path(temp) / "whisper.o")
-        executable = Path(temp) / "madi-cpu.exe"
-        subprocess.run([zig, "c++", "-target", "x86_64-windows-gnu", "-std=c++17", "-O3",
-                        "-c", "engine/cpu/whisper_cpu.cpp", "-o", obj], cwd=ROOT, check=True)
+        build = Path(temp)
+        executable = build / "madi-cpu.exe"
+        shader = (ROOT / "engine/cpu/linear.hlsl").read_text(encoding="utf-8")
+        (build / "linear_shader.inc").write_text(
+            'static constexpr char shader_source[] = R"HLSL(' + shader + ')HLSL";\n', encoding="utf-8")
+        objects = []
+        for source in ("whisper_cpu", "windows_graphics"):
+            obj = str(build / (source + ".o"))
+            subprocess.run([zig, "c++", "-target", "x86_64-windows-gnu", "-std=c++17", "-O3",
+                            "-I", temp, "-c", f"engine/cpu/{source}.cpp", "-o", obj], cwd=ROOT, check=True)
+            objects.append(obj)
         subprocess.run([zig, "build-exe", "-target", "x86_64-windows-gnu", "-O", "ReleaseFast", "-fstrip",
-                        "-lc++", "-lc", obj, "--dep", "whisper", "-Mroot=engine/cpu/transcribe.zig",
-                        "-Mwhisper=engine/metal/transcribe.zig", "-femit-bin="+str(executable)], cwd=ROOT, check=True)
+                        "-lc++", "-lc", "-ld3d11", "-ldxgi", *objects, "--dep", "whisper",
+                        "-Mroot=engine/cpu/transcribe.zig", "-Mwhisper=engine/metal/transcribe.zig",
+                        "-femit-bin="+str(executable)], cwd=ROOT, check=True)
         shutil.copyfile(executable, target / executable.name)
 
 
@@ -90,14 +98,48 @@ def package(host, runtime, dest):
     os.replace(tmp.name, dest)
 
 
+def make_installer(bundle, output, makensis):
+    # The installer embeds the same files as the portable distribution.
+    cache = ROOT / "out/desktop-native/download-cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    webview = download("https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+                       "32b9a5803be0d338b20f3faf9bd0932bead82320158c03d3807eddca081494b4", cache)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    define = "/D" if os.name == "nt" else "-D"
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        payload = work / "payload"
+        with zipfile.ZipFile(bundle) as archive:
+            archive.extractall(payload)
+        removals = []
+        for path in sorted(payload.rglob("*"), reverse=True):
+            action = "RMDir" if path.is_dir() else "Delete"
+            name = path.relative_to(payload).as_posix().replace("/", "\\")
+            removals.append(f'{action} "$INSTDIR\\{name}"')
+        manifest = work / "remove.nsh"
+        manifest.write_text("\n".join(removals), encoding="utf-8")
+        dest = work / "Setup.exe"
+        values = {"OUTPUT": dest, "ICON": ROOT / "apps/desktop/src-tauri/icons/icon.ico",
+                  "PAYLOAD": payload, "BOOTSTRAPPER": webview, "REMOVE_FILES": manifest}
+        subprocess.run([makensis, *(define + key + "=" + str(path) for key, path in values.items()),
+                        str(ROOT / "apps/desktop/windows/installer.nsi")], check=True)
+        shutil.copyfile(dest, output)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zig", default=os.environ.get("ZIG", "zig"))
     parser.add_argument("--stage", type=Path, default=STAGE)
     parser.add_argument("--package-host", type=Path, help="Package an already-built Tauri host and staged runtime")
     parser.add_argument("--zip", type=Path, default=ROOT/"out/Madi-Windows-x64.zip")
+    parser.add_argument("--installer", type=Path, help="Also create a per-user Windows setup EXE")
+    parser.add_argument("--makensis", default="makensis")
     args = parser.parse_args()
+    if args.installer and not args.package_host:
+        parser.error("--installer requires --package-host")
     if args.package_host:
         package(args.package_host, args.stage.resolve(), args.zip)
+        if args.installer:
+            make_installer(args.zip, args.installer, args.makensis)
     else:
         prepare(args.zig, args.stage.resolve())

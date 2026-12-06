@@ -8,6 +8,8 @@ const Tensor = struct { offset: u64, bytes: usize, half: bool };
 var tensors = std.StringHashMap(Tensor).init(a);
 var model: std.fs.File = undefined;
 
+extern fn madi_test_shader() bool;
+extern fn madi_graphics_report() void;
 extern fn madi_cpu_init(path: [*:0]const u16) bool;
 extern fn madi_cpu_decode(features: [*]const f32, context: c_int, language: *u32, suppress: [*]const u32, n: usize, ids: [*]u32, confidence: [*]f32, planes: [*]f32, encoder_ms: *f32) c_int;
 
@@ -65,6 +67,10 @@ fn readAsset(comptime T: type, dir: []const u8, name: []const u8, count: usize) 
 
 pub fn main() !void {
     const args = try std.process.argsAlloc(a);
+    if (args.len == 2 and std.mem.eql(u8, args[1], "--test-software-shader")) {
+        if (!madi_test_shader()) return error.ShaderSelfTestFailed;
+        return;
+    }
     if (args.len == 3) return @import("wav.zig").prepare(a, args[1], args[2]);
     if (args.len != 4) return error.ExpectedModelWavAndBpe;
     var arena = std.heap.ArenaAllocator.init(a);
@@ -75,6 +81,7 @@ pub fn main() !void {
     const engine_dir = try std.fs.selfExeDirPathAlloc(a);
     const dll = try std.fs.path.join(a, &.{ engine_dir, "madi-openblas.dll" });
     if (!madi_cpu_init(try std.unicode.wtf8ToWtf16LeAllocZ(a, dll))) return error.CpuBackendUnavailable;
+    defer madi_graphics_report();
 
     const assets = std.fs.path.dirname(args[3]) orelse ".";
     const filters = try readAsset(f32, assets, "mel_filters.bin", mel.N_MELS * mel.MEL_FILTER_STRIDE);
