@@ -5,7 +5,7 @@ use std::sync::{
     Mutex,
     atomic::{AtomicBool, Ordering},
 };
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 use tauri::Emitter;
 use tauri::Manager;
 
@@ -279,14 +279,40 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
         *slot = Some(worker.clone());
         Ok(worker)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        let locations = model_locations(app)?;
+        let executable = locations.bundle_executables.join("madi-cpu.exe");
+        let assets = locations.bundle_executables.join("assets");
+        let events = app.clone();
+        let worker = FileWorkflow::new(
+            madi_platform::file_session::Configuration {
+                resources: madi_platform::asr_config::Resources {
+                    executable: executable.clone(),
+                    model: locations.transcription_model(),
+                    bpe: assets.join("WHISPER_BPE.bin"),
+                    assets,
+                },
+                // Preparation and inference are separate supervised invocations.
+                decoder: executable,
+                scratch_parent: std::env::temp_dir(),
+            },
+            move |snapshot| {
+                let _ = events.emit_to("main", "file-session-changed", snapshot);
+            },
+        )
+        .map_err(|error| error.to_string())?;
+        *slot = Some(worker.clone());
+        Ok(worker)
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = &mut slot;
         Err("native file transcription is not implemented on this platform".into())
     }
 }
-#[cfg(target_os = "macos")]
-fn model_locations(
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) fn model_locations(
     app: &tauri::AppHandle,
 ) -> Result<madi_platform::model_assets::Locations, String> {
     Ok(madi_platform::model_assets::Locations {
@@ -330,7 +356,7 @@ pub async fn start_native(
     let terms = madi_core::personal_vocabulary::bias_terms(&saved_glossary.glossary);
     let settings = madi_platform::asr_config::FileSettings::from_setup(&setup, memory, terms)
         .map_err(str::to_owned)?;
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     let admission_error = (!madi_platform::model_assets::fast_size_matches(
         &model_locations(app)?.transcription_model(),
         madi_core::assets::TRANSCRIPTION,
@@ -338,7 +364,7 @@ pub async fn start_native(
     .then(|| {
         "음성 인식 모델이 준비되지 않았어요. 설정(⌘,) → 모델에서 먼저 다운로드해주세요.".to_owned()
     });
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     let admission_error = None;
     worker
         .start(path, settings, admission_error)

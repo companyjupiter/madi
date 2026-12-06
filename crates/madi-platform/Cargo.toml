@@ -29,3 +29,6 @@ objc2-uniform-type-identifiers = { version = "=0.3.2", default-features = false,
 objc2-core-audio = { version = "=0.3.2", default-features = false, features = ["std", "AudioHardware"] }
 objc2-core-audio-types = { version = "=0.3.2", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
 objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFString"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_Controls_Dialogs", "Win32_UI_Input_KeyboardAndMouse"] }

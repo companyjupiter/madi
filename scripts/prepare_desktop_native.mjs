@@ -2,7 +2,7 @@
 // Runs before Tauri dev/build (and explicitly in CI); no source files are edited.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareRuntime } from './prepare_desktop_runtime.mjs';
@@ -13,6 +13,21 @@ const rustc = process.env.RUSTC || 'rustc';
 const run = (program, args) => execFileSync(program, args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] });
 const host = run(rustc, ['--print', 'host-tuple']).trim();
 const target = process.env.TAURI_ENV_TARGET_TRIPLE || process.env.CARGO_BUILD_TARGET || host;
+if (target === 'x86_64-pc-windows-msvc') {
+  const stage = join(root, 'out', 'desktop-native', 'windows');
+  run(process.env.PYTHON || 'python', ['scripts/prepare_windows_cpu.py', '--stage', stage]);
+  const metadata = JSON.parse(run(cargo, ['metadata', '--locked', '--no-deps', '--format-version', '1']));
+  const folder = process.env.CARGO_BUILD_TARGET || (target !== host ? target : '');
+  for (const profile of ['debug', 'release']) {
+    const dest = join(metadata.target_directory, folder, profile);
+    mkdirSync(dest, { recursive: true });
+    for (const name of ['madi-cpu.exe', 'madi-openblas.dll', 'OpenBLAS-LICENSE.txt']) {
+      copyFileSync(join(stage, name), join(dest, name));
+    }
+    cpSync(join(stage, 'assets'), join(dest, 'assets'), { recursive: true });
+  }
+  process.exit(0);
+}
 if (!target.endsWith('-apple-darwin')) {
   console.log(`Native audio decoder is not implemented for ${target}; no helper is staged.`);
   process.exit(0);

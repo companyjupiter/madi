@@ -11,6 +11,7 @@ on:
       - 'rust-toolchain.toml'
       - 'scripts/*parity.py'
       - 'scripts/prepare_desktop_native.mjs'
+      - 'scripts/prepare_windows_cpu.py'
       - 'scripts/record_desktop_build.py'
       - 'scripts/prepare_desktop_runtime.mjs'
       - 'scripts/sync_desktop_resources.py'
@@ -111,6 +112,18 @@ jobs:
           tar -xf "$RUNNER_TEMP/madi-zig.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/zig-aarch64-macos-0.14.1" >> "$GITHUB_PATH"
           apps/macos/scripts/fetch_runtime_assets.sh
+      - name: Prepare Windows CPU engine compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'madi-zig.zip'
+          curl.exe -fsSL --retry 3 https://ziglang.org/download/0.14.1/zig-x86_64-windows-0.14.1.zip -o $zip
+          if ((Get-FileHash $zip).Hash -ne '554f5378228923ffd558eac35e21af020c73789d87afeabf4bfd16f2e6feed2c') { throw 'Zig checksum mismatch' }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP 'zig-x86_64-windows-0.14.1' >> $env:GITHUB_PATH
+      - name: Test Windows WAV decoding
+        if: runner.os == 'Windows'
+        run: zig test engine/cpu/wav.zig -lc
       - name: Check native decode language and Unicode policies
         if: runner.os == 'macOS'
         run: zig test engine/metal/live_decode_policy.zig -lc -target aarch64-macos.14.0

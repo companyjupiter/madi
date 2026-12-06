@@ -1,0 +1,12 @@
+.windows-file { min-height: 100vh; display: grid; place-items: center; padding: 32px; box-sizing: border-box; color-scheme: light dark; }
+.windows-file section { display: grid; gap: 18px; width: min(400px, 100%); }
+.windows-file h1 { margin: 0 0 8px; font-size: 28px; }
+.windows-file label { display: grid; gap: 6px; font-weight: 600; }
+.windows-file select, .windows-file button { font: inherit; padding: 10px 14px; border-radius: 7px; border: 1px solid GrayText; background: Canvas; color: CanvasText; }
+.windows-file button { cursor: pointer; }
+.windows-file button.primary { background: #195ac5; color: white; border-color: transparent; }
+.windows-file p { margin: 0; overflow-wrap: anywhere; }
+.windows-file progress { width: 100%; }
+.word-times { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 5px 0 10px; font-variant-numeric: tabular-nums; }
+.word-times span { display: inline-grid; gap: 2px; font-size: .86em; }
+.word-times small { font-size: .85em; opacity: .78; }

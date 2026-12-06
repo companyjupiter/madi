@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Madi",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Madi",
+        "create": false,
+        "width": 920,
+        "height": 680,
+        "minWidth": 600,
+        "minHeight": 420,
+        "center": true,
+        "visible": false
+      },
+      {
+        "label": "settings",
+        "url": "index.html#settings",
+        "title": "Madi Settings",
+        "create": false,
+        "width": 492,
+        "height": 500,
+        "center": true,
+        "visible": false,
+        "resizable": false,
+        "maximizable": false
+      }
+    ]
+  }
+}

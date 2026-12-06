@@ -509,3 +509,7 @@ STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
 IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
+
+The Windows x64 file-transcription bundle uses the OpenBLAS DLL from the
+NumPy 2.2.6 Windows AMD64 wheel for CPU matrix multiplication. The bundle
+includes its complete upstream notices in `OpenBLAS-LICENSE.txt`.

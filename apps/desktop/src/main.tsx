@@ -1,3 +1,5 @@
+import { WindowsFileSetup, WindowsModelSetup } from "./WindowsFile";
+import { windowsFileRuntime } from "./bridge";
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { audioInputs, browserFixture, chooseFile, command, snapshot, watchSetup, type InputDevices, type Language, type MeetingMode, type SetupCommand, type SetupState } from './bridge';
@@ -59,7 +61,7 @@ function App() {
   }, []);
   const needsGuide = Boolean(models && !models.canEnterApp);
   useEffect(() => {
-    if (!needsGuide || artwork) return;
+    if (!needsGuide || artwork || windowsFileRuntime) return;
     let active = true;
     void modelArtwork().then(value => {
       if (!value) throw new Error('native model artwork unavailable');
@@ -75,6 +77,7 @@ function App() {
   }
   if (error) return <pre role="alert" className="harness-error">{error}</pre>;
   if (models === undefined) return null;
+  if (windowsFileRuntime && models && !models.canEnterApp) return <WindowsModelSetup state={models} locale={uiLanguage} send={send} />;
   if (models && !models.canEnterApp) return artwork
     ? <ModelGate snapshot={models} artwork={artwork} language={uiLanguage} send={send} /> : null;
   return <FileSessionScreen />;
@@ -159,7 +162,7 @@ function SetupScreen({ start, startLive, pending }: { start: () => void; startLi
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.metaKey && !event.altKey && !event.ctrlKey && !event.repeat && event.key.toLowerCase() === 'r' && state && !state.stagedFile && !pending) {
+      if (!windowsFileRuntime && event.metaKey && !event.altKey && !event.ctrlKey && !event.repeat && event.key.toLowerCase() === 'r' && state && !state.stagedFile && !pending) {
         event.preventDefault(); void queue.enqueue(startLive);
       }
     };
@@ -249,6 +252,8 @@ function SetupScreen({ start, startLive, pending }: { start: () => void; startLi
 
   if (error) return <pre role="alert" className="harness-error">{error}</pre>;
   if (!state) return null;
+  if (windowsFileRuntime) return <WindowsFileSetup state={state} locale={uiLanguage} picking={picking} pending={pending}
+    pick={pickFile} start={() => { void queue.enqueue(start); }} select={value => send({ type: 'inputLanguage', value })} languageLabel={languageLabel} />;
   const picked = state.translateTargets.map(languageLabel);
   const outputLabel = picked.length === 0 ? text('No translation') : picked.length === 1 ? picked[0]
     : picked.length === 2 ? picked.join(' · ') : uiLanguage === 'ko' ? `${picked[0]} 외 ${picked.length - 1}`

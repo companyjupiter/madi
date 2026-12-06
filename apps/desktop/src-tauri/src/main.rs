@@ -1,10 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(not(debug_assertions))]
+#[cfg(all(not(debug_assertions), not(windows)))]
 compile_error!(
     "The parity harness is not a product release. Complete the migration gates before enabling release builds."
 );
-#[cfg(not(feature = "parity-harness"))]
+#[cfg(all(not(feature = "parity-harness"), not(windows)))]
 compile_error!(
     "The product runtime is not implemented yet; use the isolated parity-harness feature."
 );
@@ -190,6 +190,12 @@ fn main() {
         .on_webview_event(setup_host::handle_drop)
         .setup(|app| {
             models_host::install(app)?;
+            // An installed Q8 model takes time to verify. Register its command
+            // state before WebView2 loads the frontend and requests a snapshot.
+            #[cfg(windows)]
+            for config in &app.config().app.windows {
+                tauri::WebviewWindowBuilder::from_config(app, config)?.build()?;
+            }
             settings_host::install(app)?;
             let window = app
                 .get_webview_window("main")

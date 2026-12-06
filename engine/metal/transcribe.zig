@@ -16,7 +16,7 @@
 const std = @import("std");
 const live_decode_policy = @import("live_decode_policy.zig");
 const mtl = @import("metal_backend.zig");
-const mel = @import("mel.zig");
+pub const mel = @import("mel.zig");
 const enc = @import("encoder.zig");
 const dec = @import("decoder.zig");
 const diar = @import("diar_resnet.zig");
@@ -519,6 +519,10 @@ var g_ev: ?std.fs.File = null;
 // jobs, but are observational only: no structured events, transcript words,
 // language lock, diar centroids, or session profiling may be mutated.
 var g_preview_job = false;
+pub fn useEventFile(file: ?std.fs.File) void {
+    g_ev = file;
+}
+
 fn evOpen() void {
     if (std.posix.getenv("EVENTS_FILE")) |p| g_ev = std.fs.cwd().createFile(p, .{}) catch null;
 }
@@ -543,7 +547,7 @@ fn evStr(wr: anytype, s: []const u8) !void {
     };
     try wr.writeByte('"');
 }
-fn evMeta(model: []const u8, lang: u32, sr: u32) void {
+pub fn evMeta(model: []const u8, lang: u32, sr: u32) void {
     if (g_ev == null) return;
     var b: [512]u8 = undefined;
     var fbs = std.io.fixedBufferStream(&b);
@@ -585,7 +589,7 @@ fn evWord(t0: f32, t1: f32, text: []const u8, conf: f32, spk: i32) void {
     w.writeByte('}') catch return;
     evLine(fbs.getWritten());
 }
-fn evSeg(idx: u32, t0: f32, t1: f32, text: []const u8, tok_s: f32, enc_ms: f32, dec_ms: f32, passes: u32, dropped: bool, avg_lp: f32, fallback: []const u8, seg_lang: u32, lang_margin: f32) void {
+pub fn evSeg(idx: u32, t0: f32, t1: f32, text: []const u8, tok_s: f32, enc_ms: f32, dec_ms: f32, passes: u32, dropped: bool, avg_lp: f32, fallback: []const u8, seg_lang: u32, lang_margin: f32) void {
     if (g_ev == null) return;
     var b: [8192]u8 = undefined;
     var fbs = std.io.fixedBufferStream(&b);
@@ -3995,7 +3999,7 @@ fn loopAdvances(ca: [*]const f32, seed_len: u32, idx: []const u32, p2: Period2, 
 
 // 1 ms-hop energy envelope: mean |x| over a ±2 ms window (whisper.cpp
 // get_signal_energy parity, half-window 32 samples). Returns #entries.
-fn energyEnvelope(s: []const f32, env: []f32) usize {
+pub fn energyEnvelope(s: []const f32, env: []f32) usize {
     const HOP: usize = 16; // 1 ms @ 16 kHz
     const HW: usize = 32; // ±2 ms
     if (s.len < HOP) return 0;
@@ -4011,7 +4015,7 @@ fn energyEnvelope(s: []const f32, env: []f32) usize {
     return n;
 }
 
-fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens: []const u32, n_text: u32, seed_len: u32, t_off: f32, got_samples: usize, env: []const f32, conf_buf: [*]const f32, retain_words_for_attribution: bool) !void {
+pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens: []const u32, n_text: u32, seed_len: u32, t_off: f32, got_samples: usize, env: []const f32, conf_buf: [*]const f32, retain_words_for_attribution: bool) !void {
     const SL: usize = seed_len; // this pass's seed length (prompt + sot/lang/task)
     const toks = try loadBpe(bpe_path);
     const E: usize = ENC_SEQ;
@@ -4041,7 +4045,7 @@ fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens: []
 
     // DIAG: dump per-position raw-attention argmax (env TS_DIAG=1) — which row
     // convention holds each word's acoustic location?
-    if (std.posix.getenv("TS_DIAG") != null) {
+    if (std.process.hasEnvVarConstant("TS_DIAG")) {
         try out.print("[ts-diag] pos: argmax_t(s) (avg over heads, raw)\n", .{});
         for (0..n_text + SL) |p| {
             var bj: usize = 0;
@@ -4167,7 +4171,7 @@ fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens: []
         while (js + 1 < j1 and rawavg[i * F + js] < thr) js += 1;
         // only correct PAUSES: apply when the sub-threshold stretch is ≥200 ms
         // (10 frames) (8 frames = 160 ms) — normal word onsets stay at the DTW boundary.
-        if (std.posix.getenv("TS_NOATTSNAP") == null and js - j0 >= 8) ts_frame[i] = @intCast(js);
+        if (!std.process.hasEnvVarConstant("TS_NOATTSNAP") and js - j0 >= 8) ts_frame[i] = @intCast(js);
     }
 
     // group BPE sub-words into words (space-prefixed token = new word),
@@ -4267,12 +4271,12 @@ fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens: []
         }
     }
 
-    const conf_on = std.posix.getenv("CONF") != null; // validation dump
+    const conf_on = std.process.hasEnvVarConstant("CONF"); // validation dump
     // App file mode: the FIRST word of each chunk has no left context, so its
     // confidence is a diffuse-prior artifact (e.g. "Right «conf 0.07»"), not real
     // uncertainty. Omit its conf so the app doesn't paint it amber (absent conf
     // ⇒ app treats as 1.0). Gated on APP_FILE → CLI/bench output unchanged.
-    const app_file = std.posix.getenv("APP_FILE") != null;
+    const app_file = std.process.hasEnvVarConstant("APP_FILE");
     try out.print("\n=== WORD TIMESTAMPS ===\n", .{});
     for (words.items, 0..) |w, i| {
         const ts: f32 = t_off + @as(f32, @floatFromInt(w.s0)) * 0.001;
@@ -4531,8 +4535,11 @@ fn readBinU32(dir: []const u8, name: []const u8) ![]u32 {
 
 // WHISPER_BPE.bin: u32 vocab_size, then per-id (u32 len + raw bytes).
 fn bpeDecode(path: []const u8, ids: []const u32) ![]u8 {
+    return decodeTokens(alloc, path, ids);
+}
+pub fn decodeTokens(allocator: std.mem.Allocator, path: []const u8, ids: []const u32) ![]u8 {
     const toks = try loadBpe(path); // cached vocab (no per-call 64 MB reload)
-    var buf = std.ArrayList(u8).init(alloc);
+    var buf = std.ArrayList(u8).init(allocator);
     for (ids) |id| {
         if (id >= 50257) continue; // strip EOT/specials/timestamp tokens
         if (id < toks.len) try buf.appendSlice(toks[id]);

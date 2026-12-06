@@ -69,3 +69,5 @@ export async function watchSetup(changed: (state: SetupState) => void, dragged: 
     return () => { unlistenState(); unlistenDrag(); };
   } catch (error) { unlistenState(); throw error; }
 }
+
+export const windowsFileRuntime = isTauri() && /Windows NT/i.test(navigator.userAgent);
