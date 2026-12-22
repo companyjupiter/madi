@@ -14,6 +14,8 @@ release and provenance policy.
 - Isolate temporary audio per session/import and clean up cancelled file decoding.
 - Deliver buffered engine output before process-exit completion, preserving tail events.
 - Reopen transcript rows and their translations beyond 99:59 without dropping them.
+- Sign Sparkle's `Autoupdate` helper with Developer ID so releases pass Apple
+  notarization.
 
 ## [0.4.1] — 2026-09-20
 

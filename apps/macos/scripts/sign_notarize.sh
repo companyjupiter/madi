@@ -39,6 +39,8 @@ if [ -d "$APP/Contents/Frameworks/Sparkle.framework" ]; then
     && codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE/Versions/B/XPCServices/Installer.xpc"
   [ -d "$SPARKLE/Versions/B/Updater.app" ] \
     && codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE/Versions/B/Updater.app"
+  [ -f "$SPARKLE/Versions/B/Autoupdate" ] \
+    && codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE/Versions/B/Autoupdate"
   codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE"
 fi
 
