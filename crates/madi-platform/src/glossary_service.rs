@@ -55,14 +55,10 @@ pub fn read_legacy(defaults: &objc2_foundation::NSUserDefaults) -> Glossary {
 pub fn legacy() -> io::Result<Glossary> {
     #[cfg(target_os = "macos")]
     {
-        use objc2::{AllocAnyThread, rc::autoreleasepool};
-        use objc2_foundation::{NSString, NSUserDefaults};
+        use objc2::rc::autoreleasepool;
         autoreleasepool(|_| {
-            let defaults = NSUserDefaults::initWithSuiteName(
-                NSUserDefaults::alloc(),
-                Some(&NSString::from_str("com.companyjupiter.madi")),
-            )
-            .ok_or_else(|| io::Error::other("legacy glossary unavailable"))?;
+            let defaults = crate::legacy_defaults::open()
+                .ok_or_else(|| io::Error::other("legacy glossary unavailable"))?;
             Ok(read_legacy(&defaults))
         })
     }

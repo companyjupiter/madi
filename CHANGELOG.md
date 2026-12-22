@@ -7,6 +7,20 @@ release and provenance policy.
 
 ## Unreleased
 
+### 1.0.0 candidate
+
+- Replaced the Swift application with a new Tauri application. It keeps the
+  same name, bundle identifier, downloaded models and meeting folder, and reads
+  existing settings once on first launch.
+- Added on-demand overall and per-speaker meeting summaries.
+- Not included in this version: automatic updates, dictation, command palette,
+  AI titles, automatic and live summaries, Q&A, recap cards and slides, open
+  loops, calendar prefill, saved voiceprints and the offline installer. Install
+  later versions manually from the download page.
+- `madi_release.sh` builds the Tauri application for 1.0.0 and later.
+
+### Swift application
+
 - Separated session lifecycle/resource ownership and automatic archive writing
   from the UI controller, with deterministic failure/cancellation tests.
 - Stop capture and background session work consistently on transcription failure;

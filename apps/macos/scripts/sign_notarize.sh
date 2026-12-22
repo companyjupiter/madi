@@ -12,7 +12,7 @@
 set -euo pipefail
 APP="${1:?usage: sign_notarize.sh <path/to/Sovereign.app>}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENT="$HERE/../Sovereign/Sovereign.entitlements"
+ENT="${SIGN_ENTITLEMENTS:-$HERE/../Sovereign/Sovereign.entitlements}"
 : "${SIGN_ID:?set SIGN_ID}"
 
 echo "[1/4] sign embedded executables (inner first)"

@@ -82,19 +82,15 @@ impl Store {
 
 #[cfg(target_os = "macos")]
 pub fn legacy_and_default() -> io::Result<(Legacy, PathBuf)> {
-    use objc2::{AllocAnyThread, rc::autoreleasepool};
+    use objc2::rc::autoreleasepool;
     use objc2_foundation::{
         NSFileManager, NSNumber, NSSearchPathDirectory, NSSearchPathDomainMask, NSString,
-        NSUserDefaults,
     };
     autoreleasepool(|_| {
         // Only these three non-secret keys are queried. Never enumerate or
         // modify the original application's preference dictionary.
-        let defaults = NSUserDefaults::initWithSuiteName(
-            NSUserDefaults::alloc(),
-            Some(&NSString::from_str("com.companyjupiter.madi")),
-        )
-        .ok_or_else(|| io::Error::other("workspace legacy preferences unavailable"))?;
+        let defaults = crate::legacy_defaults::open()
+            .ok_or_else(|| io::Error::other("workspace legacy preferences unavailable"))?;
         let enabled = defaults
             .objectForKey(&NSString::from_str("autoSaveEnabled"))
             .and_then(|value| value.downcast::<NSNumber>().ok())

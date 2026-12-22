@@ -1,13 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(all(not(debug_assertions), not(windows)))]
-compile_error!(
-    "The parity harness is not a product release. Complete the migration gates before enabling release builds."
-);
-#[cfg(all(not(feature = "parity-harness"), not(windows)))]
-compile_error!(
-    "The product runtime is not implemented yet; use the isolated parity-harness feature."
-);
+// An optimized build of the harness would carry its identity and isolated data.
+// Products are built only by apps/desktop/scripts/make_release_app.sh.
+#[cfg(all(not(debug_assertions), not(windows), not(feature = "product")))]
+compile_error!("macOS release builds require the product feature; use make_release_app.sh.");
+#[cfg(all(not(target_os = "macos"), feature = "product"))]
+compile_error!("The product build supports macOS only.");
 
 use madi_core::setup::{SetupCommand, SetupState};
 use tauri::Manager;

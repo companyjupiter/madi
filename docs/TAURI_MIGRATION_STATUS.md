@@ -11,7 +11,7 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
 | G2 UI | Start-screen candidate with native Rust IPC exercised; native comparison corrected frame/spacing; ko/en/ja text; model guide, file/live transcript, transport, workspace/export and five-tab Settings candidate connected to Rust | Complete native visual/UX comparison, full device/file/model interaction, native Settings toolbar/form match, complete transcript/workspace/AI/overlays |
 | G3 macOS core | Parsers, lifecycle, typed file/live configuration, native decode/ASR, transcript/edit differentials, shared file/live workflow and provisional previews, W1/W2 native recovery owners, native replay and real ASR, installed Metal SIGSTOP recovery, verified model downloads and first-run admission; actual file-picker/JFK transcript delivery exercised | Complete file-screen interaction matrix, complete live UI and preview visual acceptance, remaining AI clients, natural model-hang/concurrency acceptance, storage/migration, system/mixed audio and hardware matrix, complete model UI lifecycle, AI policy and product end-to-end |
 | G4 Windows | SovereignLLM experimental PE executables exist | GPU numerical/quality/performance, ASR, WASAPI, decoding, full product integration and Windows 11 device validation |
-| G5 release | Experimental host is isolated and release builds are disabled | Licensing/package audit, signing, installer/update migration, rollback and all earlier gates |
+| G5 release | Harness stays isolated; `madi_release.sh` builds a macOS product with the shipping identity, Developer ID signature and notarization | Licensing/package audit, signing, installer/update migration, rollback and all earlier gates |
 
 ## Measured checks
 

@@ -9,6 +9,8 @@ license.workspace = true
 # The macOS parity harness is debug-only. Windows also builds the WAV file host.
 default = ["parity-harness"]
 parity-harness = []
+# Enabled only by make_release_app.sh together with the shipping identity.
+product = []
 custom-protocol = ["tauri/custom-protocol"]
 
 [dependencies]

@@ -85,7 +85,7 @@ Do not reimplement release logic, mutate S3 directly, or hand-edit `index.json`.
 - Never run raw `aws s3`, `aws cloudfront`, or manual `jq` edits against release metadata when this skill applies.
 - Never edit `releases/index.json` by hand.
 - Never use `--skip-tests` unless the user explicitly requests it.
-- Use `--offline` only when the user explicitly wants the offline DMG included.
+- Use `--offline` only for 0.x, when the user explicitly wants the offline DMG included. 1.0.0 and later have no offline variant.
 
 ## Output Contract
 

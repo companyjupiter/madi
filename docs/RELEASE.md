@@ -111,6 +111,15 @@ Uses `create-dmg` if installed, else `hdiutil`. Staples the DMG too.
 
 ## Local S3 release (canonical path)
 
+From 1.0.0 this CLI builds the Tauri application in `apps/desktop`; 0.x still
+builds the Swift application. `plan` reports which one as `app`. The checked-in
+Tauri configuration remains the isolated parity harness:
+`apps/desktop/scripts/make_release_app.sh` derives the product name, bundle
+identifier and version, and is the only supported way to build the product.
+There is no offline or prerelease variant for 1.0.0 and later. The application
+has no updater, so users install each later version from the download page.
+Zig 0.14.1 must be on `PATH`.
+
 Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts
 the exact subcommands below:
 

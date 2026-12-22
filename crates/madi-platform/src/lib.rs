@@ -12,6 +12,8 @@ pub mod file_workflow;
 pub mod glossary_service;
 pub mod language_correction;
 #[cfg(target_os = "macos")]
+mod legacy_defaults;
+#[cfg(target_os = "macos")]
 pub mod line_playback;
 #[cfg(target_os = "macos")]
 pub mod live_session;
