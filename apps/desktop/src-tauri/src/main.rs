@@ -211,6 +211,10 @@ fn main() {
             });
             #[cfg(target_os = "macos")]
             {
+                let quitting = app.handle().clone();
+                madi_platform::app_termination::install(move || {
+                    models_host::on_terminate(&quitting)
+                })?;
                 madi_platform::prepared_audio::bundled_helper()?;
                 configure_macos_window(&window, true)?;
                 let themed = window.clone();

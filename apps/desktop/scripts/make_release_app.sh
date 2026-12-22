@@ -34,10 +34,15 @@ mkdir -p "$OUT"
 rm -rf "$OUT/Madi.app"
 ditto "$BUILT" "$OUT/Madi.app"
 PLIST="$OUT/Madi.app/Contents/Info.plist"
-# Swift releases update through Sparkle, which rejects a replacement that drops
-# or changes their public key. The key must stay although this app has no updater.
+# Same updater, feed and key as the Swift releases: installed copies reject a
+# replacement that drops or changes the public key.
+SPARKLE_DIR="$("$ROOT/apps/macos/scripts/ensure_sparkle.sh")"
+mkdir -p "$OUT/Madi.app/Contents/Frameworks"
+ditto "$SPARKLE_DIR/Sparkle.framework" "$OUT/Madi.app/Contents/Frameworks/Sparkle.framework"
 SPARKLE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$ROOT/apps/macos/Sovereign/Info.plist")"
-for entry in "MADIFullVersion $MADI_VERSION" "MADIChannel ${MADI_CHANNEL:-stable}" "SUPublicEDKey $SPARKLE_KEY"; do
+CHANNEL="${MADI_CHANNEL:-stable}"
+for entry in "MADIFullVersion $MADI_VERSION" "MADIChannel $CHANNEL" "SUPublicEDKey $SPARKLE_KEY" \
+  "SUFeedURL https://madi.devart.tv/channels/$CHANNEL/appcast.xml"; do
   /usr/libexec/PlistBuddy -c "Add :${entry%% *} string ${entry#* }" "$PLIST"
 done
 # Editing the plist invalidates Tauri's signature; reseal for local use.

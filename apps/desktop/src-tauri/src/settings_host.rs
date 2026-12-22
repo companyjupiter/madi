@@ -56,9 +56,24 @@ pub fn install(app: &mut tauri::App) -> tauri::Result<()> {
     )?;
     if let Some(tauri::menu::MenuItemKind::Submenu(first)) = menu.items()?.first() {
         first.insert(&item, 1)?;
+        #[cfg(target_os = "macos")]
+        match madi_platform::app_updates::start() {
+            Ok(true) => {
+                let title = "Check for Updates…";
+                let update =
+                    tauri::menu::MenuItem::with_id(app, "madi-update", title, true, None::<&str>)?;
+                first.insert(&update, 1)?;
+            }
+            Ok(false) => {}
+            Err(error) => eprintln!("updates: {error}"),
+        }
     }
     app.set_menu(menu)?;
     app.on_menu_event(|app, event| {
+        #[cfg(target_os = "macos")]
+        if event.id().as_ref() == "madi-update" {
+            let _ = app.run_on_main_thread(madi_platform::app_updates::check);
+        }
         if event.id().as_ref() == "madi-settings"
             && let Err(error) = show(app)
         {

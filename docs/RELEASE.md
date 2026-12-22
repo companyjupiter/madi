@@ -124,8 +124,10 @@ accepts an update that keeps `SUPublicEDKey` and is signed with the matching
 private key, so `make_release_app.sh` copies the key, `verify_release_bundle.sh`
 requires it, and `publish` stops if the signature does not match it. Do not
 generate a new key: the installed Swift apps are ad-hoc signed, which leaves
-Sparkle no other way to trust a replacement. The Tauri application itself has no
-updater, so users install each version after 1.0.0 from the download page.
+Sparkle no other way to trust a replacement. Later versions reach
+Tauri users the same way: the bundle carries Sparkle, checks the same feed and
+offers **Check for Updates…** in the application menu. `sparkle:version` is the
+build number, so it must increase with every release.
 Zig 0.14.1 must be on `PATH`.
 
 Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts

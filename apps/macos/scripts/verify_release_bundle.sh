@@ -16,7 +16,7 @@ esac
 
 case "$APP_KIND" in
   swift) app_specific=("$APP/Contents/Resources/manual/index.html") ;;
-  desktop) app_specific=("$APP/Contents/MacOS/madi-audio-decode") ;;
+  desktop) app_specific=("$APP/Contents/MacOS/madi-audio-decode" "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle") ;;
   *) echo "❌ app kind must be swift or desktop" >&2; exit 1 ;;
 esac
 
@@ -54,6 +54,11 @@ BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
 UPDATE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null || true)"
 [ "$UPDATE_KEY" = "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$HERE/../Sovereign/Info.plist")" ] || {
   echo "❌ SUPublicEDKey does not match the shipped updater key" >&2
+  exit 1
+}
+FEED_URL="$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$PLIST" 2>/dev/null || true)"
+[[ "$FEED_URL" =~ ^https://madi\.devart\.tv/channels/(stable|beta|rc)/appcast\.xml$ ]] || {
+  echo "❌ unexpected update feed: $FEED_URL" >&2
   exit 1
 }
 MINIMUM_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"

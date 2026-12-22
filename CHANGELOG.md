@@ -13,12 +13,12 @@ release and provenance policy.
   same name, bundle identifier, downloaded models and meeting folder, and reads
   existing settings once on first launch.
 - Installed Swift versions can update to it with **업데이트 설치…**.
+- Later versions can be installed from the app with **Check for Updates…**.
 - Added an on-demand summary that restates every 5 or 10 minutes of a recording
   in a few plain lines. It replaces the Swift summary templates.
-- Not included in this version: automatic updates, dictation, command palette,
-  AI titles, automatic and live summaries, Q&A, recap cards and slides, open
-  loops, calendar prefill, saved voiceprints and the offline installer. Install
-  later versions manually from the download page.
+- Not included in this version: dictation, command palette, AI titles, automatic
+  and live summaries, Q&A, recap cards and slides, open loops, calendar prefill,
+  saved voiceprints and the offline installer.
 - `madi_release.sh` builds the Tauri application for 1.0.0 and later.
 
 ### Swift application
