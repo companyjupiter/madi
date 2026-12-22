@@ -118,16 +118,26 @@ Tauri configuration remains the isolated parity harness:
 identifier and version, and is the only supported way to build the product.
 There is no offline or prerelease variant for 1.0.0 and later.
 
-Swift releases move to 1.0.0 through their existing update channels. Sparkle
-installs it in place, and the older DMG check reads `latest.json`. Sparkle only
-accepts an update that keeps `SUPublicEDKey` and is signed with the matching
-private key, so `make_release_app.sh` copies the key, `verify_release_bundle.sh`
-requires it, and `publish` stops if the signature does not match it. Do not
-generate a new key: the installed Swift apps are ad-hoc signed, which leaves
-Sparkle no other way to trust a replacement. Later versions reach
-Tauri users the same way: the bundle carries Sparkle, checks the same feed and
-offers **Check for Updates…** in the application menu. `sparkle:version` is the
-build number, so it must increase with every release.
+1.0.0 introduces a new Sparkle key because the one that signed 0.4.1 and earlier
+is lost. Those apps cannot install an update in place. The feed marks every
+release as informational for builds below 782, so Sparkle shows them a notice
+that opens the GitHub release page, and the user installs the DMG once. Run
+`promote-github` right after `publish`, or that page still offers the old version.
+The older DMG check reads `latest.json` and needs no key.
+
+From 1.0.0 on, Sparkle installs updates in place from the same feed, also through
+**Check for Updates…** in the application menu. It only accepts an update that
+keeps `SUPublicEDKey` and is signed with the matching private key.
+`make_release_app.sh` copies the key, `verify_release_bundle.sh` requires it, and
+`publish` stops if the signature does not match. `sparkle:version` is the build
+number, so it must increase with every release.
+
+The private key is in the login keychain of the release Mac (service
+`https://sparkle-project.org`, account `ed25519`). Keep a copy outside that Mac:
+export it with `generate_keys -x <file>`, store it in a password manager and
+delete the file. Restore it with `generate_keys -f <file>`. The tool is in
+`build/vendor/sparkle-<version>/bin`. Never replace the key again.
+
 Zig 0.14.1 must be on `PATH`.
 
 Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts
@@ -229,8 +239,8 @@ Madi also ships Sparkle 2 for one-click self-update. `make_app.sh` fetches the
 pinned Sparkle binary distribution, links `Sparkle.framework`, embeds
 `SUFeedURL=https://madi.devart.tv/channels/<channel>/appcast.xml`, and copies the
 framework into `Contents/Frameworks`. `SUPublicEDKey` is already pinned in the
-source plist; override it with `SPARKLE_PUBLIC_ED_KEY` only when intentionally
-rotating the Sparkle EdDSA key. During publish, `publish_s3_release.sh` writes
+source plist; override it with `SPARKLE_PUBLIC_ED_KEY` only for tests; never
+rotate the Sparkle EdDSA key. During publish, `publish_s3_release.sh` writes
 and uploads `channels/<channel>/appcast.xml`; pass `SPARKLE_PRIVATE_KEY_FILE` or
 `SPARKLE_PRIVATE_KEY` so `sign_update` can add `sparkle:edSignature`. Set
 `SPARKLE_ALLOW_UNSIGNED_APPCAST=1` only for local/mock tests; real `publish`

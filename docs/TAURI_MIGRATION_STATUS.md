@@ -19,11 +19,12 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
   a recording. It deliberately replaces the Swift templates, so there is no
   Swift parity check. Automatic summary saving, titles, slides, recap cards and
   Q&A remain unconnected. See `runtime/SUMMARY.md`.
-- The 2026-12-23 update check ran the real Sparkle 2.9.4 installer with a
-  throwaway key: an ad-hoc signed Swift 0.4.1 was replaced in place by the
-  Developer ID signed Tauri 1.0.0, and a build without `SUPublicEDKey` was
-  rejected. An update signed with the production key has not been tried.
-
+- The 2026-12-23 update check ran the real Sparkle 2.9.4 with isolated copies.
+  Swift 0.4.1 (build 781) read a feed from the release script and showed the
+  notice, whose button opened the linked page. Tauri 1.0.0 installed a test
+  1.0.1 in place and relaunched; that pair used a throwaway key. The production
+  key signs a DMG that verifies against `SUPublicEDKey`, but no installed app has
+  taken an update signed with it yet.
 - The 2026-11-22 native YouTube check passes system-only capture through
   ScreenCaptureKit, Korean live transcription, pause at 1:02, resume, stop at
   2:16, automatic Markdown storage and workspace reopen. User-granted system

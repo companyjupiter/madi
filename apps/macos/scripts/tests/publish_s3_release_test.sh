@@ -177,5 +177,13 @@ grep -Fq 'does not match SUPublicEDKey' "$WORK/signed.log"
 SPARKLE_PUBLIC_ED_KEY="$PUBLIC_KEY" publish_signed 0.12.0 >/dev/null
 jq -e '.channels.stable == "0.12.0"' "$INDEX" >/dev/null
 grep -Fq 'sparkle:edSignature="' "$STABLE_APPCAST"
+# Apps from before the current key get a notice, not an install that would fail.
+python3 - "$STABLE_APPCAST" <<'PY'
+import sys, xml.etree.ElementTree as ET
+item = ET.parse(sys.argv[1]).find("channel/item")
+ns = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+assert item.findtext(f"{ns}informationalUpdate/{ns}belowVersion") == "782"
+assert item.findtext("link") == "https://github.com/companyjupiter/madi/releases/latest"
+PY
 
 echo "release index publication tests passed"

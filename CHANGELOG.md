@@ -12,7 +12,8 @@ release and provenance policy.
 - Replaced the Swift application with a new Tauri application. It keeps the
   same name, bundle identifier, downloaded models and meeting folder, and reads
   existing settings once on first launch.
-- Installed Swift versions can update to it with **업데이트 설치…**.
+- Swift versions show a notice that links to the download page. Install the DMG
+  once by hand; the update signing key changed.
 - Later versions can be installed from the app with **Check for Updates…**.
 - Added an on-demand summary that restates every 5 or 10 minutes of a recording
   in a few plain lines. It replaces the Swift summary templates.

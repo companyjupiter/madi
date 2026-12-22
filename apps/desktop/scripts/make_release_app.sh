@@ -34,8 +34,8 @@ mkdir -p "$OUT"
 rm -rf "$OUT/Madi.app"
 ditto "$BUILT" "$OUT/Madi.app"
 PLIST="$OUT/Madi.app/Contents/Info.plist"
-# Same updater, feed and key as the Swift releases: installed copies reject a
-# replacement that drops or changes the public key.
+# Same updater and feed as the Swift releases. Never change the public key again:
+# installed copies reject a replacement that drops or changes it.
 SPARKLE_DIR="$("$ROOT/apps/macos/scripts/ensure_sparkle.sh")"
 mkdir -p "$OUT/Madi.app/Contents/Frameworks"
 ditto "$SPARKLE_DIR/Sparkle.framework" "$OUT/Madi.app/Contents/Frameworks/Sparkle.framework"

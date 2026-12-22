@@ -15,7 +15,7 @@
   <!-- Sparkle self-update. Release builds may override SUFeedURL by channel;
        SUPublicEDKey is the public half of Madi's Sparkle EdDSA keypair. -->
   <key>SUFeedURL</key>               <string>https://madi.devart.tv/channels/stable/appcast.xml</string>
-  <key>SUPublicEDKey</key>           <string>VVXBmotFAq9brvHpyyi7Bq1NbnJ8qQr75DbTPWfXWLU=</string>
+  <key>SUPublicEDKey</key>           <string>A3p9YdVVH1NbtE/w1geXwfdniY+OPrxNbmjQ9lgO7oA=</string>
   <!-- Stable channel: no MADIBetaExpiry → BetaGate stays .active (no expiry
        block / warning banner). A beta build re-adds MADIChannel=beta + MADIBetaExpiry. -->
   <key>CFBundlePackageType</key>     <string>APPL</string>

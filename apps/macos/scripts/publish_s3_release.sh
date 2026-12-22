@@ -76,7 +76,7 @@ sparkle_signature_attributes() {
 }
 
 # Installed apps accept an update only from the key they shipped with. Signing
-# with any other key looks fine here but strands every existing user.
+# with any other key looks fine here but strands every user since 1.0.0.
 verify_update_signature() {
   local public_key signature
   signature="$(printf '%s' "$1" | sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p')"
@@ -95,6 +95,12 @@ verify_update_signature() {
   }
 }
 
+# The key that signed 0.4.1 (build 781) and earlier is lost, so those apps can
+# never install an update in place. Sparkle shows them a notice that opens the
+# download page instead. Keep this in every later feed.
+FIRST_BUILD_WITH_CURRENT_KEY=782
+DOWNLOAD_PAGE="https://github.com/companyjupiter/madi/releases/latest"
+
 write_appcast() {
   local appcast="$DIST/appcast.xml"
   local signature_attrs
@@ -111,6 +117,8 @@ write_appcast() {
     APPCAST_DMG_URL="$STANDARD_URL" \
     APPCAST_DMG_SIZE="$STANDARD_SIZE" \
     APPCAST_SIGNATURE_ATTRS="$signature_attrs" \
+    APPCAST_DOWNLOAD_PAGE="$DOWNLOAD_PAGE" \
+    APPCAST_FIRST_BUILD="$FIRST_BUILD_WITH_CURRENT_KEY" \
     python3 - <<'PY'
 import email.utils
 import html
@@ -135,6 +143,10 @@ path.write_text(f'''<?xml version="1.0" encoding="utf-8"?>
     <item>
       <title>{x(os.environ["APPCAST_RELEASE_TITLE"])}</title>
       <pubDate>{email.utils.formatdate(usegmt=True)}</pubDate>
+      <link>{x(os.environ["APPCAST_DOWNLOAD_PAGE"])}</link>
+      <sparkle:informationalUpdate>
+        <sparkle:belowVersion>{x(os.environ["APPCAST_FIRST_BUILD"])}</sparkle:belowVersion>
+      </sparkle:informationalUpdate>
       <enclosure
         url="{x(os.environ["APPCAST_DMG_URL"])}"
         sparkle:version="{x(os.environ["APPCAST_VERSION"])}"
