@@ -15,10 +15,14 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
 
 ## Measured checks
 
-- The 2026-12-23 summary slice connects on-demand overall and per-speaker
-  summaries to the desktop workflow. Prompts and reply cleanup match unchanged
-  Swift across 6,038 cases. Automatic summary saving, titles, slides, recap cards
-  and Q&A remain unconnected. See `runtime/SUMMARY.md`.
+- The 2026-12-23 summary slice adds an on-demand summary per 5 or 10 minutes of
+  a recording. It deliberately replaces the Swift templates, so there is no
+  Swift parity check. Automatic summary saving, titles, slides, recap cards and
+  Q&A remain unconnected. See `runtime/SUMMARY.md`.
+- The 2026-12-23 update check ran the real Sparkle 2.9.4 installer with a
+  throwaway key: an ad-hoc signed Swift 0.4.1 was replaced in place by the
+  Developer ID signed Tauri 1.0.0, and a build without `SUPublicEDKey` was
+  rejected. An update signed with the production key has not been tried.
 
 - The 2026-11-22 native YouTube check passes system-only capture through
   ScreenCaptureKit, Korean live transcription, pause at 1:02, resume, stop at

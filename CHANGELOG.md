@@ -12,7 +12,9 @@ release and provenance policy.
 - Replaced the Swift application with a new Tauri application. It keeps the
   same name, bundle identifier, downloaded models and meeting folder, and reads
   existing settings once on first launch.
-- Added on-demand overall and per-speaker meeting summaries.
+- Installed Swift versions can update to it with **업데이트 설치…**.
+- Added an on-demand summary that restates every 5 or 10 minutes of a recording
+  in a few plain lines. It replaces the Swift summary templates.
 - Not included in this version: automatic updates, dictation, command palette,
   AI titles, automatic and live summaries, Q&A, recap cards and slides, open
   loops, calendar prefill, saved voiceprints and the offline installer. Install

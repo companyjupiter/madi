@@ -75,11 +75,32 @@ sparkle_signature_attributes() {
   printf '%s' "$output"
 }
 
+# Installed apps accept an update only from the key they shipped with. Signing
+# with any other key looks fine here but strands every existing user.
+verify_update_signature() {
+  local public_key signature
+  signature="$(printf '%s' "$1" | sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p')"
+  public_key="${SPARKLE_PUBLIC_ED_KEY:-$(sed -nE '/<key>SUPublicEDKey</s/.*<string>([^<]+)<.*/\1/p' "$HERE/../Sovereign/Info.plist")}"
+  command -v node >/dev/null || { echo "❌ node is required to verify the Sparkle signature" >&2; return 1; }
+  node -e '
+    const [key, signature, file] = process.argv.slice(1);
+    const x = Buffer.from(key, "base64").toString("base64url");
+    const { createPublicKey, verify } = require("node:crypto");
+    const publicKey = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x }, format: "jwk" });
+    const data = require("node:fs").readFileSync(file);
+    process.exit(verify(null, data, publicKey, Buffer.from(signature, "base64")) ? 0 : 1);
+  ' "$public_key" "$signature" "$STANDARD" || {
+    echo "❌ the Sparkle signature does not match SUPublicEDKey; existing installs would reject this update" >&2
+    return 1
+  }
+}
+
 write_appcast() {
   local appcast="$DIST/appcast.xml"
   local signature_attrs
   command -v python3 >/dev/null || { echo "❌ python3 is required to write Sparkle appcast" >&2; exit 1; }
   signature_attrs="$(sparkle_signature_attributes)"
+  [ -z "$signature_attrs" ] || verify_update_signature "$signature_attrs"
   env \
     APPCAST_PATH="$appcast" \
     APPCAST_TITLE="Madi Updates ($CHANNEL)" \
@@ -214,6 +235,8 @@ update_release_index() {
     --only-show-errors
 }
 
+# Signs and verifies the update, so a wrong key stops before anything is uploaded.
+write_appcast
 for path in "$DIST"/*.dmg "$DIST"/*.spdx.json "$DIST/SHA256SUMS.txt"; do
   [ -f "$path" ] || continue
   content_type=application/octet-stream
@@ -225,7 +248,6 @@ for path in "$DIST"/*.dmg "$DIST"/*.spdx.json "$DIST/SHA256SUMS.txt"; do
   upload_immutable "$path" "$content_type" "$PREFIX/releases/$VERSION/$(basename "$path")"
 done
 upload_immutable "$DIST/release.json" application/json "$PREFIX/releases/$VERSION/release.json"
-write_appcast
 
 if [ "$PUBLISH" = true ]; then
   update_release_index

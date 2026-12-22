@@ -6,6 +6,7 @@ APP="${1:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|abs
 EXPECTED_VERSION="${2:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either] [swift|desktop]}"
 EXPECTED_TRANSLATE_MODE="${3:-either}"
 APP_KIND="${4:-swift}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLIST="$APP/Contents/Info.plist"
 
 case "$EXPECTED_TRANSLATE_MODE" in
@@ -47,6 +48,12 @@ ACTUAL_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :MADIFullVersion' "$PLIST")"
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
 [ "$BUNDLE_ID" = com.companyjupiter.madi ] || {
   echo "❌ unexpected bundle identifier: $BUNDLE_ID" >&2
+  exit 1
+}
+# Installed Swift releases refuse a Sparkle update without their public key.
+UPDATE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null || true)"
+[ "$UPDATE_KEY" = "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$HERE/../Sovereign/Info.plist")" ] || {
+  echo "❌ SUPublicEDKey does not match the shipped updater key" >&2
   exit 1
 }
 MINIMUM_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"

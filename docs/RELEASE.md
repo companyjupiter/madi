@@ -116,8 +116,16 @@ builds the Swift application. `plan` reports which one as `app`. The checked-in
 Tauri configuration remains the isolated parity harness:
 `apps/desktop/scripts/make_release_app.sh` derives the product name, bundle
 identifier and version, and is the only supported way to build the product.
-There is no offline or prerelease variant for 1.0.0 and later. The application
-has no updater, so users install each later version from the download page.
+There is no offline or prerelease variant for 1.0.0 and later.
+
+Swift releases move to 1.0.0 through their existing update channels. Sparkle
+installs it in place, and the older DMG check reads `latest.json`. Sparkle only
+accepts an update that keeps `SUPublicEDKey` and is signed with the matching
+private key, so `make_release_app.sh` copies the key, `verify_release_bundle.sh`
+requires it, and `publish` stops if the signature does not match it. Do not
+generate a new key: the installed Swift apps are ad-hoc signed, which leaves
+Sparkle no other way to trust a replacement. The Tauri application itself has no
+updater, so users install each version after 1.0.0 from the download page.
 Zig 0.14.1 must be on `PATH`.
 
 Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts
