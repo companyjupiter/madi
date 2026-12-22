@@ -1,68 +1,60 @@
 import { useEffect, useRef, useState } from 'react';
-import { copySummary, type FileEdit, type FileSnapshot, type SummaryTemplate, type SummaryView } from './files';
+import { copySummary, type FileEdit, type FileSnapshot } from './files';
 import './summary.css';
 
 type Localize = (ko: string, en: string, ja?: string) => string;
 type Props = { state: FileSnapshot; l: Localize; edit: (value: FileEdit) => void; close: () => void };
 
-// ContentView.summarySheet. Slides, recap cards and Q&A are not migrated.
+const clock = (value: number) => {
+  const seconds = Math.max(0, Math.floor(value)), hours = Math.floor(seconds / 3600);
+  const rest = [Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, '0')).join(':');
+  return hours ? `${hours}:${rest}` : rest;
+};
+
 export function SummarySheet({ state, l, edit, close }: Props) {
   const { summary } = state;
-  const [view, setView] = useState<SummaryView>('overall');
-  const [copied, setCopied] = useState<string | null>(null);
+  const [copied, setCopied] = useState<FileSnapshot['summary']['sections'] | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const current = summary[view];
-  const busy = summary.overall.kind === 'generating' || summary.speakers.kind === 'generating';
-  const generate = (target: SummaryView, template: SummaryTemplate | null = null) => edit({ type: 'summarize', view: target, template });
-  const show = (target: SummaryView) => {
-    setView(target);
-    if (summary[target].kind === 'idle') generate(target);
-  };
-  const opened = useRef(show); opened.current = show;
+  const busy = summary.status === 'generating', ready = summary.status === 'ready';
+  const done = summary.sections.length - summary.remaining;
+  const generate = (minutes: number) => { setCopied(null); edit({ type: 'summarize', minutes }); };
+  const opened = useRef(() => {});
+  opened.current = () => { if (summary.status === 'idle') generate(summary.minutes); };
   useEffect(() => {
-    if (dialog.current && !dialog.current.open) { dialog.current.showModal(); opened.current('overall'); }
+    if (dialog.current && !dialog.current.open) { dialog.current.showModal(); opened.current(); }
   }, []);
-  const templates: Array<[SummaryTemplate, string, string]> = [
-    ['meeting', l('회의', 'Meeting', '会議'), l('요약 · 액션 · 결정', 'Summary · actions · decisions', '要約 · アクション · 決定')],
-    ['lecture', l('강의', 'Lecture', '講義'), l('요약 · 핵심 요점 · 용어', 'Summary · key points · terms', '要約 · 要点 · 用語')],
-    ['interview', l('인터뷰', 'Interview', 'インタビュー'), l('요약 · 문답 · 후속 조치', 'Summary · Q&A · follow-ups', '要約 · 問答 · フォローアップ')],
-  ];
-  const views: Array<[SummaryView, string]> = [['overall', l('전체', 'Overall', '全体')], ['speakers', l('화자별', 'By speaker', '話者別')]];
   return <dialog ref={dialog} className="summary-sheet" aria-labelledby="summary-title" onClose={close}>
     <header>
-      <h2 id="summary-title">{l('회의 요약', 'Meeting summary', '会議の要約')}</h2>
+      <h2 id="summary-title">{l('요약', 'Summary', '要約')}</h2>
       <span className="summary-device">{l('온디바이스', 'On-device', 'オンデバイス')}</span>
       <button onClick={() => dialog.current?.close()}>{l('닫기', 'Close', '閉じる')}</button>
     </header>
     <div className="summary-controls">
-      <div className="transcript-mode" role="group" aria-label={l('요약 보기', 'Summary view', '要約の表示')}>
-        {views.map(([value, label]) => <button key={value} aria-pressed={view === value} onClick={() => show(value)}>{label}</button>)}
+      <div className="transcript-mode" role="group" aria-label={l('요약 구간', 'Summary interval', '要約の間隔')}>
+        {[5, 10].map(minutes => <button key={minutes} aria-pressed={summary.minutes === minutes}
+          onClick={() => { if (summary.minutes !== minutes) generate(minutes); }}>{l(`${minutes}분마다`, `Every ${minutes} min`, `${minutes}分ごと`)}</button>)}
       </div>
-      <select aria-label={l('요약 형식', 'Summary template', '要約の形式')} value={summary.template ?? 'meeting'} disabled={busy}
-        onChange={event => generate(view, event.target.value as SummaryTemplate)}>
-        {templates.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      <small>{templates.find(([value]) => value === (summary.template ?? 'meeting'))?.[2]}</small>
+      {busy && <small role="status">{l(`${summary.sections.length}개 구간 중 ${done}개 완료`, `${done} of ${summary.sections.length} sections done`, `${summary.sections.length}区間中${done}区間完了`)}</small>}
     </div>
-    <div className="summary-body" aria-live="polite" aria-busy={current.kind === 'generating'}>
-      {current.kind === 'ready' ? <p>{current.text}</p>
-        : current.kind === 'failed' ? <p role="alert">{l('요약 생성에 실패했습니다. 다시 시도하세요.', 'Could not generate the summary. Try again.', '要約を生成できませんでした。もう一度お試しください。')}</p>
-        : current.kind === 'modelMissing' ? <p role="alert">{l('요약 모델이 없습니다 — 설정 › 번역에서 모델을 먼저 받으세요.', 'The summary model is missing — download it first in Settings › Translation.', '要約モデルがありません — 設定 › 翻訳でモデルをダウンロードしてください。')}</p>
-        : <div className="summary-busy"><span className="workspace-spinner" aria-hidden />
-          <span>{l('로컬 LLM이 요약을 생성하는 중…', 'The local LLM is writing the summary…', 'ローカル LLM が要約を生成中…')}</span>
-          <small>{l('전사 내용은 이 Mac을 떠나지 않습니다.', 'The transcript never leaves this Mac.', '文字起こしの内容がこの Mac の外に出ることはありません。')}</small></div>}
+    <div className="summary-body" aria-busy={busy}>
+      {summary.status === 'failed' ? <p role="alert">{l('요약 생성에 실패했습니다. 다시 시도하세요.', 'Could not generate the summary. Try again.', '要約を生成できませんでした。もう一度お試しください。')}</p>
+        : summary.status === 'modelMissing' ? <p role="alert">{l('요약 모델이 없습니다 — 설정 › 번역에서 모델을 먼저 받으세요.', 'The summary model is missing — download it first in Settings › Translation.', '要約モデルがありません — 設定 › 翻訳でモデルをダウンロードしてください。')}</p>
+        : summary.sections.map((section, index) => <section key={index}>
+          <h3>{clock(section.start)} – {clock(section.end)}</h3>
+          {section.text ? <ul>{section.text.split('\n').map(point => <li key={point}>{point.replace(/^- /, '')}</li>)}</ul>
+            : <p className="summary-pending">{busy ? l('요약하는 중…', 'Summarizing…', '要約中…') : l('이 구간은 요약하지 못했습니다.', 'This section could not be summarized.', 'この区間は要約できませんでした。')}</p>}
+        </section>)}
     </div>
     {state.archive.error && <p className="summary-error" role="alert">{state.archive.error}</p>}
     <footer>
-      <button disabled={busy} onClick={() => generate(view)}>{l('다시 생성', 'Regenerate', '再生成')}</button>
+      <button disabled={busy} onClick={() => generate(summary.minutes)}>{l('다시 생성', 'Regenerate', '再生成')}</button>
       <span className="review-spacer" />
-      {view === 'overall' && state.archive.transcript && <button disabled={current.kind !== 'ready' || summary.saved} onClick={() => edit({ type: 'saveSummary' })}>
+      {state.archive.transcript && <button disabled={!ready || summary.saved} onClick={() => edit({ type: 'saveSummary' })}>
         {summary.saved ? l('저장됨', 'Saved', '保存済み') : l('전사 옆에 저장', 'Save beside transcript', '文字起こしと同じ場所に保存')}</button>}
-      <button className="primary" disabled={current.kind !== 'ready'} onClick={() => {
-        if (current.kind !== 'ready') return;
-        const { text } = current;
-        void copySummary(state.generation, view).then(() => setCopied(text), reason => console.error('summary copy', reason));
-      }}>{current.kind === 'ready' && copied === current.text ? l('복사됨', 'Copied', 'コピー済み') : l('복사', 'Copy', 'コピー')}</button>
+      <button className="primary" disabled={!ready} onClick={() => {
+        const { sections } = summary;
+        void copySummary(state.generation).then(() => setCopied(sections), reason => console.error('summary copy', reason));
+      }}>{ready && copied ? l('복사됨', 'Copied', 'コピー済み') : l('복사', 'Copy', 'コピー')}</button>
     </footer>
   </dialog>;
 }

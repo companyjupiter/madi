@@ -190,7 +190,6 @@ jobs:
           python3 scripts/check_personal_vocabulary_parity.py
           python3 scripts/check_korean_numbers_parity.py
           python3 scripts/check_title_parity.py
-          python3 scripts/check_summary_parity.py
           python3 scripts/check_text_passes_parity.py
           python3 scripts/check_segmenter_parity.py
           python3 scripts/check_capture_bridge_parity.py

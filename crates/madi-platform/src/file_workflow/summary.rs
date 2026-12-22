@@ -1,111 +1,101 @@
-//! On-demand meeting summary on the session's existing DNA broker. A request
-//! reads one transcript snapshot; reset and shutdown retire unfinished work.
+//! On-demand time-window summary on the session's existing DNA broker. A
+//! request reads one transcript snapshot; reset and shutdown retire it.
 use super::*;
 use crate::dna_broker::{self, ClientLease, Request, RequestId};
 use madi_core::{
     dna::Priority,
-    summary::{self, Fold, Step, Template, View},
-    transcript::UNKNOWN_SPEAKER,
+    summary::{self, MINUTES, Section, Spoken},
 };
 
 #[cfg(test)]
 mod tests;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum SummaryState {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SummaryStatus {
     #[default]
     Idle,
     Generating,
-    Ready {
-        text: String,
-    },
+    /// At least one section has text.
+    Ready,
     Failed,
     ModelMissing,
 }
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SummarySnapshot {
-    /// None until the first request derives it from the meeting mode.
-    pub template: Option<Template>,
-    pub overall: SummaryState,
-    pub speakers: SummaryState,
+    pub minutes: u32,
+    pub status: SummaryStatus,
+    /// Filled in one by one while generating.
+    pub sections: Vec<Section>,
+    /// Sections still waiting for the model.
+    pub remaining: usize,
     pub saved: bool,
 }
-impl SummarySnapshot {
-    fn view(&mut self, view: View) -> &mut SummaryState {
-        match view {
-            View::Overall => &mut self.overall,
-            View::Speakers => &mut self.speakers,
+impl Default for SummarySnapshot {
+    fn default() -> Self {
+        Self {
+            minutes: MINUTES[0],
+            status: SummaryStatus::Idle,
+            sections: Vec::new(),
+            remaining: 0,
+            saved: false,
         }
-    }
-    fn busy(&self) -> bool {
-        [&self.overall, &self.speakers].contains(&&SummaryState::Generating)
     }
 }
 
-struct Job {
-    view: View,
-    fold: Fold,
-    requests: Vec<RequestId>,
-}
 #[derive(Default)]
 pub(super) struct Summaries {
     client: Option<ClientLease>,
-    jobs: Vec<Job>,
+    /// Outstanding requests and the section each one fills.
+    requests: Vec<(RequestId, usize)>,
 }
 
 impl Worker {
-    fn attributed_lines(&self) -> Vec<String> {
+    /// Only names the user typed help a reader; "speaker 2" does not.
+    fn spoken_lines(&self) -> Vec<Spoken> {
         self.store
             .lines()
             .iter()
-            .map(|line| {
-                let name = if line.speaker == UNKNOWN_SPEAKER {
-                    "미확인".into()
-                } else {
-                    self.state
-                        .speaker_names
-                        .get(&line.speaker)
-                        .cloned()
-                        .unwrap_or_else(|| format!("화자{}", line.speaker))
-                };
-                format!("{name}: {}", line.text())
+            .map(|line| Spoken {
+                start: line.start,
+                end: line.end,
+                text: match self.state.speaker_names.get(&line.speaker) {
+                    Some(name) if !summary::is_placeholder(name) => {
+                        format!("{name}: {}", line.text())
+                    }
+                    _ => line.text(),
+                },
             })
             .collect()
     }
-    pub(super) async fn summarize(&mut self, view: View, template: Option<Template>) {
+    pub(super) async fn summarize(&mut self, minutes: u32) {
         // Correction may still rename speakers or replace text underneath us.
         if self.busy()
             || self.state.reconciling
             || self.state.language_corrections_pending > 0
-            || self.store.lines().is_empty()
+            || !MINUTES.contains(&minutes)
         {
             return;
         }
-        let mode = self
-            .preferences
-            .as_ref()
-            .map_or_else(Default::default, |p| p.snapshot().setup.meeting_mode);
-        let (default, suffix) = summary::for_mode(mode);
-        let current = self.state.summary.template;
-        let template = template.or(current).unwrap_or(default);
-        if current != Some(template) {
-            // Both cached views were shaped by the old template.
-            if self.state.summary.busy() {
+        if self.state.summary.status == SummaryStatus::Generating {
+            if self.state.summary.minutes == minutes {
                 return;
             }
-            self.state.summary = SummarySnapshot {
-                template: Some(template),
-                ..Default::default()
-            };
+            // Another length replaces the unfinished run and its queued turns.
+            self.stop_summary().await;
         }
-        if *self.state.summary.view(view) == SummaryState::Generating {
+        let planned = summary::split(&self.spoken_lines(), minutes);
+        if planned.is_empty() {
             return;
         }
+        self.state.summary = SummarySnapshot {
+            minutes,
+            ..Default::default()
+        };
         if self.summaries.client.is_none() {
             let Some(launch) = self.translations.reconcile_launch() else {
-                *self.state.summary.view(view) = SummaryState::ModelMissing;
+                self.state.summary.status = SummaryStatus::ModelMissing;
                 self.publish();
                 return;
             };
@@ -113,65 +103,44 @@ impl Worker {
                 Ok(client) => self.summaries.client = Some(client),
                 Err(error) => {
                     eprintln!("summary admission: {error}");
-                    *self.state.summary.view(view) = SummaryState::Failed;
+                    self.state.summary.status = SummaryStatus::Failed;
                     self.publish();
                     return;
                 }
             }
         }
-        *self.state.summary.view(view) = SummaryState::Generating;
-        if view == View::Overall {
-            self.state.summary.saved = false;
-        }
-        let (fold, step) = Fold::start(&self.attributed_lines(), view, template, suffix);
-        let job = Job {
-            view,
-            fold,
-            requests: Vec::new(),
+        let Some(client) = self.summaries.client.as_ref().map(|lease| lease.client) else {
+            return;
         };
-        self.advance_summary(job, step).await;
-        self.publish();
-    }
-    /// Submit a step, or publish its result. A refused submission counts as an
-    /// empty reply so the round still drains.
-    async fn advance_summary(&mut self, mut job: Job, mut step: Step) {
-        loop {
-            match step {
-                Step::Done(text) => {
-                    *self.state.summary.view(job.view) =
-                        text.map_or(SummaryState::Failed, |text| SummaryState::Ready { text });
-                    return;
-                }
-                Step::Waiting => break,
-                Step::Submit(prompts) => {
-                    step = Step::Waiting;
-                    let Some(client) = self.summaries.client.as_ref().map(|lease| lease.client)
-                    else {
-                        step = Step::Done(None);
-                        continue;
-                    };
-                    for prompt in prompts {
-                        let request = Request::Turn {
-                            prompt,
-                            preserve_newlines: true,
-                        };
-                        match self
-                            .translations
-                            .broker
-                            .submit(client, request, Priority::PostSession)
-                            .await
-                        {
-                            Ok(id) => job.requests.push(id),
-                            Err(error) => {
-                                eprintln!("summary request: {error}");
-                                step = job.fold.complete(None);
-                            }
-                        }
-                    }
-                }
+        for (index, (section, prompt)) in planned.into_iter().enumerate() {
+            self.state.summary.sections.push(section);
+            let request = Request::Turn {
+                prompt,
+                preserve_newlines: true,
+            };
+            match self
+                .translations
+                .broker
+                .submit(client, request, Priority::PostSession)
+                .await
+            {
+                Ok(id) => self.summaries.requests.push((id, index)),
+                Err(error) => eprintln!("summary request: {error}"),
             }
         }
-        self.summaries.jobs.push(job);
+        self.settle_summary();
+        self.publish();
+    }
+    fn settle_summary(&mut self) {
+        let summary = &mut self.state.summary;
+        summary.remaining = self.summaries.requests.len();
+        summary.status = if summary.remaining > 0 {
+            SummaryStatus::Generating
+        } else if summary.sections.iter().any(|s| s.text.is_some()) {
+            SummaryStatus::Ready
+        } else {
+            SummaryStatus::Failed
+        };
     }
     pub(super) async fn summary_event(&mut self, event: &dna_broker::Event) {
         let dna_broker::Event::Completed {
@@ -190,31 +159,21 @@ impl Worker {
         {
             return;
         }
-        let Some(index) = self
-            .summaries
-            .jobs
-            .iter()
-            .position(|job| job.requests.contains(request))
-        else {
+        let requests = &mut self.summaries.requests;
+        let Some(position) = requests.iter().position(|(id, _)| id == request) else {
             return;
         };
-        let mut job = self.summaries.jobs.remove(index);
-        job.requests.retain(|id| id != request);
-        let step = job.fold.complete(text.as_deref());
-        let done = matches!(step, Step::Done(_));
-        self.advance_summary(job, step).await;
-        if done {
-            self.publish();
-        }
+        let (_, index) = requests.remove(position);
+        self.state.summary.sections[index].text = text.as_deref().and_then(summary::clean);
+        self.settle_summary();
+        self.publish();
     }
-    /// Write the overall summary beside this session's own transcript.
+    /// Write the summary beside this session's own transcript.
     pub(super) async fn save_summary(&mut self) {
-        let SummaryState::Ready { text } = self.state.summary.overall.clone() else {
-            return;
-        };
-        if self.state.summary.saved {
+        if self.state.summary.status != SummaryStatus::Ready || self.state.summary.saved {
             return;
         }
+        let text = summary::render(&self.state.summary.sections);
         let writer = self.archive_writer.clone();
         let result = tokio::task::spawn_blocking(move || {
             let mut writer = writer
@@ -242,7 +201,7 @@ impl Worker {
         self.publish();
     }
     pub(super) async fn stop_summary(&mut self) {
-        self.summaries.jobs.clear();
+        self.summaries.requests.clear();
         if let Some(mut client) = self.summaries.client.take()
             && let Err(error) = client.detach().await
         {

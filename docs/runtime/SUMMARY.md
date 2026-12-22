@@ -1,26 +1,28 @@
-# Meeting summary
+# Summary
 
-`madi-core::summary` ports the overall and per-speaker summary from the shipping
-Swift app: mode-derived templates, prompts, chunk folding and reply cleanup.
+`madi-core::summary` splits a transcript by the clock, every 5 or 10 minutes, and
+asks the model to restate each part in a few plain lines. The model does not
+choose the sections and is not asked to sort talk into decisions, tasks or roles.
 `FileWorkflow` runs it on the session's DNA broker at post-session priority.
 
 - A summary is generated on request, after recording and automatic transcript
   correction finish. Reset, a new session and quit retire unfinished work.
-- Changing the template discards both cached views. It is refused while busy.
-- Saving writes the overall summary beside the transcript of the current session.
+- Sections appear one by one. Changing the length replaces an unfinished run.
+- Silent windows are skipped, and a closing part under one minute joins the one
+  before it. A part above 24,000 UTF-8 bytes is split so that nothing is dropped.
+- Instructions follow the transcript's script: Korean, Japanese or English. The
+  model otherwise answers in the language of its instructions.
+- Only speaker names the user typed reach the model. Placeholder labels such as
+  `화자 1` make it write a script instead of a summary.
+- Saving writes the summary beside the transcript of the current session.
   Reopened transcripts have no save target, so only copying is offered.
-- Transcripts above 24,000 UTF-8 bytes are condensed in 800-character chunks for
-  up to four rounds. This is lossy and can take several minutes.
 
-Differences from Swift: each view has its own fold state, so two requests cannot
-mix their replies; and when every condense reply is empty the request fails
-instead of summarizing an empty transcript. Unattended auto-save of summaries,
-slides, recap cards and Q&A are not migrated.
-
-Run `python3 scripts/check_summary_parity.py` on macOS to compare prompts and
-cleanup with the Swift sources. The installed-model check is opt-in:
+This intentionally differs from the Swift app, whose templates and folding are
+not used. The model is small and can still misstate a detail. To judge real
+output, print the summary of any transcript file:
 
 ```bash
 MADI_PROBE_BIN="$PWD/target/debug" MADI_PROBE_MODELS="$HOME/Library/Application Support/Madi" \
+MADI_PROBE_TRANSCRIPT=/path/to/transcript.md \
   cargo test -p madi-platform --lib actual_dna_summarizes -- --ignored --nocapture
 ```

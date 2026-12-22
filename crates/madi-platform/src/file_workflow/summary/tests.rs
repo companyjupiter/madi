@@ -15,71 +15,96 @@ async fn turn(root: &Path, n: usize) -> String {
     .await
     .expect("summary turn deadline")
 }
-async fn request(w: &FileWorkflow, view: View, template: Option<Template>) -> Snapshot {
-    w.edit(w.snapshot().generation, Edit::Summarize { view, template })
+async fn request(w: &FileWorkflow, minutes: u32) -> Snapshot {
+    w.edit(w.snapshot().generation, Edit::Summarize { minutes })
         .await
         .unwrap()
 }
-fn ready(text: &str) -> SummaryState {
-    SummaryState::Ready { text: text.into() }
+/// Reopen the saved transcript with lines spread over the clock.
+async fn spread(root: &Path, w: &FileWorkflow, times: &[&str]) {
+    let mut markdown = "# Transcript\n\n".to_owned();
+    for (i, time) in times.iter().enumerate() {
+        markdown.push_str(&format!("- **[{time}] 화자 {}** Row{i}.\n", i % 2 + 1));
+    }
+    let path = root.join("spread.md");
+    std::fs::write(&path, markdown).unwrap();
+    let opened = w.open_archive(w.snapshot().generation, path).await.unwrap();
+    assert_eq!(opened.lines.len(), times.len());
+}
+fn texts(state: &Snapshot) -> Vec<Option<&str>> {
+    let sections = &state.summary.sections;
+    sections.iter().map(|s| s.text.as_deref()).collect()
 }
 
 #[tokio::test]
-async fn summary_uses_names_saves_beside_transcript_and_template_drops_both_views() {
+async fn summary_uses_given_names_and_saves_beside_transcript() {
     let (root, w, _, path) = setup(false, true, WORDS).await;
     let done = start(&w, path).await;
-    assert_eq!(done.summary.overall, SummaryState::Idle);
-    w.edit(
-        done.generation,
-        Edit::SpeakerName {
-            speaker: 1,
-            name: "김부장".into(),
-        },
-    )
-    .await
-    .unwrap();
+    assert_eq!(done.summary.status, SummaryStatus::Idle);
+    let name = Edit::SpeakerName {
+        speaker: 1,
+        name: "김부장".into(),
+    };
+    w.edit(done.generation, name).await.unwrap();
+    assert_eq!(request(&w, 7).await.summary.status, SummaryStatus::Idle);
+    let sent: Edit = serde_json::from_str(r#"{"type":"summarize","minutes":10}"#).unwrap();
+    assert!(matches!(sent, Edit::Summarize { minutes: 10 }));
 
-    let state = request(&w, View::Overall, None).await;
-    assert_eq!(state.summary.overall, SummaryState::Generating);
-    assert_eq!(state.summary.template, Some(Template::Meeting));
-    // A second press and a template switch are inert while generating.
-    let state = request(&w, View::Overall, Some(Template::Lecture)).await;
-    assert_eq!(state.summary.template, Some(Template::Meeting));
+    let state = request(&w, 5).await;
+    assert_eq!(state.summary.status, SummaryStatus::Generating);
+    assert_eq!(texts(&state), [None]);
+    // A second press is inert while generating.
+    assert_eq!(request(&w, 5).await.summary.remaining, 1);
     let prompt = turn(root.path(), 1).await;
-    assert!(prompt.starts_with("다음 회의록을 요약하세요."), "{prompt}");
-    assert!(prompt.contains("김부장: Row1. / 화자2: Row2."), "{prompt}");
-    assert!(prompt.contains("미확인: Row4."), "{prompt}");
-    answer(
-        root.path(),
-        1,
-        "[요약] 핵심\n[액션]\n- 김부장: 보고\n- 김부장: 보고",
-    );
-    let expected = "[요약] 핵심\n[액션]\n- 김부장: 보고";
-    let state = until(&w, |s| s.summary.overall == ready(expected)).await;
+    // Unnamed speakers stay out of the prompt.
+    assert!(prompt.contains("김부장: Row1."), "{prompt}");
+    assert!(!prompt.contains("화자"), "{prompt}");
+    answer(root.path(), 1, "## 요약\n- 보고를 했다.\n- 보고를 했다.");
+    let state = until(&w, |s| s.summary.status == SummaryStatus::Ready).await;
+    assert_eq!(texts(&state), [Some("- 보고를 했다.")]);
 
     let transcript = state.archive.transcript.clone().unwrap();
     let state = w.edit(state.generation, Edit::SaveSummary).await.unwrap();
     assert!(state.summary.saved, "{:?}", state.archive.error);
     let stem = transcript.file_stem().unwrap().to_string_lossy();
     let saved = transcript.with_file_name(format!("{stem} 요약.md"));
-    assert!(std::fs::read_to_string(saved).unwrap().contains(expected));
+    let saved = std::fs::read_to_string(saved).unwrap();
+    assert!(saved.contains("]\n- 보고를 했다."), "{saved}");
+    w.shutdown().await.unwrap();
+}
 
-    request(&w, View::Speakers, None).await;
-    assert!(
-        turn(root.path(), 2)
-            .await
-            .starts_with("다음 회의록을 화자별로")
-    );
-    answer(root.path(), 2, "■ 김부장: 보고");
-    let state = until(&w, |s| s.summary.speakers == ready("■ 김부장: 보고")).await;
-    assert_eq!(state.summary.overall, ready(expected));
-
-    let state = request(&w, View::Speakers, Some(Template::Lecture)).await;
-    assert_eq!(state.summary.overall, SummaryState::Idle);
-    assert!(!state.summary.saved);
+#[tokio::test]
+async fn sections_arrive_one_by_one_and_a_failed_one_stays_empty() {
+    let (root, w, _, path) = setup(false, true, WORDS).await;
+    start(&w, path).await;
+    spread(root.path(), &w, &["00:10", "05:10", "12:00"]).await;
+    assert_eq!(request(&w, 5).await.summary.remaining, 3);
+    turn(root.path(), 1).await;
+    answer(root.path(), 1, "- 첫째");
+    let state = until(&w, |s| s.summary.remaining == 2).await;
+    assert_eq!(state.summary.status, SummaryStatus::Generating);
+    assert_eq!(texts(&state), [Some("- 첫째"), None, None]);
+    turn(root.path(), 2).await;
+    answer(root.path(), 2, "");
     turn(root.path(), 3).await;
-    answer(root.path(), 3, "");
-    until(&w, |s| s.summary.speakers == SummaryState::Failed).await;
+    answer(root.path(), 3, "- 셋째");
+    let state = until(&w, |s| s.summary.status == SummaryStatus::Ready).await;
+    assert_eq!(texts(&state), [Some("- 첫째"), None, Some("- 셋째")]);
+    w.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn another_length_replaces_the_unfinished_run() {
+    let (root, w, _, path) = setup(false, true, WORDS).await;
+    start(&w, path).await;
+    spread(root.path(), &w, &["00:10", "05:10", "12:00"]).await;
+    request(&w, 5).await;
+    turn(root.path(), 1).await;
+    let state = timeout(Duration::from_secs(15), request(&w, 10))
+        .await
+        .unwrap();
+    assert_eq!((state.summary.minutes, state.summary.remaining), (10, 2));
+    assert_eq!(texts(&state), [None, None]);
     w.shutdown().await.unwrap();
 }
 
@@ -88,8 +113,8 @@ async fn missing_model_is_reported_and_retry_remains_possible() {
     let (_root, w, _, path) = setup(false, false, WORDS).await;
     start(&w, path).await;
     for _ in 0..2 {
-        let state = request(&w, View::Overall, None).await;
-        assert_eq!(state.summary.overall, SummaryState::ModelMissing);
+        let state = request(&w, 5).await;
+        assert_eq!(state.summary.status, SummaryStatus::ModelMissing);
     }
     w.shutdown().await.unwrap();
 }
@@ -98,16 +123,17 @@ async fn missing_model_is_reported_and_retry_remains_possible() {
 async fn reset_and_quit_retire_unfinished_summaries() {
     let (root, w, _, path) = setup(false, true, WORDS).await;
     let done = start(&w, path.clone()).await;
-    request(&w, View::Overall, None).await;
+    request(&w, 5).await;
     turn(root.path(), 1).await;
     let state = timeout(Duration::from_secs(15), w.reset(done.generation))
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(state.summary.overall, SummaryState::Idle);
+    assert_eq!(state.summary.status, SummaryStatus::Idle);
+    assert!(state.summary.sections.is_empty());
     let again = start(&w, path).await;
-    assert_eq!(again.summary.overall, SummaryState::Idle);
-    request(&w, View::Overall, None).await;
+    assert_eq!(again.summary.status, SummaryStatus::Idle);
+    request(&w, 5).await;
     timeout(Duration::from_secs(15), w.shutdown())
         .await
         .unwrap()
@@ -119,23 +145,22 @@ async fn summary_waits_for_the_corrected_transcript() {
     let (root, w, _, path) = setup(true, true, WORDS).await;
     start(&w, path).await;
     until(&w, |s| s.reconciling).await;
-    let state = request(&w, View::Overall, None).await;
-    assert_eq!(state.summary.overall, SummaryState::Idle);
+    assert_eq!(request(&w, 5).await.summary.status, SummaryStatus::Idle);
     turn(root.path(), 1).await;
     answer(root.path(), 1, "OK");
     until(&w, |s| !s.reconciling).await;
-    let state = request(&w, View::Overall, None).await;
-    assert_eq!(state.summary.overall, SummaryState::Generating);
+    request(&w, 5).await;
     turn(root.path(), 2).await;
-    answer(root.path(), 2, "[요약] 끝");
-    until(&w, |s| s.summary.overall == ready("[요약] 끝")).await;
+    answer(root.path(), 2, "- 끝");
+    until(&w, |s| s.summary.status == SummaryStatus::Ready).await;
     w.shutdown().await.unwrap();
 }
 
+/// Prints the summary of a transcript file for a person to judge.
 #[cfg(target_os = "macos")]
 #[tokio::test]
 #[ignore = "requires explicitly selected installed DNA model and engine"]
-async fn actual_dna_summarizes_short_and_folded_meetings() {
+async fn actual_dna_summarizes_a_transcript_file() {
     let required = |name| PathBuf::from(std::env::var_os(name).expect(name));
     let (root, config, _) = crate::file_session::tests::fixture("", WORDS);
     let resources = translation::Resources::new(
@@ -147,70 +172,30 @@ async fn actual_dna_summarizes_short_and_folded_meetings() {
         madi_core::assets::TranslationVariant::Quality4B,
     );
     let w = FileWorkflow::with_translation(config, None, Some(resources), |_| {}).unwrap();
-    let meeting = [
-        (0, "다음 주 금요일에 신제품을 출시하기로 결정하겠습니다."),
-        (1, "그러면 제가 수요일까지 보도자료 초안을 작성하겠습니다."),
-        (0, "좋습니다. 예산은 오백만 원으로 확정합니다."),
-        (1, "배포 전 테스트는 목요일에 제가 진행하겠습니다."),
-    ];
-    // The second transcript exceeds ONE_SHOT_BYTES, so it must fold.
-    for repeat in [1, 64] {
-        let count = meeting.len() * repeat;
-        let mut markdown = "# Transcript\n\n".to_owned();
-        let mut bytes = 0;
-        for i in 0..count {
-            let (speaker, text) = meeting[i % meeting.len()];
-            let item = if repeat == 1 {
-                String::new()
-            } else {
-                format!("안건 {}번. ", i / 4 + 1)
-            };
-            let at = i * 5;
-            bytes += format!("화자{speaker}: {item}{text}").len() + 3;
-            markdown.push_str(&format!(
-                "- **[{:02}:{:02}] 화자 {}** {item}{text}\n",
-                at / 60,
-                at % 60,
-                speaker + 1
-            ));
-        }
-        assert_eq!(bytes > summary::ONE_SHOT_BYTES, repeat > 1);
-        let path = root.path().join(format!("meeting-{repeat}.md"));
-        std::fs::write(&path, markdown).unwrap();
-        let opened = w.open_archive(w.snapshot().generation, path).await.unwrap();
-        assert_eq!(opened.lines.len(), count);
-        for view in [View::Overall, View::Speakers] {
-            if repeat > 1 && view == View::Speakers {
-                continue;
-            }
-            let began = Instant::now();
-            request(&w, view, None).await;
-            let state = timeout(Duration::from_secs(1200), async {
-                loop {
-                    let s = w.snapshot();
-                    if !s.summary.clone().busy() {
-                        return s;
-                    }
-                    tokio::time::sleep(Duration::from_millis(50)).await;
+    let transcript = required("MADI_PROBE_TRANSCRIPT");
+    w.open_archive(w.snapshot().generation, transcript)
+        .await
+        .unwrap();
+    for minutes in MINUTES {
+        let began = Instant::now();
+        request(&w, minutes).await;
+        let state = timeout(Duration::from_secs(1200), async {
+            loop {
+                let state = w.snapshot();
+                if state.summary.status != SummaryStatus::Generating {
+                    return state;
                 }
-            })
-            .await
-            .unwrap();
-            let result = state.summary.clone().view(view).clone();
-            eprintln!(
-                "lines={} {view:?} {:?}\n{result:?}\n",
-                count,
-                began.elapsed()
-            );
-            let SummaryState::Ready { text } = result else {
-                panic!("summary did not complete")
-            };
-            assert!(text.contains(if view == View::Overall {
-                "[요약]"
-            } else {
-                "■"
-            }));
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let text = summary::render(&state.summary.sections);
+        if let Some(path) = std::env::var_os("MADI_PROBE_SNAPSHOT") {
+            std::fs::write(path, serde_json::to_vec(&state).unwrap()).unwrap();
         }
+        eprintln!("== {minutes} min, {:?}\n{text}\n", began.elapsed());
+        assert!(state.summary.sections.iter().all(|s| s.text.is_some()));
     }
     w.shutdown().await.unwrap();
 }

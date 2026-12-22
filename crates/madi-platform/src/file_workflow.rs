@@ -27,7 +27,7 @@ use tokio::{
 };
 
 pub use madi_core::pipeline_status::ViewPhase;
-pub use summary::{SummarySnapshot, SummaryState};
+pub use summary::{SummarySnapshot, SummaryStatus};
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveSnapshot {
@@ -160,8 +160,7 @@ impl Default for Snapshot {
 pub enum Edit {
     RevertReconcile,
     Summarize {
-        view: madi_core::summary::View,
-        template: Option<madi_core::summary::Template>,
+        minutes: u32,
     },
     SaveSummary,
     Line {
@@ -1479,7 +1478,7 @@ impl Worker {
         let mut retranslate = None;
         match edit {
             Edit::RevertReconcile => self.revert_reconcile(),
-            Edit::Summarize { view, template } => self.summarize(view, template).await,
+            Edit::Summarize { minutes } => self.summarize(minutes).await,
             Edit::SaveSummary => self.save_summary().await,
             Edit::Line { id, text } => {
                 let id = id.parse::<Uuid>().map_err(|_| invalid())?;
