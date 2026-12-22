@@ -11,7 +11,7 @@ use madi_core::{
 use std::path::Path;
 use tokio::time::timeout;
 
-const WORDS: &str = r#"
+pub(in crate::file_workflow) const WORDS: &str = r#"
 with open(os.environ['EVENTS_FILE'],'w',encoding='utf-8') as out:
  out.write(json.dumps({'t':'seg','idx':0,'t0':0,'t1':1,'avg_logprob':-1.2,'fallback':'none'})+'\n')
 for i,speaker in enumerate([1,2,1,255]):
@@ -33,7 +33,7 @@ for raw in sys.stdin.buffer:
  answer=(root/f'reply-{n}').read_text(encoding='utf-8')
  os.write(1,answer.encode()+b'\n[perf] generation: 1 tok\n> ')
 "#;
-async fn setup(
+pub(in crate::file_workflow) async fn setup(
     enabled: bool,
     model: bool,
     engine: &str,
@@ -105,7 +105,10 @@ async fn setup_with_memory(
     }
     (root, w, prefs, source)
 }
-async fn until(w: &FileWorkflow, ready: impl Fn(&Snapshot) -> bool) -> Snapshot {
+pub(in crate::file_workflow) async fn until(
+    w: &FileWorkflow,
+    ready: impl Fn(&Snapshot) -> bool,
+) -> Snapshot {
     let mut updates = w.owner.snapshot.clone();
     timeout(Duration::from_secs(15), async {
         loop {
@@ -124,11 +127,11 @@ async fn until(w: &FileWorkflow, ready: impl Fn(&Snapshot) -> bool) -> Snapshot 
         )
     })
 }
-fn answer(root: &Path, n: usize, text: &str) {
+pub(in crate::file_workflow) fn answer(root: &Path, n: usize, text: &str) {
     std::fs::write(root.join(format!("reply-{n}")), text).unwrap();
     std::fs::write(root.join(format!("release-{n}")), b"go").unwrap();
 }
-async fn start(w: &FileWorkflow, path: PathBuf) -> Snapshot {
+pub(in crate::file_workflow) async fn start(w: &FileWorkflow, path: PathBuf) -> Snapshot {
     w.start(
         path,
         FileSettings {

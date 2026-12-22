@@ -33,6 +33,7 @@
     "allow-file-reset",
     "allow-file-edit",
     "allow-file-copy-line",
+    "allow-file-copy-summary",
     "allow-file-rename-speaker",
     "allow-workspace-snapshot",
     "allow-workspace-command",

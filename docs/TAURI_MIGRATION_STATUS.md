@@ -15,6 +15,11 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
 
 ## Measured checks
 
+- The 2026-12-23 summary slice connects on-demand overall and per-speaker
+  summaries to the desktop workflow. Prompts and reply cleanup match unchanged
+  Swift across 6,038 cases. Automatic summary saving, titles, slides, recap cards
+  and Q&A remain unconnected. See `runtime/SUMMARY.md`.
+
 - The 2026-11-22 native YouTube check passes system-only capture through
   ScreenCaptureKit, Korean live transcription, pause at 1:02, resume, stop at
   2:16, automatic Markdown storage and workspace reopen. User-granted system
@@ -150,7 +155,7 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
   It does not establish applied model corrections or recognition quality.
   Five deliberate mutations are detected. See
   `evidence/macos-reconcile-workflow-2026-11-05.json`.
-  Calendar/voice identity, coach and final summary/title producers are still
+  Calendar/voice identity, coach and final title producers are still
   unconnected; native screen/interaction and real model concurrency acceptance
   remain open. See `runtime/AI_RECONCILIATION.md`.
 

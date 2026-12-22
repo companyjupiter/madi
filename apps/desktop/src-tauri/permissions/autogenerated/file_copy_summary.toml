@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-file-copy-summary"
+description = "Enables the file_copy_summary command without any pre-configured scope."
+commands.allow = ["file_copy_summary"]
+
+[[permission]]
+identifier = "deny-file-copy-summary"
+description = "Denies the file_copy_summary command without any pre-configured scope."
+commands.deny = ["file_copy_summary"]

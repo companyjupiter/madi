@@ -11,6 +11,7 @@ import { usePreferences } from './preferences';
 import { useCaptionControl } from './captions';
 import { useLinePlayback } from './playback';
 import { LoadingDots, TranscriptStatus } from './TranscriptStatus';
+import { SummarySheet } from './SummarySheet';
 import { useWordReview, WordReviewPopover } from './ReviewPanel';
 import { LiveControls, LiveMic, NativeSymbol, liveLabel } from './LiveControls';
 
@@ -54,6 +55,9 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   }, [state.generation, playback.review.scrollTick]);
   const reviewIndex = Math.min(playback.review.barIndex, Math.max(0, state.reviewWords.length - 1));
   const l = (ko: string, en: string, ja = en) => liveLabel(language, ko, en, ja);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  useLayoutEffect(() => { setSummaryOpen(false); }, [state.generation]);
+  const correcting = state.reconciling || state.languageCorrectionsPending > 0;
   const showFile = Boolean(state.fileName || (!state.live && state.phase.kind === 'processing') || (state.phase.kind === 'done' && state.lines.length));
   const waiting = !['idle', 'done', 'error'].includes(state.phase.kind);
   const lockedLine = isLive ? state.lines.at(-1)?.id : undefined;
@@ -92,6 +96,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   };
   return <main className="file-workspace">
     {!content && <WordReviewPopover review={wordReview} total={state.reviewWords.length} artwork={artwork} l={l} />}
+    {summaryOpen && <SummarySheet state={state} l={l} edit={edit} close={() => setSummaryOpen(false)} />}
     <aside className="file-side-panel">
       <header className="file-side-header">
         <button onClick={() => leave()} title={text('Back to start')}><Icon name="chevron-left" size={22} /></button>
@@ -114,6 +119,8 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
         <span className="font-size">{Math.trunc(fontSize)}</span>
         <button className="font-larger" title={text('Larger text')} onClick={() => send({ type: 'largerText' })}>A</button>
         {Boolean(preferences.setup.translateTargets?.length) && <button className={`caption-toggle${captions.enabled ? ' active' : ''}`} aria-pressed={captions.enabled} onClick={captions.toggle} title={captions.enabled ? l('자막 오버레이 끄기', 'Turn off caption overlay') : l('자막 오버레이 — 화면 위 실시간 번역 자막 창', 'Caption overlay — a floating live-translation window')}><NativeSymbol artwork={artwork} name={captions.enabled ? 'captionOn' : 'caption'} /></button>}
+        {!windowsFileRuntime && !waiting && state.lines.length > 0 && <button className="summary-open" disabled={correcting} onClick={() => setSummaryOpen(true)}
+          title={correcting ? l('전사 교정이 끝나면 요약할 수 있습니다', 'Available once transcript correction finishes', '文字起こしの補正が終わると要約できます') : l('회의 요약 — 이 Mac 안에서 생성합니다', 'Meeting summary — generated on this Mac', '会議の要約 — この Mac 上で生成します')}>{l('요약', 'Summary', '要約')}</button>}
         <div className="transcript-mode" role="group" aria-label={text('Content: clean transcript · Detail: timecodes, confidence, overlap')}>
           <button aria-pressed={content} onClick={() => setContent(true)}>{text('Content')}</button>
           <button aria-pressed={!content} onClick={() => setContent(false)}>{text('Detail')}</button>
