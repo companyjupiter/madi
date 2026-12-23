@@ -7,6 +7,7 @@
 // autoregressive loop (embed → N×block → final LN → logit GEMV → argmax →
 // append) and BPE/tokenizer/model-loader are wired in M3's main (need assets).
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 
 pub const D: u32 = 1280;
@@ -55,11 +56,11 @@ pub const Kernels = struct {
         // (same buffer roles — the caller just repacks the weights; see
         // transcribe.repackQ4). Decode is GEMV-bandwidth-bound (FUSE-2), so
         // halving weight bytes is the lever fusion couldn't be.
-        const int4 = if (std.posix.getenv("DEC_INT4")) |v| v[0] != '0' else false; // 1(blocks)/2(+head) both swap the block GEMVs
+        const int4 = if (host.getenv("DEC_INT4")) |v| v[0] != '0' else false; // 1(blocks)/2(+head) both swap the block GEMVs
         // flash-decoding split cross-attn: 20 TGs → 20×NSPLIT TGs (occupancy).
         // Default ON (CA_SPLIT=0 = legacy rollback) — same log-sum-exp math,
         // reassociated FP; gated by test_decoder + fixtures + WER.
-        const ca_split_on = if (std.posix.getenv("CA_SPLIT")) |v| v[0] != '0' else true;
+        const ca_split_on = if (host.getenv("CA_SPLIT")) |v| v[0] != '0' else true;
         return .{
             .cvt32 = try mtl.getFunction("cvt_f32_f16"),
             .cvt16 = try mtl.getFunction("cvt_f16_f32"),

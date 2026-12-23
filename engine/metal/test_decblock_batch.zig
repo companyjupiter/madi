@@ -3,6 +3,7 @@
 // inputs at pos=0, each slot its own self/cross KV. Gate: max|Δ| < 5e-3 (F16 GEMM
 // vs F32 GEMV — the same bar as the verified projection primitive).
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const dec = @import("decoder.zig");
 const alloc = std.heap.page_allocator;
@@ -43,8 +44,10 @@ fn deq(f: mtl.Function, wdq: [*]f16, w: dec.Q8w, N: u32, Kk: u32) !void {
     try mtl.dispatch(f, .{ (N * Kk + 255) / 256, 1, 1 }, .{ 256, 1, 1 }, &p, &sz);
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     try mtl.loadLibrary(METALLIB);
     const K = try dec.Kernels.load();

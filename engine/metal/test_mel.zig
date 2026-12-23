@@ -5,14 +5,17 @@
 //       numerically-verified conv1d_gelu kernel; real-weight verification waits
 //       on model assets — see PORT.md).
 const std = @import("std");
+const host = @import("host.zig");
 const mel = @import("mel.zig");
 const mtl = @import("metal_backend.zig");
 
 const METALLIB = @embedFile("whisper.metallib");
 const N = mel.N_FFT;
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
 
     // ── (1) rfft peak test ───────────────────────────────────────────
     var win_ones: [N]f32 = undefined;

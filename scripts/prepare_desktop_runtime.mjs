@@ -12,7 +12,7 @@ export function prepareRuntime(target) {
     throw new Error(`The inference package currently requires native Apple Silicon: ${target}`);
   }
   const run = (program, args) => execFileSync(program, args, { cwd: root, env: { ...process.env, MADI_MACOS_DEPLOYMENT_TARGET: '14.0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 32 * 1024 * 1024 });
-  if (run('zig', ['version']).trim() !== '0.14.1') throw new Error('The original ASR engine requires Zig 0.14.1 on PATH');
+  run('bash', ['scripts/zig-path.sh']); // Fail before staging when the pinned Zig is missing.
   const out = join(root, 'out/desktop-native');
   const resources = join(out, 'resources');
   // Only this script's generated staging directory; never package stale extras.

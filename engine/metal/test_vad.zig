@@ -3,19 +3,22 @@
 // Prints speech segments in whisper-vad-speech-segments format (centiseconds)
 // for direct diff against the whisper.cpp reference CLI.
 const std = @import("std");
+const host = @import("host.zig");
 const mel = @import("mel.zig");
 const vad = @import("vad_silero.zig");
 const alloc = std.heap.page_allocator;
 
-pub fn main() !void {
-    var args = std.process.args();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var args = init.minimal.args.iterate();
     _ = args.next();
     const wav_path = args.next().?;
     const model_path = args.next() orelse "/tmp/silero.bin";
-    const out = std.io.getStdOut().writer();
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
 
     var m = try vad.Model.load(alloc, model_path);
-    const wav = try std.fs.cwd().readFileAlloc(alloc, wav_path, 2 << 30);
+    const wav = try host.readFile(u8, alloc, wav_path, 2 << 30);
     const total = mel.wavTotalSamples(wav);
     const samples = try alloc.alloc(f32, total + mel.CHUNK_SAMPLES);
     @memset(samples, 0);
@@ -25,7 +28,7 @@ pub fn main() !void {
     }
 
     const probs = try alloc.alloc(f32, total / vad.N_WINDOW + 2);
-    var t = try std.time.Timer.start();
+    var t = host.Timer.start();
     const np = m.detect(samples[0..total], probs);
     const ms = @as(f64, @floatFromInt(t.read())) / 1e6;
     const segs = try vad.segmentsFromProbs(alloc, probs[0..np]);

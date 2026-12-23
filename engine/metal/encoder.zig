@@ -7,6 +7,7 @@
 // Layout (row-major, == reference): residual x[M][D] F32; x_ln/qkv/ao/mo/mh F16;
 // projection weights [in][out] F16; biases + LN weights F32.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 
 pub const D: u32 = 1280;
@@ -35,8 +36,8 @@ pub const Kernels = struct {
     m4_flash: ?mtl.Function,
 
     pub fn load() mtl.Error!Kernels {
-        const m4_off = if (std.posix.getenv("ENC_M4")) |v| v[0] == '0' else false;
-        const m4f_off = if (std.posix.getenv("ENC_M4F")) |v| v[0] == '0' else false; // flash-only rollback
+        const m4_off = if (host.getenv("ENC_M4")) |v| v[0] == '0' else false;
+        const m4f_off = if (host.getenv("ENC_M4F")) |v| v[0] == '0' else false; // flash-only rollback
         return .{
             .ln = try mtl.getFunction("layer_norm_f16"),
             .brln = try mtl.getFunction("bias_res_ln_f16"),

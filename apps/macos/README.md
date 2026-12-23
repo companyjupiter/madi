@@ -9,7 +9,7 @@ the speech model downloads on first run and is verified by SHA-256.
 
 ## Build
 
-Requirements: Apple Silicon, macOS 14+, Xcode command-line tools, and Zig 0.14.x.
+Requirements: Apple Silicon, macOS 14+, Xcode command-line tools, and Zig 0.17.1.
 
 ```sh
 cd ../..

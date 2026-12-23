@@ -5,6 +5,7 @@
 // per row). This verifies BOTH the per-slot GEMV and the batched GEMM against a
 // CPU F32 reference (reverse-verification) and measures the speedup.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const alloc = std.heap.page_allocator;
 const METALLIB = @embedFile("whisper.metallib");
@@ -60,7 +61,7 @@ fn check(out: anytype, f_deq: mtl.Function, f_g: mtl.Function, name: []const u8,
     // deq ONCE (amortized over the whole decode in real use), then time only the
     // per-token GEMM — that's the steady-state batched-decode cost per token.
     try mtl.beginCommandBuffer(); try deq(f_deq, wdq.ptr, qs.ptr, sc.ptr, N, K); try mtl.commitCommandBuffer(); try mtl.sync();
-    var tg = try std.time.Timer.start();
+    var tg = host.Timer.start();
     const iters: u32 = 40;
     for (0..iters + 1) |i| { if (i == 1) tg.reset();
         try mtl.beginCommandBuffer(); try mtl.matmulF16Batched(a16.ptr, wdq.ptr, cgemm.ptr, B, N, K); try mtl.commitCommandBuffer(); try mtl.sync(); }
@@ -80,8 +81,10 @@ fn check(out: anytype, f_deq: mtl.Function, f_g: mtl.Function, name: []const u8,
         .{ name, B, N, err_gemm, gemm_ms, gemm_ms * 1000.0 / @as(f64, @floatFromInt(B)) });
 }
 
-pub fn main() !void {
-    const o = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const o = &stdout.interface;
     try mtl.init();
     try mtl.loadLibrary(METALLIB);
     const f_deq = try mtl.getFunction("dequant_q8_f16");

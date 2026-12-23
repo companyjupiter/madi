@@ -18,6 +18,7 @@
 // 10 s @16 kHz (160000) → F=589 frames, shift 270 samples (16.875 ms),
 // receptive field 991. Powerset classes: ∅,{0},{1},{2},{0,1},{0,2},{1,2}.
 const std = @import("std");
+const host = @import("host.zig");
 
 // Accelerate BLAS (the build links -framework Accelerate)
 extern fn cblas_sgemm(order: c_int, transA: c_int, transB: c_int, M: c_int, N: c_int, K: c_int, alpha: f32, A: [*]const f32, lda: c_int, B: [*]const f32, ldb: c_int, beta: f32, C: [*]f32, ldc: c_int) void;
@@ -38,7 +39,7 @@ pub const Model = struct {
     t: [31]Tensor,
 
     pub fn load(alloc: std.mem.Allocator, path: []const u8) !Model {
-        const bytes = try std.fs.cwd().readFileAlloc(alloc, path, 64 * 1024 * 1024);
+        const bytes = try host.readFile(u8, alloc, path, 64 * 1024 * 1024);
         var off: usize = 0;
         const ru = struct {
             fn f(b: []const u8, o: *usize) u32 {
@@ -133,8 +134,8 @@ pub const Model = struct {
             for (0..F) |t| {
                 for (0..512) |gq| xw[t * 512 + gq] += Bd[gq] + Bd[512 + gq];
             }
-            var h = [_]f32{0} ** H;
-            var cc = [_]f32{0} ** H;
+            var h: [H]f32 = @splat(0);
+            var cc: [H]f32 = @splat(0);
             var step: usize = 0;
             while (step < F) : (step += 1) {
                 const t = if (dir == 0) step else F - 1 - step;

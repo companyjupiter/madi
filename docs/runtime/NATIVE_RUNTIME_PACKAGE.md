@@ -18,7 +18,7 @@ Windows inference packages are not implemented.
 ## Preparation and validation
 
 `prepare_desktop_native.mjs` builds/stages the decoder, then invokes
-`prepare_desktop_runtime.mjs`. Preparation checks Zig 0.14.1, verifies all seven
+`prepare_desktop_runtime.mjs`. Preparation checks for the Zig pinned in `.zigversion`, verifies all seven
 asset byte counts/hashes against the verified original native baseline and checks
 DNA binaries against `engine/prebuilt/MANIFEST.json`. Missing inputs fail the
 build. The original `build_engine.sh` is run afresh with deployment target 14.0;

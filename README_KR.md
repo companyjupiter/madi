@@ -59,7 +59,7 @@ Apple Silicon Mac(M1 이상), macOS 14 이상이 필요하고 메모리는 8 GB�
 
 ## 소스에서 빌드
 ```sh
-brew install zig                              # 0.14.x, 그리고 xcode-select --install
+brew install zig                              # 0.17.1, 그리고 xcode-select --install
 git clone https://github.com/companyjupiter/madi.git && cd madi
 apps/macos/scripts/fetch_runtime_assets.sh    # 작은 런타임 에셋 7개, SHA-256 고정
 apps/macos/scripts/make_app.sh                # → apps/macos/build/Madi.app
@@ -107,13 +107,13 @@ Apple Silicon에서 동작하는 자체완결형 Whisper **large-v3-turbo** 음�
 
 ## 1. 준비물 (Requirements)
 - **Apple Silicon (M1 이상)** + macOS, Xcode 커맨드라인 툴 (`xcrun metal` 사용 가능해야 함)
-- [Zig](https://ziglang.org) 0.14.x
+- [Zig](https://ziglang.org) 0.17.1 (`.zigversion`에 고정)
 - `ffmpeg` (오디오를 16kHz 모노 WAV로 변환용)
 - Python 3 — **에셋 생성 시 1회만** 필요 (추론 자체엔 불필요)
 
 설치 예:
 ```bash
-brew install zig ffmpeg        # Zig 0.14.x 필요 (버전 확인: zig version)
+brew install zig ffmpeg        # Zig 0.17.1 필요 (버전 확인: zig version)
 xcode-select --install         # xcrun metal 툴체인
 ```
 

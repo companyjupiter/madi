@@ -19,6 +19,7 @@
 //   Full license text + NOTICE: ../NOTICE and ../THIRD_PARTY_LICENSES.md (§A, §E)
 // ───────────────────────────────────────────────────────────────────────────
 const std = @import("std");
+const host = @import("host.zig");
 
 pub const NMEL: usize = 80;
 const SR: usize = 16000;
@@ -41,7 +42,7 @@ pub const Model = struct {
     alloc: std.mem.Allocator,
 
     pub fn load(alloc: std.mem.Allocator, weights_path: []const u8, melbank_path: []const u8) !Model {
-        const wb = try std.fs.cwd().readFileAllocOptions(alloc, weights_path, 1 << 30, null, @alignOf(f32), null);
+        const wb = try host.readFile(f32, alloc, weights_path, 1 << 30);
         var off: usize = 0;
         const rdU = struct {
             fn f(b: []const u8, o: *usize) u32 { const v = std.mem.readInt(u32, b[o.*..][0..4], .little); o.* += 4; return v; }
@@ -61,7 +62,7 @@ pub const Model = struct {
         const gemm_w = @as([]f32, @alignCast(std.mem.bytesAsSlice(f32, wb[off .. off + @as(usize, gr) * gc * 4]))); off += @as(usize, gr) * gc * 4;
         const gemm_b = @as([]f32, @alignCast(std.mem.bytesAsSlice(f32, wb[off .. off + @as(usize, gr) * 4]))); off += @as(usize, gr) * 4;
         const mean_vec = @as([]f32, @alignCast(std.mem.bytesAsSlice(f32, wb[off .. off + @as(usize, gr) * 4])));
-        const mb = try std.fs.cwd().readFileAllocOptions(alloc, melbank_path, 1 << 24, null, @alignOf(f32), null);
+        const mb = try host.readFile(f32, alloc, melbank_path, 1 << 24);
         var m = Model{ .convs = convs, .gemm_w = gemm_w, .gemm_b = gemm_b, .mean_vec = mean_vec,
             .melbank = @alignCast(std.mem.bytesAsSlice(f32, mb)), .win = undefined, .alloc = alloc };
         for (0..FLEN) |n| {
@@ -157,7 +158,7 @@ fn conv2d(a: std.mem.Allocator, in: []const f32, c: usize, h: usize, w: usize, c
     const Wo = (w + 2 * pad - cv.kw) / cv.stride + 1;
     ho.* = Ho; wo.* = Wo;
     const M = cv.o; const N = Ho * Wo; const K = c * cv.kh * cv.kw;
-    var im_t = std.time.Timer.start() catch unreachable;
+    var im_t = host.Timer.start();
     // im2col → cols[K][N]. cols is a transient; allocate from the page allocator
     // and free it after the sgemm (NOT the per-embed arena, which never frees —
     // accumulating 36 convs' cols × N threads was a ~1.3GB RSS leak).
@@ -200,7 +201,7 @@ fn conv2d(a: std.mem.Allocator, in: []const f32, c: usize, h: usize, w: usize, c
     }
     conv_im2col_ns += im_t.read();
     const out = try a.alloc(f32, M * N);
-    var gt = std.time.Timer.start() catch unreachable;
+    var gt = host.Timer.start();
     // out[M][N] = W[M][K] @ cols[K][N]
     cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, @intCast(M), @intCast(N), @intCast(K), 1.0, cv.w.ptr, @intCast(K), cols.ptr, @intCast(N), 0.0, out.ptr, @intCast(N));
     conv_sgemm_ns += gt.read();
@@ -211,7 +212,7 @@ fn conv2d(a: std.mem.Allocator, in: []const f32, c: usize, h: usize, w: usize, c
 fn relu(x: []f32) void { for (x) |*v| { if (v.* < 0) v.* = 0; } }
 
 // per-stage profiling accumulators (ns): fbank, stem, stage1..4, pool+gemm
-pub var prof = [_]u64{0} ** 7;
+pub var prof: [7]u64 = @splat(0);
 pub var prof_n: u64 = 0;
 pub var conv_im2col_ns: u64 = 0;
 pub var conv_sgemm_ns: u64 = 0;
@@ -221,12 +222,12 @@ pub fn embed(m: *const Model, sig: []const f32) ![EMB]f32 {
     var a = std.heap.ArenaAllocator.init(m.alloc); // scratch for one segment
     defer a.deinit();
     const ar = a.allocator();
-    var tm = std.time.Timer.start() catch unreachable;
+    var tm = host.Timer.start();
     prof_n += 1;
     var nfr: usize = 0;
     const fb = try fbank(m, sig, &nfr);
     // global-mean normalize fbank over time, then layout as [C=1][H=80][W=nfr]
-    var colmean: [NMEL]f32 = [_]f32{0} ** NMEL;
+    var colmean: [NMEL]f32 = @splat(0);
     for (0..nfr) |t| for (0..NMEL) |b| { colmean[b] += fb[t * NMEL + b]; };
     for (0..NMEL) |b| colmean[b] /= @floatFromInt(nfr);
     var x = try ar.alloc(f32, NMEL * nfr); // [80][nfr]

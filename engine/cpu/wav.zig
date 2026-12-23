@@ -1,8 +1,7 @@
 // Decode ordinary PCM/IEEE-float RIFF WAVs to the Rust file owner's canonical
 // 16 kHz mono PCM16 input. Stream both files, including audio longer than RAM.
 const std = @import("std");
-const io = std.io;
-const fs = std.fs;
+const Io = std.Io;
 const rate_out = 16000;
 
 const Format = struct {
@@ -53,10 +52,13 @@ const Format = struct {
     }
 };
 
-fn convert(input: fs.File, output: fs.File) !void {
-    const size = try input.getEndPos();
+fn convert(io: Io, input: Io.File, output: Io.File) !void {
+    const size = try input.length(io);
+    var in_buffer: [4096]u8 = undefined;
+    var source = input.reader(io, &in_buffer);
+    const reader = &source.interface;
     var riff: [12]u8 = undefined;
-    try input.reader().readNoEof(&riff);
+    try reader.readSliceAll(&riff);
     if (!std.mem.eql(u8, riff[0..4], "RIFF") or !std.mem.eql(u8, riff[8..12], "WAVE")) return error.ExpectedWave;
     const limit = @as(u64, std.mem.readInt(u32, riff[4..8], .little)) + 8;
     if (limit > size) return error.TruncatedWave;
@@ -65,16 +67,16 @@ fn convert(input: fs.File, output: fs.File) !void {
     var data_len: u32 = 0;
     var pos: u64 = 12;
     while (pos + 8 <= limit) {
-        try input.seekTo(pos);
+        try source.seekTo(pos);
         var h: [8]u8 = undefined;
-        try input.reader().readNoEof(&h);
+        try reader.readSliceAll(&h);
         const len = std.mem.readInt(u32, h[4..8], .little);
         pos += 8;
         if (pos + len > limit) return error.TruncatedWave;
         if (std.mem.eql(u8, h[0..4], "fmt ")) {
             var b: [40]u8 = undefined;
             const n = @min(len, b.len);
-            try input.reader().readNoEof(b[0..n]);
+            try reader.readSliceAll(b[0..n]);
             fmt = try Format.parse(b[0..n]);
         } else if (std.mem.eql(u8, h[0..4], "data") and data_start == 0) {
             data_start = pos;
@@ -89,8 +91,9 @@ fn convert(input: fs.File, output: fs.File) !void {
     const out_frames = (frames * rate_out + f.rate - 1) / f.rate;
     if (out_frames > (std.math.maxInt(u32) - 36) / 2) return error.WaveTooLong;
     const bytes: u32 = @intCast(out_frames * 2);
-    var writer = io.bufferedWriter(output.writer());
-    const out = writer.writer();
+    var out_buffer: [4096]u8 = undefined;
+    var sink = output.writer(io, &out_buffer);
+    const out = &sink.interface;
     try out.writeAll("RIFF");
     try out.writeInt(u32, bytes + 36, .little);
     try out.writeAll("WAVEfmt ");
@@ -103,15 +106,13 @@ fn convert(input: fs.File, output: fs.File) !void {
     try out.writeInt(u16, 16, .little);
     try out.writeAll("data");
     try out.writeInt(u32, bytes, .little);
-    try input.seekTo(data_start);
-    var buffered = io.bufferedReader(input.reader());
-    const reader = buffered.reader();
+    try source.seekTo(data_start);
     if (f.rate == rate_out and f.channels == 1 and f.bits == 16 and !f.float) {
         var buffer: [16384]u8 = undefined;
         var left: usize = data_len;
         while (left > 0) {
             const n = @min(left, buffer.len);
-            try reader.readNoEof(buffer[0..n]);
+            try reader.readSliceAll(buffer[0..n]);
             try out.writeAll(buffer[0..n]);
             left -= n;
         }
@@ -122,7 +123,7 @@ fn convert(input: fs.File, output: fs.File) !void {
         var filled: u32 = 0;
         var integral: f64 = 0;
         for (0..@intCast(frames)) |_| {
-            try reader.readNoEof(frame[0..f.stride]);
+            try reader.readSliceAll(frame[0..f.stride]);
             const value = try f.mono(frame[0..f.stride]);
             var left: u32 = rate_out;
             while (left > 0) {
@@ -139,26 +140,27 @@ fn convert(input: fs.File, output: fs.File) !void {
         }
         if (filled > 0) try writeSample(out, integral / @as(f64, @floatFromInt(filled)));
     }
-    try writer.flush();
+    try out.flush();
 }
 
-fn writeSample(out: anytype, value: f64) !void {
+fn writeSample(out: *Io.Writer, value: f64) !void {
     try out.writeInt(i16, @intFromFloat(std.math.clamp(@round(value * 32768), -32768, 32767)), .little);
 }
 
-pub fn prepare(a: std.mem.Allocator, source: []const u8, dir: []const u8) !void {
-    var input = try fs.cwd().openFile(source, .{});
-    defer input.close();
-    const path = try fs.path.join(a, &.{ dir, "decoded.wav" });
+pub fn prepare(io: Io, a: std.mem.Allocator, source: []const u8, dir: []const u8) !void {
+    const input = try Io.Dir.cwd().openFile(io, source, .{});
+    defer input.close(io);
+    const path = try Io.Dir.path.join(a, &.{ dir, "decoded.wav" });
     defer a.free(path);
-    var output = try fs.cwd().createFile(path, .{ .exclusive = true });
-    defer output.close();
-    try convert(input, output);
-    try std.json.stringify(.{ .status = "ok", .path = path }, .{}, io.getStdOut().writer());
+    const output = try Io.Dir.cwd().createFile(io, path, .{ .exclusive = true });
+    defer output.close(io);
+    try convert(io, input, output);
+    var stdout = Io.File.stdout().writerStreaming(io, &.{});
+    try std.json.Stringify.value(.{ .status = "ok", .path = path }, .{}, &stdout.interface);
 }
 
 test "invalid channels and bit depth never overflow the block alignment check" {
-    var fmt = [_]u8{0} ** 16;
+    var fmt: [16]u8 = @splat(0);
     std.mem.writeInt(u16, fmt[0..2], 1, .little);
     std.mem.writeInt(u16, fmt[2..4], 32, .little);
     std.mem.writeInt(u32, fmt[4..8], 44100, .little);

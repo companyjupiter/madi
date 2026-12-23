@@ -20,7 +20,7 @@ MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # source-only bu
 ```
 
 `make_app.sh` will build the engine first if `engine/metal/out/transcribe` is
-missing (`build_engine.sh`, needs Zig 0.14.x + `xcrun metal`), then compile the
+missing (`build_engine.sh`, needs Zig 0.17.1 + `xcrun metal`), then compile the
 SwiftUI sources, assemble the bundle, and **ad-hoc** codesign it for local dev.
 The source-only mode omits the two source-unavailable translation runners and
 their license file. Release builds explicitly require the pair.
@@ -138,7 +138,8 @@ export it with `generate_keys -x <file>`, store it in a password manager and
 delete the file. Restore it with `generate_keys -f <file>`. The tool is in
 `build/vendor/sparkle-<version>/bin`. Never replace the key again.
 
-Zig 0.14.1 must be on `PATH`.
+Zig 0.17.1 must be installed. `scripts/zig-path.sh` finds it; set `ZIG` if it is in
+an unusual place.
 
 Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts
 the exact subcommands below:

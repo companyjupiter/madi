@@ -14,7 +14,9 @@ keep it that way are welcome. 한국어로 이슈와 PR을 작성하셔도 됩�
 
 ## Build and test
 Requirements: an Apple Silicon Mac, macOS 14 or later, Xcode command-line tools
-(`xcode-select --install`) and [Zig](https://ziglang.org) 0.14.x (`brew install zig`).
+(`xcode-select --install`) and [Zig](https://ziglang.org) 0.17.1 (`brew install zig`).
+The build accepts only the version in `.zigversion`. If yours differs, set `ZIG`
+to the path of a matching compiler.
 
 ```sh
 apps/macos/scripts/fetch_runtime_assets.sh   # once: seven small runtime assets, SHA-256 pinned

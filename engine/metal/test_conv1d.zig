@@ -3,6 +3,7 @@
 // CPU implementation of the same math. Proves the PTX→Metal port is correct
 // (no model weights needed — uses synthetic inputs).
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 
 const METALLIB = @embedFile("whisper.metallib");
@@ -14,8 +15,10 @@ fn geluTanh(x: f32) f32 {
     return 0.5 * x * (1.0 + std.math.tanh(inner));
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     defer mtl.deinit();
     try mtl.loadLibrary(METALLIB);

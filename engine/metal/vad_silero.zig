@@ -15,6 +15,7 @@
 // 128→64 s2, 64→64 s2, 64→128 s1) + ReLU → take t=0 → LSTM(128) step →
 // ReLU → dot(128)+bias → sigmoid = P(speech).
 const std = @import("std");
+const host = @import("host.zig");
 
 pub const N_WINDOW: usize = 512; // 32 ms @ 16 kHz, non-overlapping
 const PAD: usize = 64;
@@ -38,11 +39,11 @@ pub const Model = struct {
     fin_w: []f32, // [128]
     fin_b: f32,
     // streaming state
-    h: [H]f32 = [_]f32{0} ** H,
-    c: [H]f32 = [_]f32{0} ** H,
+    h: [H]f32 = @splat(0),
+    c: [H]f32 = @splat(0),
 
     pub fn load(alloc: std.mem.Allocator, path: []const u8) !Model {
-        const bytes = try std.fs.cwd().readFileAlloc(alloc, path, 16 * 1024 * 1024);
+        const bytes = try host.readFile(u8, alloc, path, 16 * 1024 * 1024);
         var off: usize = 0;
         const ru = struct {
             fn f(b: []const u8, o: *usize) u32 {
@@ -83,8 +84,8 @@ pub const Model = struct {
             }
         }.f;
         var m: Model = undefined;
-        m.h = [_]f32{0} ** H;
-        m.c = [_]f32{0} ** H;
+        m.h = @splat(0);
+        m.c = @splat(0);
         m.enc_in = enc_in;
         m.enc_out = enc_out;
         m.enc_stride = .{ 1, 2, 2, 1 };
@@ -103,8 +104,8 @@ pub const Model = struct {
     }
 
     pub fn reset(self: *Model) void {
-        self.h = [_]f32{0} ** H;
-        self.c = [_]f32{0} ** H;
+        self.h = @splat(0);
+        self.c = @splat(0);
     }
 
     // one 512-sample frame → P(speech). Stateful (LSTM h/c carry over).
@@ -233,11 +234,11 @@ pub fn segmentsFromProbsP(alloc: std.mem.Allocator, probs: []const f32, min_spee
     // VAD_PROB / VAD_NEG let the segment state machine track the same operating
     // point chosen for diar window selection (per-language / per-speaker tuning).
     const threshold: f32 = blk: {
-        if (std.posix.getenv("VAD_PROB")) |s| break :blk std.fmt.parseFloat(f32, s) catch 0.5;
+        if (host.getenv("VAD_PROB")) |s| break :blk std.fmt.parseFloat(f32, s) catch 0.5;
         break :blk 0.5;
     };
     const neg_threshold: f32 = blk: {
-        if (std.posix.getenv("VAD_NEG")) |s| break :blk std.fmt.parseFloat(f32, s) catch (threshold - 0.15);
+        if (host.getenv("VAD_NEG")) |s| break :blk std.fmt.parseFloat(f32, s) catch (threshold - 0.15);
         break :blk threshold - 0.15;
     };
     const min_silence: i64 = 16000 * 100 / 1000;
@@ -245,8 +246,8 @@ pub fn segmentsFromProbsP(alloc: std.mem.Allocator, probs: []const f32, min_spee
     const pad_s: i64 = @as(i64, @intCast(pad_ms)) * 16;
     const audio_len: i64 = @intCast(probs.len * N_WINDOW);
 
-    var raw = std.ArrayList([2]i64).init(alloc);
-    defer raw.deinit();
+    var raw = std.ArrayList([2]i64).empty;
+    defer raw.deinit(alloc);
     var in_speech = false;
     var temp_end: i64 = 0;
     var start: i64 = 0;
@@ -263,29 +264,29 @@ pub fn segmentsFromProbsP(alloc: std.mem.Allocator, probs: []const f32, min_spee
         if (p < neg_threshold and in_speech) {
             if (temp_end == 0) temp_end = cur;
             if (cur - temp_end < min_silence) continue;
-            if (temp_end - start > min_speech) try raw.append(.{ start, temp_end });
+            if (temp_end - start > min_speech) try raw.append(alloc, .{ start, temp_end });
             temp_end = 0;
             in_speech = false;
             has_cur = false;
         }
     }
-    if (has_cur and audio_len - start > min_speech) try raw.append(.{ start, audio_len });
+    if (has_cur and audio_len - start > min_speech) try raw.append(alloc, .{ start, audio_len });
 
     // merge gaps < 200 ms
     const merge_gap: i64 = 16000 * 200 / 1000;
-    var merged = std.ArrayList([2]i64).init(alloc);
-    defer merged.deinit();
+    var merged = std.ArrayList([2]i64).empty;
+    defer merged.deinit(alloc);
     for (raw.items) |s| {
         if (merged.items.len > 0 and s[0] - merged.items[merged.items.len - 1][1] < merge_gap) {
             merged.items[merged.items.len - 1][1] = s[1];
-        } else try merged.append(s);
+        } else try merged.append(alloc, s);
     }
-    var segs = std.ArrayList(Segment).init(alloc);
+    var segs = std.ArrayList(Segment).empty;
     for (merged.items) |s| {
         if (s[1] - s[0] < min_speech) continue;
         const a = @max(s[0] - pad_s, 0);
         const b = @min(s[1] + pad_s, audio_len);
-        try segs.append(.{ .start = @as(f32, @floatFromInt(a)) / SR, .end = @as(f32, @floatFromInt(b)) / SR });
+        try segs.append(alloc, .{ .start = @as(f32, @floatFromInt(a)) / SR, .end = @as(f32, @floatFromInt(b)) / SR });
     }
     return segs;
 }
