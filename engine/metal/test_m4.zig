@@ -1,5 +1,8 @@
 // test_m4.zig — Metal4 tensor-ops GEMM vs MPS: correctness + A/B timing on
 // the encoder FFN fc1 shape (M=1500, K=1280, N=5120).
+// The attention section fails when the same input gives different bytes. A race
+// between threads shows up only while the GPU is shared, so run two copies at
+// once: out/test_m4 & out/test_m4; wait
 const std = @import("std");
 const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
@@ -142,7 +145,23 @@ pub fn flashSection() !void {
         if (e > max_err) max_err = e;
         if (e > 0.01) nbad += 1;
     }
+    const first = try alloc.dupe(f16, O1[0 .. SEQ * QD]);
+    defer alloc.free(first);
+    var changed: usize = 0;
+    const REPEATS = 400;
+    for (0..REPEATS) |_| {
+        try mtl.beginCommandBuffer();
+        const params = [_]?*const anyopaque{ Pf(&o1), Pf(&qp), Pf(&kp), Pf(&vp), Pf(&sq), Pf(&n) };
+        const sizes = [_]usize{ ps, ps, ps, ps, u, u };
+        try mtl.dispatch(f_new, .{ NH, (SEQ + 63) / 64, 1 }, .{ 128, 1, 1 }, &params, &sizes);
+        try mtl.commitCommandBuffer();
+        try mtl.sync();
+        if (!std.mem.eql(u8, std.mem.sliceAsBytes(first), std.mem.sliceAsBytes(O1[0 .. SEQ * QD]))) changed += 1;
+    }
     try out.print("flash old(32q): {d:.3}ms  m4(64q): {d:.3}ms  ({d:.2}x)  max|Δ|={d:.5} bad={d}\n", .{ old_ms, new_ms, old_ms / new_ms, max_err, nbad });
+    try out.print("flash repeat: {d} of {d} runs changed\n", .{ changed, REPEATS });
+    if (nbad != 0) return error.AttentionMismatch;
+    if (changed != 0) return error.AttentionNotRepeatable;
 }
 
 // Q8-direct section appended by phase 2 (run as: out/test_m4 — both sections execute)

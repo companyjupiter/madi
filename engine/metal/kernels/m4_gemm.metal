@@ -287,7 +287,13 @@ kernel void m4_flash_enc(
     threadgroup float s_alpha[64];
     threadgroup float s_sum[64];
     threadgroup float s_m[64];
-    threadgroup float s_red[2][64];   // 2-thread/row softmax partials
+    // Per-half softmax partials. The max and the sum need SEPARATE storage: both
+    // threads of a row read both maxima, and the faster one would otherwise
+    // overwrite its maximum with its sum before the other had read it. The two
+    // threads sit in different simdgroups, so that showed up only when another
+    // process kept the GPU busy (dropped words, different output every run).
+    threadgroup float s_max[2][64];
+    threadgroup float s_part[2][64];
 
     if (lid < 64) {
         s_m[lid] = -INFINITY;
@@ -352,10 +358,10 @@ kernel void m4_flash_enc(
                 }
                 mx4 = max(mx4, v);
             }
-            s_red[hf][qi] = max(max(mx4.x, mx4.y), max(mx4.z, mx4.w));
+            s_max[hf][qi] = max(max(mx4.x, mx4.y), max(mx4.z, mx4.w));
             threadgroup_barrier(mem_flags::mem_threadgroup);
             const float old_m = s_m[qi];
-            const float new_m = max(old_m, max(s_red[0][qi], s_red[1][qi]));
+            const float new_m = max(old_m, max(s_max[0][qi], s_max[1][qi]));
             const float alpha = (old_m == -INFINITY) ? 0.0f : exp(old_m - new_m);
             float bs = 0.0f;
             threadgroup half4* prow4 = (threadgroup half4*)(s_p + qi * 64 + c0);
@@ -372,12 +378,12 @@ kernel void m4_flash_enc(
                 bs += e.x + e.y + e.z + e.w;
                 prow4[k4] = half4(e);
             }
-            s_red[hf][qi] = bs;
+            s_part[hf][qi] = bs;
             threadgroup_barrier(mem_flags::mem_threadgroup);
             if (hf == 0) {
                 s_m[qi] = new_m;
                 s_alpha[qi] = alpha;
-                s_sum[qi] = s_sum[qi] * alpha + s_red[0][qi] + s_red[1][qi];
+                s_sum[qi] = s_sum[qi] * alpha + s_part[0][qi] + s_part[1][qi];
             }
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
