@@ -41,7 +41,7 @@ Requires an Apple Silicon Mac (M1 or newer) on macOS 14 or later; 8 GB of memory
 enough. Translation and summaries pull a separate model (1.3 GB on 8 GB Macs,
 2.8 GB above) only when you turn them on. Updates arrive in the app under
 **Madi → Check for Updates…**. Versions up to 0.4.1 cannot update in place: install
-the 1.0.0 DMG once by hand.
+the current DMG once by hand.
 
 [Getting started](docs/manual/en/01-getting-started.md) ·
 [한국어 README](README_KR.md) ·
@@ -419,7 +419,9 @@ Released builds are published to the S3 `stable` channel and served through
 CloudFront; the in-app updater reads `channels/stable/latest.json`. Release
 mechanics and the git-tag rule are in [docs/RELEASE.md](docs/RELEASE.md).
 
-**Current `stable`: 1.0.0** (2026-12-23, `v1.0.0`). The Swift application is replaced by a
+**Current `stable`: 1.0.1** (2026-12-23, `v1.0.1`). It fixes words that could go missing from
+the end of a segment while another app was using the GPU, and builds the speech engine with
+Zig 0.17.1. **1.0.0** (2026-12-23, `v1.0.0`): the Swift application is replaced by a
 new Tauri application, signed with a Developer ID and notarized. It adds summaries in 5- or
 10-minute sections, leaves out several Swift features (listed in [CHANGELOG.md](CHANGELOG.md)),
 and moves Madi's own code to Apache-2.0. **0.4.1** (2026-09-20, `v0.4.1`, build 781): a licensing and notices release: Madi's own code became AGPL-3.0 and the license
