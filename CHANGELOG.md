@@ -9,6 +9,10 @@ release and provenance policy.
 
 - The speech engine now builds with Zig 0.17.1 instead of 0.14.1. Transcripts
   do not change. `engine/cuda`, which Madi does not build, is unchanged.
+- Fixed words missing from the end of a segment, and results that changed from
+  run to run, while another app was using the GPU. Two threads of the speech
+  encoder's attention step shared one memory slot without waiting for each
+  other. This affected Macs that use the Metal 4 encoder (macOS 26 or later).
 
 ## [1.0.0] — 2026-12-23
 
