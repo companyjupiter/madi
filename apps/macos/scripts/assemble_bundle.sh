@@ -28,7 +28,7 @@ for f in "${SMALL[@]}"; do
   else echo "  ⚠ missing asset: $f"; fi
 done
 
-# Madi's own license (AGPL-3.0) and the third-party notices for the bundled
+# Madi's own license (Apache-2.0) and the third-party notices for the bundled
 # weights (MIT / Apache-2.0 / CC BY 4.0) ship inside the app
 for f in LICENSE NOTICE THIRD_PARTY_LICENSES.md; do
   if [ -f "$ROOT/$f" ]; then cp "$ROOT/$f" "$APP/Contents/Resources/$f"

@@ -29,7 +29,7 @@ It is an on-device meeting intelligence app for Apple Silicon: live transcriptio
 speaker separation, translation, summaries, action items, and recall — without
 sending meeting content to a cloud processing service.
 
-AGPL source, public roadmap, reproducible source-only build, 688 core tests.
+Apache-2.0 source, public roadmap, reproducible source-only build, 688 core tests.
 
 https://madi-apple-silicon.jupitersong47.chatgpt.site/
 
@@ -41,7 +41,7 @@ Apple Silicon에서 회의 음성을 실시간 전사하고, 화자를 나누고
 아이템·검색 가능한 회의 기억까지 모두 로컬에서 처리합니다. 회의 내용을 클라우드
 처리 서비스로 보내지 않습니다.
 
-AGPL 소스, 공개 로드맵, 재현 가능한 source-only 빌드, 코어 테스트 688개.
+Apache-2.0 소스, 공개 로드맵, 재현 가능한 source-only 빌드, 코어 테스트 688개.
 
 https://madi-apple-silicon.jupitersong47.chatgpt.site/
 
@@ -56,7 +56,7 @@ Silicon 위에서 처리합니다.
 
 이번 공개에는 앱 소스만 올린 것이 아니라 다음 운영 표면도 함께 포함했습니다.
 
-- AGPL-3.0 애플리케이션 소스와 명시적인 바이너리 라이선스 경계
+- Apache-2.0 애플리케이션 소스와 명시적인 바이너리 라이선스 경계
 - 별도 번역 엔진을 제외하는 재현 가능한 source-only 빌드
 - 개인정보·보안·거버넌스·지원·기여 가이드
 - 고정된 GitHub Actions 의존성, CodeQL, dependency review, SPDX SBOM과 빌드 증명
@@ -78,9 +78,9 @@ translation, summaries, action items, and meeting recall on Apple Silicon. Meeti
 content is processed locally; network access is limited to explicit model downloads
 and update checks.
 
-The application source is AGPL-3.0. Product release bundles may additionally include
+The application source is Apache-2.0. Product release bundles may additionally include
 small, separately licensed redistributable translation-engine binaries, and the repo
-documents that boundary. `MADI_BUNDLE_TRANSLATE_ENGINES=0` builds an AGPL-only app
+documents that boundary. `MADI_BUNDLE_TRANSLATE_ENGINES=0` builds an Apache-2.0-only app
 bundle from the public tree.
 
 The stack is SwiftUI + Zig + Metal. The repository includes 688 headless core tests,

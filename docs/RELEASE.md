@@ -16,7 +16,7 @@ No Xcode project — the app is built entirely with `swiftc`.
 ```sh
 apps/macos/scripts/make_app.sh [outdir]     # default → apps/macos/build/Madi.app
 SEED_MODEL=1 apps/macos/scripts/make_app.sh  # also symlink the repo Q8 model into App Support
-MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # AGPL/source-only bundle
+MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # source-only bundle
 ```
 
 `make_app.sh` will build the engine first if `engine/metal/out/transcribe` is

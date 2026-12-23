@@ -8,7 +8,7 @@ keep it that way are welcome. 한국어로 이슈와 PR을 작성하셔도 됩�
 - **Bugs and ideas:** open an issue with the templates. For anything larger than a
   small fix, open an issue first so the approach can be agreed before you write it.
 - **Security problems:** do not open a public issue. See [SECURITY.md](SECURITY.md).
-- **License:** Madi is AGPL-3.0-only. Every pull request also needs the
+- **License:** Madi is Apache-2.0. Every pull request also needs the
   [Contributor License Agreement](CLA.md) (one checkbox in the PR template),
   because the project plans paid features on top of the open code.
 
@@ -19,7 +19,7 @@ Requirements: an Apple Silicon Mac, macOS 14 or later, Xcode command-line tools
 ```sh
 apps/macos/scripts/fetch_runtime_assets.sh   # once: seven small runtime assets, SHA-256 pinned
 apps/macos/scripts/make_app.sh               # builds the engine if needed → apps/macos/build/Madi.app
-MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # AGPL/source-only bundle
+MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # source-only bundle
 cd apps/macos && swift test                  # core test suite
 apps/macos/scripts/tests/madi_release_test.sh   # release tooling tests (only if you touch scripts/)
 ```

@@ -119,12 +119,12 @@ in source and binary redistributions.
 
 -------------------------------------------------------------------------------
 All other code in this repository is original work of this project:
-Copyright (C) 2026 companyjupiter and the Madi contributors, licensed under the GNU
-Affero General Public License, version 3 only (AGPL-3.0-only) — see LICENSE. The
-license applies to Madi 0.4.0 and every later version; earlier revisions in the git
-history are kept for reference and are not licensed under it. The
-license covers the code; it grants no trademark rights in the name "Madi", its
-logo or its app icon.
+Copyright (C) 2026 companyjupiter and the Madi contributors, licensed under the Apache
+License, Version 2.0 (Apache-2.0) — see LICENSE. The license applies to Madi 1.0.0
+and every later version. Madi 0.4.0 and 0.4.1 were released under AGPL-3.0-only and
+stay available under it; earlier revisions in the git history are kept for
+reference and are not licensed. The license covers the code; it grants no
+trademark rights in the name "Madi", its logo or its app icon.
 
 The Madi logo, the app icon and the interface icons (apps/macos/Sovereign/Resources/
 *.svg, *.png, AppIcon.icns, design/) were drawn for this project by its designer
@@ -133,7 +133,7 @@ and are not taken from a third-party icon set.
 Prebuilt binaries: engine/prebuilt/translate-engine-{4b,2b} (bundled as
 Contents/MacOS/translate-engine-{4b,2b}) are built from the author's private
 sovereignLLM project. They are separate programs the app launches as child
-processes and are NOT covered by the AGPL. Their source is not included; they are
+processes and are NOT covered by Madi's Apache-2.0 license. Their source is not included; they are
 free for anyone
 to use and to redistribute unmodified under the Madi Translate Engine Binary
 License in engine/prebuilt/LICENSE.md.
@@ -141,7 +141,7 @@ License in engine/prebuilt/LICENSE.md.
 The standard Madi application bundle is therefore a mixed-license aggregate, not
 a wholly open-source artifact. Set MADI_BUNDLE_TRANSLATE_ENGINES=0 when building
 to omit those source-unavailable executables; the resulting bundle retains the
-AGPL application and transcription engine but not translation/summary/Q&A.
+Apache-2.0 application and transcription engine but not translation/summary/Q&A.
 
 The experimental macOS device adapter uses objc2 Core Audio/Core Audio Types/Core Foundation
 bindings (Zlib OR Apache-2.0 OR MIT); the upstream licensing statement is in apps/desktop/licenses.

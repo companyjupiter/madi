@@ -19,7 +19,7 @@ open apps/macos/build/Madi.app
 ```
 
 The default product bundle includes the two separately licensed prebuilt translate
-engines in `engine/prebuilt/`. Build the AGPL/source-only variant without them:
+engines in `engine/prebuilt/`. Build the source-only variant without them:
 
 ```sh
 MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh

@@ -15,10 +15,11 @@ bundles (`Contents/MacOS/translate-engine-4b`, `translate-engine-2b`).
    to the separate, private `sovereignLLM` project and is not licensed by this
    document; that project's own license is unaffected. No trademark rights are
    granted.
-4. **Not part of the AGPL work.** The Engine is a separate program that Madi
-   launches as a child process and talks to over pipes. It is not covered by Madi's
-   AGPL-3.0 license, and using or redistributing it under this license creates no
-   AGPL obligation for the Engine.
+4. **Not part of Madi's open-source code.** The Engine is a separate program that Madi
+   launches as a child process and talks to over pipes. It is not covered by the
+   license of Madi's own code (Apache-2.0 from Madi 1.0.0, AGPL-3.0 for 0.4.0 and
+   0.4.1), and using or redistributing it under this license creates no obligation
+   under that license for the Engine.
 5. **No warranty.** The Engine is provided "AS IS", without warranty of any kind,
    express or implied. In no event shall the copyright holder be liable for any
    claim, damages or other liability arising from the use of the Engine.
@@ -40,9 +41,10 @@ Copyright (C) 2026 companyjupiter. 아래에 허락한 것 외의 모든 권리�
 3. **바이너리만 제공.** 엔진의 소스 코드는 별도의 비공개 프로젝트 `sovereignLLM`에
    속하며 이 문서로 허락되지 않습니다. 그 프로젝트의 라이선스는 영향을 받지
    않습니다. 상표에 대한 권리는 부여하지 않습니다.
-4. **AGPL 저작물이 아님.** 엔진은 Madi가 자식 프로세스로 실행해 파이프로 통신하는
-   별개 프로그램입니다. Madi의 AGPL-3.0 라이선스 대상이 아니며, 이 라이선스에 따른
-   사용과 재배포는 엔진에 AGPL 의무를 발생시키지 않습니다.
+4. **Madi 오픈소스 코드가 아님.** 엔진은 Madi가 자식 프로세스로 실행해 파이프로 통신하는
+   별개 프로그램입니다. Madi 자체 코드의 라이선스(1.0.0부터 Apache-2.0,
+   0.4.0과 0.4.1은 AGPL-3.0) 대상이 아니며, 이 라이선스에 따른 사용과 재배포는 엔진에
+   그 라이선스의 의무를 발생시키지 않습니다.
 5. **무보증.** 엔진은 어떠한 명시적·묵시적 보증 없이 "있는 그대로" 제공되며,
    저작권자는 엔진의 사용으로 발생하는 어떠한 손해에도 책임지지 않습니다.
 

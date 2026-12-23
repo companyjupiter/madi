@@ -5,10 +5,9 @@ the `stable` release channel; retired binaries remain represented by permanent
 source tags and release notes. See [docs/RELEASE.md](docs/RELEASE.md) for the full
 release and provenance policy.
 
-## Unreleased
+## [1.0.0] — 2026-12-23
 
-### 1.0.0 candidate
-
+- Madi's own code is now Apache-2.0. 0.4.0 and 0.4.1 stay under AGPL-3.0-only.
 - Replaced the Swift application with a new Tauri application. It keeps the
   same name, bundle identifier, downloaded models and meeting folder, and reads
   existing settings once on first launch.
@@ -22,7 +21,7 @@ release and provenance policy.
   saved voiceprints and the offline installer.
 - `madi_release.sh` builds the Tauri application for 1.0.0 and later.
 
-### Swift application
+### Swift application (source only, not in the 1.0.0 download)
 
 - Separated session lifecycle/resource ownership and automatic archive writing
   from the UI controller, with deterministic failure/cancellation tests.
@@ -59,5 +58,6 @@ exact source commits, and retained artifact checksum prefixes, are maintained in
 [README.md](README.md#version-history) and
 [docs/RELEASE.md](docs/RELEASE.md#retention-binaries-may-retire-provenance-does-not).
 
+[1.0.0]: https://github.com/companyjupiter/madi/releases/tag/v1.0.0
 [0.4.1]: https://github.com/companyjupiter/madi/releases/tag/v0.4.1
 [0.4.0]: https://github.com/companyjupiter/madi/releases/tag/v0.4.0

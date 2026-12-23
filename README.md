@@ -6,21 +6,21 @@
 
 <p align="center">
   <b>On-device meeting transcription for Apple Silicon.</b><br>
-  Live, speaker-attributed transcripts with word timestamps — plus translation,
-  summaries and Q&amp;A that also run on your Mac.<br>
+  Live, speaker-attributed transcripts with word timestamps — plus translation
+  and summaries that also run on your Mac.<br>
   No account or API key. No cloud processing: audio and transcripts stay on your Mac.
 </p>
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><b>⬇&nbsp; Download Madi for macOS</b></a>
   &nbsp;·&nbsp; <a href="https://madi-apple-silicon.jupitersong47.chatgpt.site/"><b>Website</b></a><br>
-  <sub>Apple Silicon · macOS 14+ · ~38 MB · AGPL-3.0 app source</sub>
+  <sub>Apple Silicon · macOS 14+ · ~43 MB · Apache-2.0 app source</sub>
 </p>
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><img alt="latest release" src="https://img.shields.io/github/v/release/companyjupiter/madi?label=release"></a>
   <a href="https://github.com/companyjupiter/madi/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/companyjupiter/madi/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="LICENSE"><img alt="license AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <a href="LICENSE"><img alt="license Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
 ## Install
@@ -34,13 +34,14 @@ brew install --cask companyjupiter/tap/madi
 Or install the DMG manually:
 
 1. **[Download the DMG](https://github.com/companyjupiter/madi/releases/latest)**, open it, drag **Madi** into Applications.
-2. On the first launch, **right-click the app → Open**. The DMG is ad-hoc signed and not notarized yet, so Gatekeeper warns once.
+2. Open Madi. It is signed with a Developer ID and notarized by Apple.
 3. Madi downloads the speech model (~830 MB, SHA-256 verified) once, then you can record.
 
 Requires an Apple Silicon Mac (M1 or newer) on macOS 14 or later; 8 GB of memory is
 enough. Translation and summaries pull a separate model (1.3 GB on 8 GB Macs,
 2.8 GB above) only when you turn them on. Updates arrive in the app under
-**Help → Install Update…**.
+**Madi → Check for Updates…**. Versions up to 0.4.1 cannot update in place: install
+the 1.0.0 DMG once by hand.
 
 [Getting started](docs/manual/en/01-getting-started.md) ·
 [한국어 README](README_KR.md) ·
@@ -53,11 +54,11 @@ enough. Translation and summaries pull a separate model (1.3 GB on 8 GB Macs,
 ## What it does
 - Live transcription from the microphone, from system audio (Teams, Zoom, a browser
   tab), or both, and transcription of imported audio and video files.
-- Speaker diarization, word timestamps, language auto-detection, speaker names and
-  voiceprints, inline editing.
+- Speaker diarization, word timestamps, language auto-detection, speaker names,
+  inline editing.
 - Export to Markdown, SRT, VTT, JSON and CSV.
-- On-device translation, meeting summaries with templates, and Q&A over the
-  transcript, run by a local DNA3.0 language model.
+- On-device translation, and summaries in 5- or 10-minute sections, run by a
+  local DNA3.0 language model.
 - App UI in Korean, English and Japanese; the manual also in Chinese.
 
 ## Build from source
@@ -69,7 +70,7 @@ apps/macos/scripts/make_app.sh                # → apps/macos/build/Madi.app
 cd apps/macos && swift test
 ```
 The normal product bundle includes separately licensed, source-unavailable translate
-engines from [`engine/prebuilt/`](engine/prebuilt/README.md). To build the AGPL
+engines from [`engine/prebuilt/`](engine/prebuilt/README.md). To build the
 application without those binaries:
 
 ```sh
@@ -418,8 +419,10 @@ Released builds are published to the S3 `stable` channel and served through
 CloudFront; the in-app updater reads `channels/stable/latest.json`. Release
 mechanics and the git-tag rule are in [docs/RELEASE.md](docs/RELEASE.md).
 
-**Current `stable`: 0.4.1** (2026-09-20, `v0.4.1`, build 781) — and the only published
-version. A licensing and notices release: Madi's own code is AGPL-3.0 and the license
+**Current `stable`: 1.0.0** (2026-12-23, `v1.0.0`). The Swift application is replaced by a
+new Tauri application, signed with a Developer ID and notarized. It adds summaries in 5- or
+10-minute sections, leaves out several Swift features (listed in [CHANGELOG.md](CHANGELOG.md)),
+and moves Madi's own code to Apache-2.0. **0.4.1** (2026-09-20, `v0.4.1`, build 781): a licensing and notices release: Madi's own code became AGPL-3.0 and the license
 text ships inside the app, the third-party notices gained Sparkle and DNA3.0-2B, the
 prebuilt translate engines carry their own free binary license, and the exported
 summary deck says "Madi". Transcription and translation behave exactly as in 0.4.0
@@ -477,16 +480,16 @@ per PERF_LOG entry) and were never published.
 - Ledgers: `PERF_LOG.md` (app + engine rounds since 2026-07), `engine/metal/STATUS.md` (current engine state), `engine/metal/PERF_LOG.md` (engine history), `engine/metal/PORT.md` (CUDA→Metal port notes).
 
 ## License / provenance
-**Madi's own code is free software under the GNU Affero General Public License,
-version 3 only (AGPL-3.0-only)** — see [`LICENSE`](LICENSE). Copyright (C) 2026
-companyjupiter and the Madi contributors. The license applies to **Madi 0.4.0 and every
-later version**; earlier revisions in the git history are kept for reference and are not
-licensed under it. You may use, study, modify and redistribute
-it; a modified version you distribute, or let others use over a network, must be
-offered under the same license with its source. The license grants no trademark rights
+**Madi's own code is open source under the Apache License, Version 2.0
+(Apache-2.0)** — see [`LICENSE`](LICENSE). Copyright (C) 2026
+companyjupiter and the Madi contributors. The license applies to **Madi 1.0.0 and every
+later version**. 0.4.0 and 0.4.1 were released under AGPL-3.0-only and stay available under
+it; earlier revisions in the git history are kept for reference and are not licensed. You
+may use, study, modify and redistribute the code, including commercially; a copy you
+redistribute must keep the license and notices and state your changes. The license grants no trademark rights
 in the name "Madi", its logo or its app icon. The prebuilt translate engines in
 [`engine/prebuilt/`](engine/prebuilt/README.md) are separate programs the app launches
-as child processes; they are **not** covered by the AGPL and ship as binaries that anyone
+as child processes; they are **not** covered by that license and ship as binaries that anyone
 may use and redistribute free of charge ([`engine/prebuilt/LICENSE.md`](engine/prebuilt/LICENSE.md)).
 Accordingly, the standard DMG is a mixed-license aggregate and is not described as
 wholly open source. Build with `MADI_BUNDLE_TRANSLATE_ENGINES=0` for an app bundle

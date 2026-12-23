@@ -4,7 +4,7 @@ Madi 的代码几乎全部为自研，但使用了五个第三方机器学习模
 
 ## Madi 的许可
 
-Madi 自身的代码是采用 **GNU Affero General Public License v3.0**（AGPL-3.0-only）的自由软件。本许可适用于 Madi 0.4.0 及之后的所有版本。任何人都可以使用、研究、修改和再分发；分发修改版或通过网络向他人提供修改版时，必须以相同许可同时提供源代码。源代码位于 `github.com/companyjupiter/madi`，许可全文见 App 内附带的 `LICENSE` 文件。标准 App 中的翻译引擎（`translate-engine-2b`、`translate-engine-4b`）是按独立二进制许可提供、不开源的独立程序，不受 AGPL 约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 `MADI_BUNDLE_TRANSLATE_ENGINES=0` 构建仅含源码组件的版本，但该版本不提供翻译、摘要和问答功能。
+Madi 自身的代码以 **Apache License 2.0**（Apache-2.0）开源。本许可适用于 Madi 1.0.0 及之后的所有版本；0.4.0 和 0.4.1 以 AGPL-3.0-only 发布。任何人都可以使用、研究、修改和再分发，包括商业用途；再分发时必须保留许可和声明，并注明所做的修改。源代码位于 `github.com/companyjupiter/madi`，许可全文见 App 内附带的 `LICENSE` 文件。标准 App 中的翻译引擎（`translate-engine-2b`、`translate-engine-4b`）是按独立二进制许可提供、不开源的独立程序，不受该许可约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 `MADI_BUNDLE_TRANSLATE_ENGINES=0` 构建仅含源码组件的版本，但该版本不提供翻译、摘要和问答功能。
 
 ## 组件一览
 
