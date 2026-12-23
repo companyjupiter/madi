@@ -5,12 +5,13 @@
 // be far cheaper than K sequential tokens → speculative decoding is a real win.
 // If per-row cost is flat, decode is bandwidth-bound and batching buys nothing.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const alloc = std.heap.page_allocator;
 const METALLIB = @embedFile("whisper.metallib");
 
 fn timeGemm(M: u32, N: u32, K: u32, A: []f16, B: []f16, C: []f16) !f64 {
-    var t = try std.time.Timer.start();
+    var t = host.Timer.start();
     const iters: u32 = 30;
     for (0..iters + 1) |i| {
         if (i == 1) t.reset();
@@ -22,8 +23,10 @@ fn timeGemm(M: u32, N: u32, K: u32, A: []f16, B: []f16, C: []f16) !f64 {
     return @as(f64, @floatFromInt(t.read())) / 1e6 / @as(f64, @floatFromInt(iters));
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     try mtl.loadLibrary(METALLIB);
     const K: u32 = 1280;

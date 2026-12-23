@@ -154,16 +154,17 @@ jobs:
             [ -n "$HOMEBREW_TAP_TOKEN" ] || { echo "Missing HOMEBREW_TAP_TOKEN GitHub secret" >&2; exit 1; }
           fi
 
-      - name: Install Zig 0.14.1
+      - name: Install Zig 0.17.1
         shell: bash
         run: |
           set -euo pipefail
           [ "$(uname -m)" = arm64 ] || { echo "arm64 runner required" >&2; exit 1; }
           curl --fail --location --retry 3 \
-            https://ziglang.org/download/0.14.1/zig-aarch64-macos-0.14.1.tar.xz \
+            https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz \
             --output "$RUNNER_TEMP/zig.tar.xz"
+          echo "75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d  $RUNNER_TEMP/zig.tar.xz" | shasum -a 256 -c -
           tar -xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/zig-aarch64-macos-0.14.1" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/zig-aarch64-macos-0.17.1" >> "$GITHUB_PATH"
 
       - name: Install verified runtime assets
         shell: bash

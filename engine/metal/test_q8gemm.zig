@@ -2,6 +2,7 @@
 // Correctness: GPU vs CPU on A @ deq(Bq) with a partial M tile.
 // Timing: mul_mm_q8 at an encoder GEMM shape (1500×1280×1280) for a perf read.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const METALLIB = @embedFile("whisper.metallib");
 const alloc = std.heap.page_allocator;
@@ -31,8 +32,10 @@ fn run(f: mtl.Function, c: [*]f16, a: [*]f16, qs: [*]i8, sc: [*]f16, m: u32, n: 
     try mtl.dispatch(f, .{ (n + 31) / 32, (m + 31) / 32, 1 }, .{ 128, 1, 1 }, &ps, &sz);
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     defer mtl.deinit();
     try mtl.loadLibrary(METALLIB);
@@ -83,7 +86,7 @@ pub fn main() !void {
     quantB(tbf, TN, TK, tqs, tsc);
     // warmup
     try mtl.beginCommandBuffer(); try run(f, tc.ptr, ta.ptr, tqs.ptr, tsc.ptr, TM, TN, TK); try mtl.commitCommandBuffer(); try mtl.sync();
-    var timer = try std.time.Timer.start();
+    var timer = host.Timer.start();
     const iters: u32 = 50;
     try mtl.beginCommandBuffer();
     for (0..iters) |_| try run(f, tc.ptr, ta.ptr, tqs.ptr, tsc.ptr, TM, TN, TK);

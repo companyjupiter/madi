@@ -9,6 +9,7 @@
 //
 // Usage: wav_to_enc <input.wav> [out.bin] [offset_sec] [weights_dir]
 const std = @import("std");
+const host = @import("host.zig");
 const mel = @import("mel.zig");
 const mtl = @import("metal_backend.zig");
 
@@ -19,7 +20,7 @@ const SEQ: u32 = 1500;
 fn readF32Bin(alloc: std.mem.Allocator, dir: []const u8, name: []const u8) ![]f32 {
     var pb: [512]u8 = undefined;
     const path = try std.fmt.bufPrint(&pb, "{s}/{s}", .{ dir, name });
-    const bytes = try std.fs.cwd().readFileAllocOptions(alloc, path, 256 * 1024 * 1024, null, @alignOf(f32), null);
+    const bytes = try host.readFile(f32, alloc, path, 256 * 1024 * 1024);
     return std.mem.bytesAsSlice(f32, bytes);
 }
 
@@ -56,11 +57,13 @@ fn dispatchConv(
     try mtl.dispatch(f, .{ l_out, 1, 1 }, .{ 256, 1, 1 }, &ptrs, &sizes);
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     const alloc = std.heap.page_allocator;
 
-    var args = try std.process.argsWithAllocator(alloc);
+    var args = try init.minimal.args.iterateAllocator(alloc);
     _ = args.next();
     const wav_path = args.next() orelse {
         try out.print("Usage: wav_to_enc <input.wav> [out.bin] [offset_sec] [weights_dir]\n", .{});
@@ -91,7 +94,7 @@ pub fn main() !void {
     try out.print("[2] Weights loaded from {s}/\n", .{wdir});
 
     // ── Read WAV + mel ───────────────────────────────────────────────
-    const wav = try std.fs.cwd().readFileAlloc(alloc, wav_path, 2 * 1024 * 1024 * 1024);
+    const wav = try host.readFile(u8, alloc, wav_path, 2 * 1024 * 1024 * 1024);
     const samples = try alloc.alloc(f32, mel.CHUNK_SAMPLES);
     defer alloc.free(samples);
     const off = @as(usize, @intFromFloat(offset_sec * @as(f32, @floatFromInt(mel.SAMPLE_RATE))));
@@ -132,8 +135,8 @@ pub fn main() !void {
             enc_input[t * D + c] = d_conv2[c * SEQ + t] + pos_emb[t * D + c];
         }
     }
-    const file = try std.fs.cwd().createFile(out_path, .{});
-    defer file.close();
-    try file.writeAll(std.mem.sliceAsBytes(enc_input));
+    const file = try host.createFile(out_path);
+    defer file.close(host.process.io);
+    try file.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(enc_input));
     try out.print("[6] Saved enc_input → {s} ([{d}×{d}])\n✅ FRONT-END COMPLETE\n", .{ out_path, SEQ, D });
 }

@@ -15,7 +15,7 @@ separate test folder before validation against existing user data.
 Install the Rust toolchain pinned at the repository root and Node 24 or newer.
 The native host also needs the platform's Tauri build prerequisites.
 The current macOS inference package is Apple Silicon/macOS 14+ only. It also
-requires Zig 0.14.1 on PATH and Xcode's Metal compiler. Before the first macOS
+requires Zig 0.17.1 and Xcode's Metal compiler. Before the first macOS
 build, fetch the same verified runtime assets as the original app:
 
 ```sh
@@ -124,7 +124,7 @@ inspect each word's start and end. The portable distribution needs the Evergreen
 WebView2 Runtime on the user's PC.
 
 Build on Windows x64 with the repository Rust toolchain, MSVC build tools, Node,
-Python 3 and Zig 0.14.1 on PATH (or set `ZIG`). From `apps/desktop`:
+Python 3 and Zig 0.17.1 on PATH (or set `ZIG`). From `apps/desktop`:
 
 ```powershell
 npm ci

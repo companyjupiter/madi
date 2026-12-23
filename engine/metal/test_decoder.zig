@@ -4,6 +4,7 @@
 //   plus reused layer_norm / bias_add / bias_res_ln / gelu_f32 and MPS GEMV.
 // Asset-free, tiny dims.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 
 const METALLIB = @embedFile("whisper.metallib");
@@ -138,8 +139,10 @@ fn cpuAttn(q: []const f32, kc: []const f32, vc: []const f32, npos: usize, out: [
     }
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     defer mtl.deinit();
     try mtl.loadLibrary(METALLIB);

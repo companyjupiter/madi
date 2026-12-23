@@ -4,6 +4,7 @@
 // self-KV cache GROWS, and checks decodeBlockBatched's step-(N-1) hidden — which
 // attends to all prior KV — matches decodeBlock per slot. Gate max|Δ| < 5e-3.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const dec = @import("decoder.zig");
 const alloc = std.heap.page_allocator;
@@ -69,8 +70,10 @@ fn mkWF16(f: mtl.Function, L: dec.Layer) !dec.WF16 {
     return W;
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     try mtl.loadLibrary(METALLIB);
     const K = try dec.Kernels.load();

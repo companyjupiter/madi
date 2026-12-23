@@ -5,6 +5,7 @@
 // attention fraction = (full − skip) / full. If small, batching attention (P5)
 // can't move the needle → NO-GO. Mirrors test_decloop_batch's setup.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const dec = @import("decoder.zig");
 const alloc = std.heap.page_allocator;
@@ -70,8 +71,10 @@ fn mkWF16(f: mtl.Function, L: dec.Layer) !dec.WF16 {
     return W;
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     try mtl.loadLibrary(METALLIB);
     const K = try dec.Kernels.load();
@@ -104,7 +107,7 @@ pub fn main() !void {
         .in16 = (try mtl.allocSlice(f16, B * MLP)).ptr, .out16 = (try mtl.allocSlice(f16, B * MLP)).ptr,
     };
 
-    const skip = std.posix.getenv("SKIP_ATTN") != null;
+    const skip = host.getenv("SKIP_ATTN") != null;
     // warmup 10 steps (PSO compile, clocks)
     for (0..10) |t| {
         @memcpy(x_b[0 .. B * D], xseq[(t % N) * B * D ..][0 .. B * D]); posb[0] = @intCast(t);
@@ -117,7 +120,7 @@ pub fn main() !void {
         try mtl.commitCommandBuffer(); try mtl.sync();
     }
     // timed: N steps × NL layers
-    var timer = try std.time.Timer.start();
+    var timer = host.Timer.start();
     for (0..N) |t| {
         @memcpy(x_b[0 .. B * D], xseq[t * B * D ..][0 .. B * D]); posb[0] = @intCast(t);
         try mtl.beginCommandBuffer();

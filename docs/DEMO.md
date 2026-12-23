@@ -69,7 +69,7 @@ committed (see `engine/metal/assets/*.wav`, gitignored) to keep the repo small;
 bring your own 16 kHz mono WAV or drop in `jfk3.wav`.
 
 ```sh
-# 1. build the engine (Zig 0.14.x + xcrun metal)
+# 1. build the engine (Zig 0.17.1 + xcrun metal)
 apps/macos/scripts/build_engine.sh          # → engine/metal/out/transcribe
 
 # 2. run it, emitting the SAME structured events as the checked-in fixture

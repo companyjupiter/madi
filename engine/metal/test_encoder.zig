@@ -4,6 +4,7 @@
 //   and the MPS F32 GEMM (QKV / out / FFN-up / FFN-down).
 // Asset-free (synthetic weights). hdd is fixed at 64 (flash kernel requirement).
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 
 const METALLIB = @embedFile("whisper.metallib");
@@ -130,7 +131,7 @@ fn cpuFlash(q: []const f32, k: []const f32, v: []const f32, out: []f32) void {
         for (0..SEQ) |i| {
             var mi: f32 = -std.math.inf(f32);
             var li: f32 = 0;
-            var acc = [_]f32{0} ** HDD;
+            var acc: [HDD]f32 = @splat(0);
             for (0..SEQ) |j| {
                 var dot: f32 = 0;
                 for (0..HDD) |d| dot += q[(i * NH + h) * HDD + d] * k[(j * NH + h) * HDD + d];
@@ -147,8 +148,10 @@ fn cpuFlash(q: []const f32, k: []const f32, v: []const f32, out: []f32) void {
     }
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     defer mtl.deinit();
     try mtl.loadLibrary(METALLIB);

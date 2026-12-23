@@ -1,10 +1,13 @@
 // test_mps.zig — isolated MPS matmul check (no dispatch interaction).
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const METALLIB = @embedFile("whisper.metallib");
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     defer mtl.deinit();
     try mtl.loadLibrary(METALLIB);

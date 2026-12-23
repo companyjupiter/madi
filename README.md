@@ -63,7 +63,7 @@ the 1.0.0 DMG once by hand.
 
 ## Build from source
 ```sh
-brew install zig                              # 0.14.x; also: xcode-select --install
+brew install zig                              # 0.17.1; also: xcode-select --install
 git clone https://github.com/companyjupiter/madi.git && cd madi
 apps/macos/scripts/fetch_runtime_assets.sh    # seven small runtime assets, SHA-256 pinned
 apps/macos/scripts/make_app.sh                # → apps/macos/build/Madi.app
@@ -139,7 +139,7 @@ support is tracked but **not** part of the current wedge — see
 
 ## Requirements
 - Apple Silicon (M1 or newer), macOS with the Xcode command-line tools (`xcrun metal`).
-- [Zig](https://ziglang.org) 0.14.x.
+- [Zig](https://ziglang.org) 0.17.1, as pinned in `.zigversion`.
 - `ffmpeg` (to convert audio to 16 kHz mono WAV).
 - Python 3 (only for one-time **asset generation**, not for inference).
 

@@ -5,6 +5,11 @@ the `stable` release channel; retired binaries remain represented by permanent
 source tags and release notes. See [docs/RELEASE.md](docs/RELEASE.md) for the full
 release and provenance policy.
 
+## Unreleased
+
+- The speech engine now builds with Zig 0.17.1 instead of 0.14.1. Transcripts
+  do not change. `engine/cuda`, which Madi does not build, is unchanged.
+
 ## [1.0.0] — 2026-12-23
 
 - Madi's own code is now Apache-2.0. 0.4.0 and 0.4.1 stay under AGPL-3.0-only.

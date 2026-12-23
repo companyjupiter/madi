@@ -3,12 +3,15 @@
 // `vadd` GPU kernel, and verifies the result on the CPU. If this prints
 // "SMOKE OK" the entire Zig→ObjC→Metal→.metallib path is wired correctly.
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 
 const METALLIB = @embedFile("smoke.metallib");
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     defer mtl.deinit();
     try mtl.loadLibrary(METALLIB);

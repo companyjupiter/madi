@@ -24,6 +24,7 @@ case "$(uname -m)" in
 esac
 ZIG_TARGET="$ZIG_ARCH-macos.$MACOS_MIN_VERSION"
 export MACOSX_DEPLOYMENT_TARGET="$MACOS_MIN_VERSION"
+ZIG="$(bash ../../scripts/zig-path.sh)"
 
 BUILD=build
 OUT=out
@@ -64,7 +65,7 @@ clang -c -fobjc-arc -O2 -mmacosx-version-min="$MACOS_MIN_VERSION" \
     metal_backend.m -o "$BUILD/metal_backend.o"
 
 echo "[3/4] Compile Zig ($ENTRY) → .o"
-zig build-obj -O ReleaseFast -lc \
+"$ZIG" build-obj -O fast -lc \
     -target "$ZIG_TARGET" \
     --name "$NAME" \
     -femit-bin="$BUILD/${NAME}.o" \

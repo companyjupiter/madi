@@ -1,12 +1,15 @@
 // test_m4.zig — Metal4 tensor-ops GEMM vs MPS: correctness + A/B timing on
 // the encoder FFN fc1 shape (M=1500, K=1280, N=5120).
 const std = @import("std");
+const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
 const alloc = std.heap.page_allocator;
 const METALLIB = @embedFile("whisper.metallib");
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     try mtl.init();
     try mtl.loadLibrary(METALLIB);
     const M: u32 = 1500;
@@ -24,7 +27,7 @@ pub fn main() !void {
     const f_m4 = try mtl.getFunction("m4_gemm_nn");
 
     // MPS reference + timing (warm + 10 iters)
-    var t = try std.time.Timer.start();
+    var t = host.Timer.start();
     for (0..11) |i| {
         if (i == 1) t.reset();
         try mtl.beginCommandBuffer();
@@ -75,7 +78,8 @@ pub fn main() !void {
 
 // flash attention: simdgroup 32-q kernel (referee) vs tensor-ops 64-q kernel
 pub fn flashSection() !void {
-    const out = std.io.getStdOut().writer();
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     const SEQ: u32 = 1500;
     const SEQP: u32 = 1536; // m4 kernel reads 64-row tiles → padded alloc
     const NH: u32 = 20;
@@ -110,7 +114,7 @@ pub fn flashSection() !void {
     var sq = SEQ;
     var hd: u32 = 64;
     var n = NH;
-    var t = try std.time.Timer.start();
+    var t = host.Timer.start();
     for (0..21) |i| {
         if (i == 1) t.reset();
         try mtl.beginCommandBuffer();
@@ -143,7 +147,8 @@ pub fn flashSection() !void {
 
 // Q8-direct section appended by phase 2 (run as: out/test_m4 — both sections execute)
 pub fn q8Section() !void {
-    const out = std.io.getStdOut().writer();
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     const M: u32 = 1500;
     const K: u32 = 1280;
     const N: u32 = 5120;
@@ -179,7 +184,7 @@ pub fn q8Section() !void {
     var a0 = A.ptr; var a1 = Wq.ptr; var a2 = Sc.ptr; var a3 = C.ptr; var a4 = Bias.ptr;
     const Pf = struct { fn p(x: anytype) ?*const anyopaque { return @ptrCast(x); } }.p;
     const ps = @sizeOf(usize); const u = @sizeOf(u32);
-    var t = try std.time.Timer.start();
+    var t = host.Timer.start();
     for (0..11) |i| {
         if (i == 1) t.reset();
         try mtl.beginCommandBuffer();

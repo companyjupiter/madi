@@ -14,6 +14,7 @@
 //   diar_resnet.zig. Full license texts: ../NOTICE, ../THIRD_PARTY_LICENSES.md
 // ───────────────────────────────────────────────────────────────────────────
 const std = @import("std");
+pub const host = @import("host.zig");
 const live_decode_policy = @import("live_decode_policy.zig");
 const mtl = @import("metal_backend.zig");
 pub const mel = @import("mel.zig");
@@ -103,7 +104,7 @@ fn audioCtx(got_samples: usize, raw_peak: f32) u32 {
 // vocabulary (names, jargon). Encoded once from env PROMPT. g_bias_words holds
 // the space-split prompt words for the seg event's bias_hits.
 var g_prompt: []u32 = &.{};
-var g_bias_words = std.ArrayList([]const u8).init(alloc);
+var g_bias_words = std.ArrayList([]const u8).empty;
 // S1 sequence prefill: seed/prompt rows as one batched causal pass (decoder.zig
 // prefillBlock). DEC_PREFILL=0 = sequential seed (rollback); DEC_PREFILL_MIN =
 // smallest prefix that takes the batched path (below it the M=1 steps are
@@ -123,8 +124,8 @@ inline fn q4r(w: f32, blk_max: f32) f32 {
 // when the job loop ends (stdin closed / FLUSH). Production ReleaseFast builds
 // are untouched: page_allocator, zero overhead. Use `bash build.sh transcribe.zig`
 // for production and the leak variant below for diagnosis:
-//   zig build-obj -O ReleaseSafe … → out/transcribe_leak ; LEAK run: feed a stream, close stdin.
-const LEAK_CHECK = @import("builtin").mode == .ReleaseSafe or @import("builtin").mode == .Debug;
+//   zig build-obj -O safe … → out/transcribe_leak ; LEAK run: feed a stream, close stdin.
+const LEAK_CHECK = @import("builtin").mode.runtimeSafety();
 var g_gpa = std.heap.DebugAllocator(.{ .stack_trace_frames = 12 }){};
 const alloc = if (LEAK_CHECK) g_gpa.allocator() else std.heap.page_allocator;
 
@@ -150,20 +151,20 @@ fn fnvQ8(seed: u64, w: anytype, nq: usize, nsc: usize) u64 {
 var g_rd: []u8 = &.{}; // reusable per-tensor read buffer (grows as needed)
 
 const Sf = struct {
-    fd: std.posix.fd_t,
+    file: std.Io.File,
     off: usize, // data section start
     size: usize, // total file size (for reporting)
     json: []u8, // heap-allocated header
 
     fn open(path: []const u8) !Sf {
-        const fd = try std.posix.open(path, .{}, 0);
-        const sz: usize = @intCast((try std.posix.fstat(fd)).size);
+        const file = try host.openFile(path);
+        const sz: usize = @intCast(try file.length(host.process.io));
         var hdr: [8]u8 = undefined;
-        if (try std.posix.pread(fd, &hdr, 0) != 8) return error.BadHeader;
+        if (try file.readPositionalAll(host.process.io, &hdr, 0) != 8) return error.BadHeader;
         const n = std.mem.readInt(u64, &hdr, .little);
         const json = try alloc.alloc(u8, n);
-        if (try std.posix.pread(fd, json, 8) != n) return error.BadHeader;
-        return .{ .fd = fd, .off = 8 + n, .size = sz, .json = json };
+        if (try file.readPositionalAll(host.process.io, json, 8) != n) return error.BadHeader;
+        return .{ .file = file, .off = 8 + n, .size = sz, .json = json };
     }
     /// True if a tensor key is present in the header (no data read). Used to
     /// detect a pre-quantized Q8 model (K.qs present) vs an F16 model.
@@ -195,13 +196,8 @@ const Sf = struct {
             g_rd = alloc.alloc(u8, len) catch return null;
         }
         const buf = g_rd[0..len];
-        var got: usize = 0;
-        while (got < len) {
-            const m = std.posix.pread(self.fd, buf[got..], self.off + s + got) catch return null;
-            if (m == 0) return null;
-            got += m;
-        }
-        return buf;
+        const got = self.file.readPositionalAll(host.process.io, buf, self.off + s) catch return null;
+        return if (got == len) buf else null;
     }
 };
 
@@ -495,16 +491,16 @@ var g_t_ckv: u64 = 0;
 var g_t_dec: u64 = 0;
 var g_t_dtw: u64 = 0;
 var g_t_diar: u64 = 0;
-var g_words = std.ArrayList(Word).init(alloc);
-var g_segs = std.ArrayList(SpkSeg).init(alloc);
-var g_vad_iv = std.ArrayList([2]f32).init(alloc); // silero speech intervals (global s) — clips diar segments to speech
+var g_words = std.ArrayList(Word).empty;
+var g_segs = std.ArrayList(SpkSeg).empty;
+var g_vad_iv = std.ArrayList([2]f32).empty; // silero speech intervals (global s) — clips diar segments to speech
 // `g_vad_iv.len == 0` is ambiguous by itself: either the optional Silero asset
 // is unavailable, or Silero ran successfully and found zero speech. Only the
 // first case may fall back to whole-window speaker rows.
 var g_vad_available = false;
-var g_osd_iv = std.ArrayList([2]f32).init(alloc); // pyannote OSD overlap intervals (global s) — 2nd-speaker emission
+var g_osd_iv = std.ArrayList([2]f32).empty; // pyannote OSD overlap intervals (global s) — 2nd-speaker emission
 const OsdWin = struct { t: f32, nf: u32, cls: [600]u8, pov: [600]f32 }; // one 10s model window: argmax class + P(overlap) per frame
-var g_osd_win = std.ArrayList(OsdWin).init(alloc);
+var g_osd_win = std.ArrayList(OsdWin).empty;
 
 // ── structured event stream (opt-in EVENTS_FILE) ─────────────────────────────
 // A MACHINE contract emitted ALONGSIDE the frozen stdout text contract (the
@@ -514,23 +510,23 @@ var g_osd_win = std.ArrayList(OsdWin).init(alloc);
 // authority is docs/EVENTS.md. Reserved fields (fallback/temp/bias_hits) are
 // emitted as defaults now so downstream UI can bind to them before P1/P3 land —
 // the data model is stable from day one (see ui-ux-scaffold-contract).
-var g_ev: ?std.fs.File = null;
+var g_ev: ?std.Io.File = null;
 // PREVIEW jobs share every resident weight/scratch buffer with committed STREAM
 // jobs, but are observational only: no structured events, transcript words,
 // language lock, diar centroids, or session profiling may be mutated.
 var g_preview_job = false;
-pub fn useEventFile(file: ?std.fs.File) void {
+pub fn useEventFile(file: ?std.Io.File) void {
     g_ev = file;
 }
 
 fn evOpen() void {
-    if (std.posix.getenv("EVENTS_FILE")) |p| g_ev = std.fs.cwd().createFile(p, .{}) catch null;
+    if (host.getenv("EVENTS_FILE")) |p| g_ev = host.createFile(p) catch null;
 }
 fn evLine(s: []const u8) void {
     if (g_preview_job) return;
     const f = g_ev orelse return;
-    f.writeAll(s) catch {};
-    f.writeAll("\n") catch {};
+    f.writeStreamingAll(host.process.io, s) catch {};
+    f.writeStreamingAll(host.process.io, "\n") catch {};
 }
 // JSON-escape a string value (incl. surrounding quotes). Raw UTF-8 ≥0x80 passes
 // through unescaped — valid JSON — so Korean text stays human-readable.
@@ -550,12 +546,12 @@ fn evStr(wr: anytype, s: []const u8) !void {
 pub fn evMeta(model: []const u8, lang: u32, sr: u32) void {
     if (g_ev == null) return;
     var b: [512]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     w.writeAll("{\"t\":\"meta\",\"v\":1,\"model\":") catch return;
     evStr(w, model) catch return;
     w.print(",\"lang\":{d},\"sr\":{d}}}", .{ lang, sr }) catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 fn evReady() void {
     evLine("{\"t\":\"ready\"}");
@@ -572,28 +568,28 @@ var g_no_repeat_ngram: u32 = 3;
 fn evPartial(t0: f32, text: []const u8) void {
     if (g_ev == null) return;
     var b: [8192]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     w.print("{{\"t\":\"partial\",\"t0\":{d:.2},\"text\":", .{t0}) catch return;
     evStr(w, std.mem.trim(u8, text, " \n")) catch return;
     w.writeByte('}') catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 fn evWord(t0: f32, t1: f32, text: []const u8, conf: f32, spk: i32) void {
     if (g_ev == null) return;
     var b: [1024]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     w.print("{{\"t\":\"word\",\"t0\":{d:.3},\"t1\":{d:.3},\"conf\":{d:.4},\"spk\":{d},\"text\":", .{ t0, t1, conf, spk }) catch return;
     evStr(w, std.mem.trim(u8, text, " ")) catch return;
     w.writeByte('}') catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 pub fn evSeg(idx: u32, t0: f32, t1: f32, text: []const u8, tok_s: f32, enc_ms: f32, dec_ms: f32, passes: u32, dropped: bool, avg_lp: f32, fallback: []const u8, seg_lang: u32, lang_margin: f32) void {
     if (g_ev == null) return;
     var b: [8192]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     // avg_logprob + fallback now real (fallback: none/collapse/logprob); temp
     // stays reserved (only a stochastic temperature sweep would set it — deferred)
     // P5 (2026-09-04): seg_lang/lang_margin are recorded because a live session
@@ -615,33 +611,33 @@ pub fn evSeg(idx: u32, t0: f32, t1: f32, text: []const u8, tok_s: f32, enc_ms: f
         w.writeByte(']') catch return;
     }
     w.writeByte('}') catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 fn evSpeakerSeg(t: f32, spk: i32, text: []const u8) void {
     if (g_ev == null) return;
     var b: [8192]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     w.print("{{\"t\":\"spk_seg\",\"t0\":{d:.2},\"spk\":{d},\"text\":", .{ t, spk }) catch return;
     evStr(w, std.mem.trim(u8, text, " ")) catch return;
     w.writeByte('}') catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 fn evDiar(speakers: usize, sil: f32, sep: f32, tau: f32, segs: usize) void {
     if (g_ev == null) return;
     var b: [256]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     w.print("{{\"t\":\"diar\",\"speakers\":{d},\"silhouette\":{d:.3},\"sep\":{d:.3},\"tau\":{d:.2},\"segments\":{d}}}", .{ speakers, sil, sep, tau, segs }) catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 fn evEnd(tag: []const u8) void {
     if (g_ev == null) return;
     var b: [64]u8 = undefined;
-    var fbs = std.io.fixedBufferStream(&b);
-    const w = fbs.writer();
+    var fixed = std.Io.Writer.fixed(&b);
+    const w = &fixed;
     w.print("{{\"t\":\"{s}\"}}", .{tag}) catch return;
-    evLine(fbs.getWritten());
+    evLine(fixed.buffered());
 }
 
 fn keyL(buf: []u8, comptime fmt: []const u8, l: usize) []const u8 {
@@ -798,7 +794,7 @@ fn diarAssign(cents: *std.ArrayList(DiarCentroid), v: []f32, sim_thr: f32, max_k
         const spk = cents.items.len; // birth a new speaker
         var c: DiarCentroid = .{ .count = 1, .sum = undefined };
         for (0..diar.EMB) |k| c.sum[k] = v[k];
-        try cents.append(c);
+        try cents.append(alloc, c);
         return .{
             .id = spk,
             .fallback = if (spk == 0) spk else best_i,
@@ -879,7 +875,7 @@ fn liveRecluster(cents: *std.ArrayList(DiarCentroid), emb: []const f32, ids: []c
         while (kk <= maxK) : (kk += 1) {
             try kmeansFit(X, m, segd, kk, tmp);
             const sil = try silhouetteSimplified(X, m, segd, tmp, kk);
-            if (std.posix.getenv("DIAR_K_TRACE") != null) {
+            if (host.getenv("DIAR_K_TRACE") != null) {
                 std.debug.print("[auto-k-candidate] path=live m={d} K={d} sil={d:.6}\n", .{ m, kk, sil });
             }
             if (sil > bestSil) { bestSil = sil; bestK = kk; @memcpy(asg, tmp); }
@@ -916,7 +912,7 @@ fn liveRecluster(cents: *std.ArrayList(DiarCentroid), emb: []const f32, ids: []c
         for (0..segd) |d| sums[k * segd + d] += X[i * segd + d];
         cnts[k] += 1;
     }
-    if (std.posix.getenv("DIAR_K_TRACE") != null) {
+    if (host.getenv("DIAR_K_TRACE") != null) {
         std.debug.print("[recluster-final] m={d} K={d} counts={any}\n", .{ m, K, cnts });
     }
     // Remap clusters → stable ids by MAJORITY VOTE of each cluster's windows'
@@ -971,7 +967,7 @@ fn liveRecluster(cents: *std.ArrayList(DiarCentroid), emb: []const f32, ids: []c
             // fixed 2명 session drifts to 3+ speakers over time.
             if (fixed_k >= 1) continue;
             if (cnts[k] < min_sz or cents.items.len >= 32) continue;
-            try cents.append(.{ .count = 0, .sum = [_]f32{0} ** diar.EMB });
+            try cents.append(alloc, .{ .count = 0, .sum = @splat(0) });
             sidx = cents.items.len - 1;
         }
         cents.items[sidx].count = cnts[k];
@@ -980,13 +976,15 @@ fn liveRecluster(cents: *std.ArrayList(DiarCentroid), emb: []const f32, ids: []c
     }
 }
 
-pub fn main() !void {
-    const out = std.io.getStdOut().writer();
+pub fn main(init: std.process.Init) !void {
+    host.initialize(init);
+    var stdout = host.stdoutWriter();
+    const out = &stdout.interface;
     evOpen(); // structured event stream (opt-in EVENTS_FILE) — frozen stdout text contract unaffected
-    g_partials = std.posix.getenv("PARTIALS") != null; // streaming partial-hypothesis events (live)
+    g_partials = host.getenv("PARTIALS") != null; // streaming partial-hypothesis events (live)
     g_no_repeat_ngram = @intCast(envU("NO_REPEAT_NGRAM", 3)); // decode-time phrase-loop guard (0=off)
-    g_q4 = !std.mem.eql(u8, std.posix.getenv("Q4") orelse "0", "0"); // int4 quality probe
-    if (std.posix.getenv("AUDIO_CTX")) |ac| { // truncated encoder context (see audioCtx)
+    g_q4 = !std.mem.eql(u8, host.getenv("Q4") orelse "0", "0"); // int4 quality probe
+    if (host.getenv("AUDIO_CTX")) |ac| { // truncated encoder context (see audioCtx)
         if (std.mem.eql(u8, ac, "auto")) {
             g_actx_auto = true;
         } else {
@@ -994,8 +992,8 @@ pub fn main() !void {
         }
     }
     g_actx_quiet_peak = envF("ACTX_QUIET_PEAK", 0.10);
-    if (std.posix.getenv("DEC_INT4")) |v| g_dec_int4 = std.fmt.parseInt(u8, v, 10) catch 0;
-    if (std.posix.getenv("LANG_CANDIDATES")) |lc| { // T12 per-segment language whitelist
+    if (host.getenv("DEC_INT4")) |v| g_dec_int4 = std.fmt.parseInt(u8, v, 10) catch 0;
+    if (host.getenv("LANG_CANDIDATES")) |lc| { // T12 per-segment language whitelist
         var lit = std.mem.splitScalar(u8, lc, ',');
         while (lit.next()) |tokstr| {
             if (g_lang_ncands >= g_lang_cands.len) break;
@@ -1004,11 +1002,11 @@ pub fn main() !void {
         }
         if (g_lang_ncands == 1) g_lang_ncands = 0; // a single candidate is just a lock — use WHISPER_LANG_ID
     }
-    if (std.posix.getenv("QBITS")) |b| { // 4/5/6-bit sweep: levels = 2^(b-1)-1
+    if (host.getenv("QBITS")) |b| { // 4/5/6-bit sweep: levels = 2^(b-1)-1
         const nbits = std.fmt.parseInt(u6, b, 10) catch 4;
         g_qmax = @floatFromInt((@as(u32, 1) << @as(u5, @intCast(nbits - 1))) - 1);
     }
-    var args = try std.process.argsWithAllocator(alloc);
+    var args = try init.minimal.args.iterateAllocator(alloc);
     _ = args.next();
     const model_path = args.next() orelse "assets/model.safetensors";
     const wav_path = args.next() orelse "assets/jfk.wav";
@@ -1018,24 +1016,24 @@ pub fn main() !void {
     // term biasing: env PROMPT = space-separated domain vocabulary. Encoded once,
     // prepended as <|startofprev|> context so the decoder leans toward these
     // words (names, jargon). A leading space matches the BPE space convention.
-    if (std.posix.getenv("PROMPT")) |p| {
+    if (host.getenv("PROMPT")) |p| {
         if (p.len > 0) {
             const spaced = std.fmt.allocPrint(alloc, " {s}", .{p}) catch p;
             g_prompt = bpeEncode(bpe_path, spaced) catch &.{};
             var it = std.mem.tokenizeScalar(u8, p, ' ');
-            while (it.next()) |w| g_bias_words.append(w) catch {};
+            while (it.next()) |w| g_bias_words.append(alloc, w) catch {};
             try out.print("[prompt] biasing {d} word(s) → {d} tokens\n", .{ g_bias_words.items.len, g_prompt.len });
         }
     }
     // file-id for RTTM = wav basename without extension
-    const wav_base = std.fs.path.basename(wav_path);
+    const wav_base = std.Io.Dir.path.basename(wav_path);
     const file_id = if (std.mem.lastIndexOfScalar(u8, wav_base, '.')) |dot| wav_base[0..dot] else wav_base;
     // target speaker count for diarization (CLI 5th arg or env DIAR_K; default 2).
     // NOTE: reliable only up to ~2 on hard far-field audio (mel features); higher K
     // works on cleaner, well-separated voices — see PERF_LOG ACC-2.
     const n_speakers: u32 = blk: {
         if (spk_arg) |s| break :blk std.fmt.parseInt(u32, s, 10) catch 0;
-        if (std.posix.getenv("DIAR_K")) |s| break :blk std.fmt.parseInt(u32, s, 10) catch 0;
+        if (host.getenv("DIAR_K")) |s| break :blk std.fmt.parseInt(u32, s, 10) catch 0;
         break :blk 0;
     };
     const diar_k: u32 = n_speakers; // 0 = auto-estimate K (silhouette); ≥1 = fixed
@@ -1075,7 +1073,7 @@ pub fn main() !void {
     // diarization speaker-embedding model (sovereign ResNet34, CPU).
     // DIAR=0 (화자 분리 off) skips the whole diar path: the model is NOT loaded, no
     // ResNet34 embeddings are computed, and every line is attributed to one speaker.
-    const diar_on = !std.mem.eql(u8, std.posix.getenv("DIAR") orelse "1", "0");
+    const diar_on = !std.mem.eql(u8, host.getenv("DIAR") orelse "1", "0");
     var kb_d: [256]u8 = undefined;
     const diar_w = std.fmt.bufPrint(&kb_d, "{s}/resnet34_diar.bin", .{bpe_dir(bpe_path)}) catch unreachable;
     var kb_d2: [256]u8 = undefined;
@@ -1099,7 +1097,7 @@ pub fn main() !void {
     // default ON in file AND stream mode (OSD=0 disables). Live cost: ~90 ms
     // per 10 s window (Accelerate path), threaded over the diar embed pool —
     // measured ~5% of per-segment processing latency.
-    const osd_on = !std.mem.eql(u8, std.posix.getenv("OSD") orelse "1", "0");
+    const osd_on = !std.mem.eql(u8, host.getenv("OSD") orelse "1", "0");
     const osd_model: ?osd.Model = if (osd_on) osd.Model.load(alloc, osd_path) catch null else null;
     if (osd_on and osd_model == null) try out.print("[osd] pyannote_osd.bin not found — overlap emission off\n", .{});
     const c1w = try upConvWF16(sf, "model.encoder.conv1.weight", D, mel.N_MELS, 3);
@@ -1113,11 +1111,11 @@ pub fn main() !void {
     // ENC_BATCH env overrides; default 4 in file mode, 1 in STREAM mode (live
     // segments are single-chunk — keeps the resident RSS unchanged).
     const enc_batch: u32 = blk: {
-        if (std.posix.getenv("ENC_BATCH")) |s| {
+        if (host.getenv("ENC_BATCH")) |s| {
             const v = std.fmt.parseInt(u32, s, 10) catch 1;
             break :blk @max(1, @min(8, v));
         }
-        break :blk if (std.posix.getenv("STREAM") != null) 1 else 4;
+        break :blk if (host.getenv("STREAM") != null) 1 else 4;
     };
     const EB: usize = enc_batch;
     const conv1o = (try mtl.allocSlice(f32, D * mel.N_FRAMES)).ptr; // [D][3000] F32
@@ -1152,9 +1150,9 @@ pub fn main() !void {
     const elnp_w = try upVec(sf, "model.encoder.layer_norm.weight");
     const elnp_b = try upVec(sf, "model.encoder.layer_norm.bias");
     try out.print("[5] encoder weights loaded (32 layers)\n", .{});
-    const encoder_f16_cache = std.posix.getenv("ENC_F16_CACHE") != null;
+    const encoder_f16_cache = host.getenv("ENC_F16_CACHE") != null;
     if (encoder_f16_cache) {
-        var cache_timer = try std.time.Timer.start();
+        var cache_timer = host.Timer.start();
         try enc.cacheWeights(Ke, &elayers);
         try out.print("[5c] encoder F16 cache ready ({d:.0} ms, ~1.25 GB)\n", .{
             @as(f64, @floatFromInt(cache_timer.read())) / 1e6,
@@ -1219,14 +1217,14 @@ pub fn main() !void {
     const dln_b = try upVec(sf, "model.decoder.layer_norm.bias");
     // Q4_K_M-style mixed precision: keep the tied embed/output head at Q8 (it
     // directly produces logits → Q4 noise flips argmax). Q4KEEPHEAD=1 probes this.
-    const keep_head = g_q4 and !std.mem.eql(u8, std.posix.getenv("Q4KEEPHEAD") orelse "0", "0");
+    const keep_head = g_q4 and !std.mem.eql(u8, host.getenv("Q4KEEPHEAD") orelse "0", "0");
     if (keep_head) g_q4 = false;
     var tok_emb = try upVecQ8(sf, "model.decoder.embed_tokens.weight", VOCAB, D); // Q8_0 (DEC_INT4=2: repacked below)
     // WHASH=1: prove the Q8-file load is bit-identical to F16-quantize at the
     // WEIGHT level (transcripts are nondeterministic via GPU FP, so the proof
     // must be on weights). Covers all 4 Q8 loaders: upVecQ8(tok_emb,ow),
     // upQKVQ8(dec qkv), upMatQ8(enc o_w), upQKVQ8enc(enc qkv).
-    if (std.posix.getenv("WHASH") != null) {
+    if (host.getenv("WHASH") != null) {
         const nb = @as(usize, D) / 32;
         var x: u64 = 0xcbf29ce484222325;
         x = fnvQ8(x, tok_emb, VOCAB * D, VOCAB * nb);
@@ -1247,7 +1245,7 @@ pub fn main() !void {
     // all weights now in unified GPU buffers — release the read scratch + fd
     if (g_rd.len > 0) { alloc.free(g_rd); g_rd = &.{}; }
     alloc.free(sf.json);
-    std.posix.close(sf.fd);
+    sf.file.close(host.process.io);
     try out.print("[7] decoder weights + cross-KV ready\n", .{});
 
     // ── decoder scratch + KV caches ─────────────────────────────────
@@ -1265,9 +1263,9 @@ pub fn main() !void {
     // (~40 MB for PREFILL_MAX_ROWS rows) — a session without a glossary PROMPT
     // never pays for it. Q8 weights only: the int4 repack swaps the GEMV family
     // but leaves no Q8 source for the JIT dequant.
-    g_prefill = !std.mem.eql(u8, std.posix.getenv("DEC_PREFILL") orelse "1", "0") and g_dec_int4 == 0;
+    g_prefill = !std.mem.eql(u8, host.getenv("DEC_PREFILL") orelse "1", "0") and g_dec_int4 == 0;
     g_prefill_min = @intCast(envU("DEC_PREFILL_MIN", 8));
-    g_prefill_verify = std.posix.getenv("DEC_PREFILL_VERIFY") != null;
+    g_prefill_verify = host.getenv("DEC_PREFILL_VERIFY") != null;
     var pscr: ?dec.PScratch = null;
     const skc = try alloc.alloc([*]f32, dec.NL);
     const svc = try alloc.alloc([*]f32, dec.NL);
@@ -1308,7 +1306,7 @@ pub fn main() !void {
     // off). Decodes the encoder batch's nb chunks BATCHED, alongside the per-slot
     // path (which still produces the real output), to verify text-equivalence +
     // measure decode speed in-engine. Productionized (replace + word-ts) in M2/M3.
-    const batchdec = std.posix.getenv("BATCHDEC") != null;
+    const batchdec = host.getenv("BATCHDEC") != null;
     const MAXB: usize = 8;
     var bb_x: [*]f32 = undefined;
     var bb_x16: [*]f16 = undefined;
@@ -1373,7 +1371,7 @@ pub fn main() !void {
     // flips-argmax risk documented at the tok_emb load, so it's a probe level).
     // Decode is GEMV-bandwidth-bound (FUSE-2) — bytes, not launches, move it.
     if (g_dec_int4 >= 1) {
-        var rq = try std.time.Timer.start();
+        var rq = host.Timer.start();
         for (0..dec.NL) |l| {
             dlayers[l].qkvw = try repackQ4(dlayers[l].qkvw, 3 * @as(usize, D), D);
             dlayers[l].ow = try repackQ4(dlayers[l].ow, D, D);
@@ -1400,7 +1398,7 @@ pub fn main() !void {
     const OSD_NW: usize = mel.CHUNK_SAMPLES / OSD_STEP; // up to 6 windows per 30 s chunk
     const osd_logp = try alloc.alloc(f32, OSD_NW * 600 * osd.N_CLASSES);
     const osd_nf = try alloc.alloc(usize, OSD_NW);
-    var full = std.ArrayList(u8).init(alloc);
+    var full = std.ArrayList(u8).empty;
     // Speaker-embedding window. DIAR_WIN_MS is a PROBE knob (default 1500 =
     // historical behavior, bit-exact): the window is the floor on how short a
     // turn we can label, because a window straddling a speaker change carries a
@@ -1412,10 +1410,10 @@ pub fn main() !void {
     g_diar_win = SEG_SAMP; // the worker slices with this — must not drift
     const SEG_SEC: f32 = @as(f32, @floatFromInt(SEG_SAMP)) / 16000.0;
     const SEGD: usize = diar.EMB; // 256
-    var diar_emb = std.ArrayList(f32).init(alloc); // n × 256
-    var diar_bm = std.ArrayList(f32).init(alloc); // per-window RMS (for VAD)
-    var diar_t0 = std.ArrayList(f32).init(alloc);
-    var diar_pf = std.ArrayList(f32).init(alloc); // per-window raw silero frame probs (offline VAD sweep, VAD_DUMP)
+    var diar_emb = std.ArrayList(f32).empty; // n × 256
+    var diar_bm = std.ArrayList(f32).empty; // per-window RMS (for VAD)
+    var diar_t0 = std.ArrayList(f32).empty;
+    var diar_pf = std.ArrayList(f32).empty; // per-window raw silero frame probs (offline VAD sweep, VAD_DUMP)
     var diar_n: usize = 0;
     // diar threading: 1 sgemm thread per worker (avoid Accelerate oversubscription)
     _ = setenv("VECLIB_MAXIMUM_THREADS", "1", 1);
@@ -1431,26 +1429,26 @@ pub fn main() !void {
     // source can still commit once it produces a credible decode.
     var lang_probes: u32 = 0;
     var lang_tok: u32 = blk: {
-        if (std.posix.getenv("WHISPER_LANG_ID")) |s| break :blk std.fmt.parseInt(u32, s, 10) catch 0;
+        if (host.getenv("WHISPER_LANG_ID")) |s| break :blk std.fmt.parseInt(u32, s, 10) catch 0;
         break :blk 0;
     };
     const auto_language = lang_tok == 0;
     // task token: <|transcribe|>=50360 (default) or <|translate|>=50359 (X→English,
     // Whisper-native). TRANSLATE=1 → on-device live translation; source language
     // is still detected/forced via lang_tok, only the OUTPUT becomes English.
-    const translate = !std.mem.eql(u8, std.posix.getenv("TRANSLATE") orelse "0", "0");
+    const translate = !std.mem.eql(u8, host.getenv("TRANSLATE") orelse "0", "0");
     const task_tok: u32 = if (translate) 50359 else 50360;
 
     // ── stream mode: load model ONCE, then process segment wavs from stdin ────
     // Each stdin line is "<global_offset_seconds> <wav_path>"; we emit that
     // segment's WORD TIMESTAMPS / TRANSCRIPTION (with global offset) and a
     // "<<SEG_END>>" sentinel, then wait for the next line. No model reload.
-    const stream = std.posix.getenv("STREAM") != null;
+    const stream = host.getenv("STREAM") != null;
     // resident in-process diarization (stream only): cluster 1.5 s windows online
     // into a persistent centroid set → consistent speaker ids, no external proc.
-    var cents = std.ArrayList(DiarCentroid).init(alloc);
+    var cents = std.ArrayList(DiarCentroid).empty;
     const diar_sim = envF("DIAR_SIM", 0.40);
-    const diar_assign_trace = std.posix.getenv("DIAR_ASSIGN_TRACE") != null;
+    const diar_assign_trace = host.getenv("DIAR_ASSIGN_TRACE") != null;
     const diar_max: u32 = @intCast(envU("DIAR_MAXK", 8));
     // periodic live re-clustering: every N accepted windows, re-run batch
     // k-means over all accumulated embeddings (DIAR_RECLUSTER=0 disables).
@@ -1462,38 +1460,38 @@ pub fn main() !void {
     const birth_lock_win: usize = envU("DIAR_BIRTH_LOCK_WIN", 64);
     const livefix_tentative_quarantine = envU("DIAR_LIVEFIX_TENTATIVE_QUARANTINE", 1) != 0;
     const livefix_quarantine_max_win: u32 = @intCast(envU("DIAR_LIVEFIX_QUARANTINE_MAX_WIN", 3));
-    var live_emb = std.ArrayList(f32).init(alloc); // accepted windows, unit-normalized
-    var live_ids = std.ArrayList(u8).init(alloc); // each window's visible stable/fallback id
-    var live_raw_ids = std.ArrayList(u8).init(alloc); // internal pre-confirmation id
-    var live_pending = std.ArrayList(bool).init(alloc); // visible id still folded into fallback
-    var live_confirm = std.ArrayList(DiarConfirmState).init(alloc); // tentative-birth display lifecycle
-    var livefix_quarantined = [_]bool{false} ** 64;
-    var live_margins = std.ArrayList(f32).init(alloc); // original acoustic margin
-    var live_t0 = std.ArrayList(f32).init(alloc); // each window's global time (for SPKFIX)
+    var live_emb = std.ArrayList(f32).empty; // accepted windows, unit-normalized
+    var live_ids = std.ArrayList(u8).empty; // each window's visible stable/fallback id
+    var live_raw_ids = std.ArrayList(u8).empty; // internal pre-confirmation id
+    var live_pending = std.ArrayList(bool).empty; // visible id still folded into fallback
+    var live_confirm = std.ArrayList(DiarConfirmState).empty; // tentative-birth display lifecycle
+    var livefix_quarantined: [64]bool = @splat(false);
+    var live_margins = std.ArrayList(f32).empty; // original acoustic margin
+    var live_t0 = std.ArrayList(f32).empty; // each window's global time (for SPKFIX)
     var live_osd_emitted: usize = 0; // OsdWin prefix already exposed before FLUSH
     var live_since: usize = 0;
     var recl_done = false; // after the first recluster, k-means owns K (no online births)
-    const stream_diar = stream and !std.mem.eql(u8, std.posix.getenv("DIAR") orelse "1", "0");
+    const stream_diar = stream and !std.mem.eql(u8, host.getenv("DIAR") orelse "1", "0");
     // ── voiceprint enrollment (stream only): VOICEPRINTS=<dir> of <name>.vec
     // files (256×f32, unit-normalized on load). When a session speaker's centroid
     // stabilizes and matches an enrolled print (cosine ≥ VP_SIM), emit
     // "SPKNAME <id> <name>" once — the live runner renames the speaker. At
     // session end the final centroids are dumped to <dir>/.last/spk<id>.vec so
     // the runner can enroll user-named speakers for the NEXT session.
-    const vp_dir: ?[]const u8 = if (stream) std.posix.getenv("VOICEPRINTS") else null;
+    const vp_dir: ?[]const u8 = if (stream) host.getenv("VOICEPRINTS") else null;
     const vp_sim = envF("VP_SIM", 0.40);
-    var vp_names = std.ArrayList([]u8).init(alloc);
-    var vp_vecs = std.ArrayList([]f32).init(alloc);
-    var vp_claimed = std.ArrayList(bool).init(alloc);
-    var spk_named = std.ArrayList(bool).init(alloc); // session speaker already announced
+    var vp_names = std.ArrayList([]u8).empty;
+    var vp_vecs = std.ArrayList([]f32).empty;
+    var vp_claimed = std.ArrayList(bool).empty;
+    var spk_named = std.ArrayList(bool).empty; // session speaker already announced
     if (vp_dir) |vd| {
-        if (std.fs.cwd().openDir(vd, .{ .iterate = true })) |dh| {
+        if (std.Io.Dir.cwd().openDir(host.process.io, vd, .{ .iterate = true })) |dh| {
             var d = dh;
-            defer d.close();
+            defer d.close(host.process.io);
             var it = d.iterate();
-            while (it.next() catch null) |e| {
+            while (it.next(host.process.io) catch null) |e| {
                 if (e.kind != .file or !std.mem.endsWith(u8, e.name, ".vec")) continue;
-                const data = d.readFileAlloc(alloc, e.name, 4096) catch continue;
+                const data = d.readFileAlloc(host.process.io, e.name, alloc, .limited(4096)) catch continue;
                 defer alloc.free(data);
                 if (data.len != diar.EMB * 4) continue;
                 const vec = try alloc.alloc(f32, diar.EMB);
@@ -1502,9 +1500,9 @@ pub fn main() !void {
                 for (vec) |x| ss += x * x;
                 const inv = 1.0 / (@sqrt(ss) + 1e-9);
                 for (vec) |*x| x.* *= inv;
-                try vp_vecs.append(vec);
-                try vp_names.append(try alloc.dupe(u8, e.name[0 .. e.name.len - 4]));
-                try vp_claimed.append(false);
+                try vp_vecs.append(alloc, vec);
+                try vp_names.append(alloc, try alloc.dupe(u8, e.name[0 .. e.name.len - 4]));
+                try vp_claimed.append(alloc, false);
             }
             try out.print("[stream] {d} voiceprint(s) loaded from {s}\n", .{ vp_vecs.items.len, vd });
         } else |_| {}
@@ -1516,14 +1514,14 @@ pub fn main() !void {
     // exists from t=0, is claimed (name announced immediately), and counts into
     // the recluster K lower bound so auto-K can never merge it away.
     var n_anchor: usize = 0;
-    if (std.posix.getenv("DIAR_ANCHOR") != null and vp_vecs.items.len > 0) {
+    if (host.getenv("DIAR_ANCHOR") != null and vp_vecs.items.len > 0) {
         const aw: f32 = @floatFromInt(envU("DIAR_ANCHOR_W", 4));
         for (vp_vecs.items, 0..) |v, vi| {
             var c: DiarCentroid = .{ .count = @intFromFloat(aw), .sum = undefined };
             for (0..diar.EMB) |k| c.sum[k] = v[k] * aw; // scaled: direction unchanged, weight = aw windows
-            try cents.append(c);
+            try cents.append(alloc, c);
             vp_claimed.items[vi] = true;
-            try spk_named.append(true);
+            try spk_named.append(alloc, true);
             try out.print("SPKNAME {d} {s}\n", .{ vi, vp_names.items[vi] });
         }
         n_anchor = vp_vecs.items.len;
@@ -1533,7 +1531,7 @@ pub fn main() !void {
     // silent / ambient stretches. Drop a segment's text when the loudest 1 s
     // window is below HALLU_RMS — a *strong* utterance (shouting "아아아") has
     // high RMS and is always kept. Off with HALLU_GUARD=0.
-    const hallu_guard = !std.mem.eql(u8, std.posix.getenv("HALLU_GUARD") orelse "1", "0");
+    const hallu_guard = !std.mem.eql(u8, host.getenv("HALLU_GUARD") orelse "1", "0");
     const hallu_rms = envF("HALLU_RMS", 0.020);
     const vad_thresh = envF("VAD_THRESH", 0.010);
     // Silero trained-VAD speech-probability threshold (was hardcoded 0.5).
@@ -1547,7 +1545,7 @@ pub fn main() !void {
     // −33 dBFS) were silently dropped by BOTH speech gates (energy RMS and
     // Silero STFT magnitudes too small → product goes totally silent). Normalize
     // a scratch copy to a target peak for the gates/detectors ONLY. AGC=0 reverts.
-    const agc_on = !std.mem.eql(u8, std.posix.getenv("AGC") orelse "1", "0");
+    const agc_on = !std.mem.eql(u8, host.getenv("AGC") orelse "1", "0");
     evMeta("whisper-large-v3-turbo-q8", lang_tok, mel.SAMPLE_RATE); // structured contract header (both modes)
     if (stream) {
         evReady();
@@ -1556,7 +1554,6 @@ pub fn main() !void {
         try out.print("[stream] ready (model resident; feed '<offset> <wav>' lines on stdin)\n", .{});
     }
     var stdin_buf: [8192]u8 = undefined;
-    const stdin_r = std.io.getStdIn().reader();
 
     job: while (true) {
         // ── obtain the next job (wav path + global time offset) ──────────────
@@ -1568,7 +1565,7 @@ pub fn main() !void {
         var preview_forced: []u32 = &.{};
         defer if (preview_forced.len > 0) alloc.free(preview_forced);
         if (stream) {
-            const line = (stdin_r.readUntilDelimiterOrEof(&stdin_buf, '\n') catch null) orelse break :job;
+            const line = (host.readLine(&stdin_buf) catch null) orelse break :job;
             const trimmed = std.mem.trim(u8, line, " \t\r");
             if (trimmed.len == 0) continue :job;
             // session-end relabel handshake: re-cluster over the WHOLE session,
@@ -1647,7 +1644,7 @@ pub fn main() !void {
                     // fixed speakers; a window whose best cosine to ALL of them is
                     // below DIAR_UNK_THR matches none → single Unknown bucket (only if
                     // >= DIAR_UNK_MIN such windows, mirroring file mode).
-                    const live_do_unk = diar_k >= 1 and !std.mem.eql(u8, std.posix.getenv("DIAR_UNK") orelse "1", "0");
+                    const live_do_unk = diar_k >= 1 and !std.mem.eql(u8, host.getenv("DIAR_UNK") orelse "1", "0");
                     const live_unk_thr = envF("DIAR_UNK_THR", 0.35);
                     const live_unk_min = envU("DIAR_UNK_MIN", 3);
                     const wbest = try alloc.alloc(f32, mwin); defer alloc.free(wbest);
@@ -1721,7 +1718,7 @@ pub fn main() !void {
             if (preview_job) try out.print("<<PREVIEW_BEGIN>>\n", .{});
         }
 
-        var checked_stream_path: ?[]u8 = null;
+        var checked_stream_path: ?[:0]u8 = null;
         if (stream) {
             checked_stream_path = validateStreamWavPath(alloc, cur_path) catch |e| {
                 std.debug.print("[skip] rejected stream path '{s}': {s}\n", .{ cur_path, @errorName(e) });
@@ -1738,7 +1735,7 @@ pub fn main() !void {
         }
         defer if (checked_stream_path) |p| alloc.free(p);
 
-        const wav = try std.fs.cwd().readFileAlloc(alloc, cur_path, 2 * 1024 * 1024 * 1024);
+        const wav = try host.readFile(u8, alloc, cur_path, 2 * 1024 * 1024 * 1024);
         defer alloc.free(wav);
         const total = mel.wavTotalSamples(wav);
         // W-3: fail loudly instead of crashing on empty / unsupported audio.
@@ -1767,7 +1764,7 @@ pub fn main() !void {
         const n_chunks: usize = if (total <= mel.CHUNK_SAMPLES) 1 else (total + mel.CHUNK_SAMPLES - 1) / mel.CHUNK_SAMPLES;
         if (!stream) try out.print("[8] audio: {d} samples ({d:.1}s) → {d} chunk(s) × 30s\n", .{ total, @as(f64, @floatFromInt(total)) / 16000.0, n_chunks });
         full.clearRetainingCapacity();
-        var timer = try std.time.Timer.start();
+        var timer = host.Timer.start();
         var chunk: usize = 0;
         var reached_end = false;
         while (chunk < n_chunks and !reached_end) {
@@ -1892,8 +1889,8 @@ pub fn main() !void {
                         // unaffected, which is the gate that matters for a pad: FLEURS-ko
                         // CER 5.63→5.62% with 1 of 382 utterances changing.
                         var iv = try vad.segmentsFromProbsP(alloc, vad_probs[0..vad_np], @intCast(envU("VAD_MIN_SPEECH_MS", 60)), @intCast(envU("VAD_PAD_MS", 120)));
-                        defer iv.deinit();
-                        for (iv.items) |sg| try g_vad_iv.append(.{ t_off + sg.start, t_off + sg.end });
+                        defer iv.deinit(alloc);
+                        for (iv.items) |sg| try g_vad_iv.append(alloc, .{ t_off + sg.start, t_off + sg.end });
                     }
                 }
                 for (0..osd_nw_used) |wi| {
@@ -1923,7 +1920,7 @@ pub fn main() !void {
                             w.cls[fi] = @intCast(best);
                             w.pov[fi] = pov;
                         }
-                        try g_osd_win.append(w);
+                        try g_osd_win.append(alloc, w);
                     }
                 }
                 if (vad_np > 0) {
@@ -1950,7 +1947,7 @@ pub fn main() !void {
                     // this adds no audio-frontier latency and avoids emitting a
                     // label that is immediately repaired before SEG_END.
                     const coherent_segment_emit = recluster_every > 0 and
-                        !std.mem.eql(u8, std.posix.getenv("DIAR_SEGMENT_COHERENT") orelse "1", "0");
+                        !std.mem.eql(u8, host.getenv("DIAR_SEGMENT_COHERENT") orelse "1", "0");
                     const chunk_live_begin = live_t0.items.len;
                     // Per-segment window selection. When Silero ran, crms is a
                     // binary speech verdict and is authoritative: zero must not
@@ -1982,7 +1979,7 @@ pub fn main() !void {
                         const eff_max: u32 = if (auto_birth_locked) @intCast(cents.items.len) else born_cap;
                         const ar = try diarAssign(&cents, cemb[wsg * diar.EMB ..][0 .. diar.EMB], diar_sim, eff_max, n_anchor, envF("DIAR_ANCHOR_SIM", 0.70));
                         const spk = ar.id;
-                        while (live_confirm.items.len < cents.items.len) try live_confirm.append(.{});
+                        while (live_confirm.items.len < cents.items.len) try live_confirm.append(alloc, .{});
                         if (ar.born and spk > 0) live_confirm.items[spk] = .{
                             .confirmed = false,
                             .fallback = ar.fallback,
@@ -2027,7 +2024,7 @@ pub fn main() !void {
                         }
                         // voiceprint match: once a speaker's centroid has ≥2
                         // windows, compare to unclaimed prints; announce once.
-                        while (spk_named.items.len < cents.items.len) try spk_named.append(false);
+                        while (spk_named.items.len < cents.items.len) try spk_named.append(alloc, false);
                         if (vp_vecs.items.len > 0 and !spk_named.items[spk] and cents.items[spk].count >= 2) {
                             var cnorm: [diar.EMB]f32 = undefined;
                             var css: f32 = 0;
@@ -2051,12 +2048,12 @@ pub fn main() !void {
                         // accumulate (diarAssign left this window unit-normalized)
                         // and periodically re-cluster the whole session.
                         if (recluster_every > 0) {
-                            try live_emb.appendSlice(cemb[wsg * diar.EMB ..][0 .. diar.EMB]);
-                            try live_ids.append(@intCast(@min(visible_spk, 255)));
-                            try live_raw_ids.append(@intCast(@min(spk, 255)));
-                            try live_pending.append(visible_spk != spk);
-                            try live_margins.append(ar.margin);
-                            try live_t0.append(gt);
+                            try live_emb.appendSlice(alloc, cemb[wsg * diar.EMB ..][0 .. diar.EMB]);
+                            try live_ids.append(alloc, @intCast(@min(visible_spk, 255)));
+                            try live_raw_ids.append(alloc, @intCast(@min(spk, 255)));
+                            try live_pending.append(alloc, visible_spk != spk);
+                            try live_margins.append(alloc, ar.margin);
+                            try live_t0.append(alloc, gt);
                             live_since += 1;
                             const acc_total = live_emb.items.len / diar.EMB;
                             // first recluster early (8 windows) so short sessions
@@ -2106,7 +2103,7 @@ pub fn main() !void {
                                 // app fixes earlier lines DURING the session, not only at
                                 // FLUSH. Changed labels only (bounded output). DIAR_LIVEFIX=0
                                 // disables.
-                                if (!std.mem.eql(u8, std.posix.getenv("DIAR_LIVEFIX") orelse "1", "0")) {
+                                if (!std.mem.eql(u8, host.getenv("DIAR_LIVEFIX") orelse "1", "0")) {
                                     const livefix_min_win = envU("DIAR_LIVEFIX_MIN_WIN", 3);
                                     const livefix_min_active = envU("DIAR_LIVEFIX_MIN_ACTIVE", 3);
                                     // P4-B (2026-09-03): a label candidate must own a
@@ -2144,7 +2141,7 @@ pub fn main() !void {
                                                 livefix_quarantined[sidx] = true;
                                             }
                                         }
-                                        if (std.posix.getenv("DIAR_K_TRACE") != null) {
+                                        if (host.getenv("DIAR_K_TRACE") != null) {
                                             std.debug.print("[livefix-candidate] id={d} count={d} active={any} confirmed={any} quarantined={any}\n", .{
                                                 sidx,
                                                 c.count,
@@ -2227,9 +2224,9 @@ pub fn main() !void {
                     // OSD window through SOLO votes and expose only its second
                     // speaker rows. FLUSH resets and replaces these provisional
                     // rows with the final whole-session attribution.
-                    const live_osd = !std.mem.eql(u8, std.posix.getenv("DIAR_LIVE_OSD") orelse "1", "0");
+                    const live_osd = !std.mem.eql(u8, host.getenv("DIAR_LIVE_OSD") orelse "1", "0");
                     if (live_osd and live_osd_emitted < g_osd_win.items.len) {
-                        var seen_ids: [32]bool = .{false} ** 32;
+                        var seen_ids: [32]bool = @splat(false);
                         var n_visible: usize = 0;
                         for (live_ids.items) |sid| {
                             if (sid < seen_ids.len and !seen_ids[sid]) {
@@ -2245,15 +2242,15 @@ pub fn main() !void {
                 } else {
                     const FPW = SEG_SAMP / vad.N_WINDOW; // silero frames per 1.5 s window
                     for (0..nwin) |wsg| {
-                        try diar_emb.appendSlice(cemb[wsg * diar.EMB ..][0 .. diar.EMB]);
-                        try diar_bm.append(crms[wsg]);
-                        try diar_t0.append(t_off + @as(f32, @floatFromInt(wsg)) * SEG_SEC);
+                        try diar_emb.appendSlice(alloc, cemb[wsg * diar.EMB ..][0 .. diar.EMB]);
+                        try diar_bm.append(alloc, crms[wsg]);
+                        try diar_t0.append(alloc, t_off + @as(f32, @floatFromInt(wsg)) * SEG_SEC);
                         // raw per-frame silero probs for this window (offline VAD-threshold
                         // sweep): reproduces the f0 indexing of the binarization loop above.
                         const pf0 = wsg * SEG_SAMP / vad.N_WINDOW;
                         for (0..FPW) |fi| {
                             const idx = pf0 + fi;
-                            try diar_pf.append(if (idx < vad_np) vad_probs[idx] else 0.0);
+                            try diar_pf.append(alloc, if (idx < vad_np) vad_probs[idx] else 0.0);
                         }
                         diar_n += 1;
                     }
@@ -2272,7 +2269,7 @@ pub fn main() !void {
         // DIAR_ONLY=1: diarization-only run (DER benches) — diar windows +
         // silero intervals are complete at this point; whisper encode/decode
         // contributes nothing to the RTTM. ~20× faster VoxConverse sweeps.
-        if (std.posix.getenv("DIAR_ONLY") != null) {
+        if (host.getenv("DIAR_ONLY") != null) {
             if (got < mel.CHUNK_SAMPLES) { reached_end = true; chunk += 1; break :gather; }
             chunk += 1;
             continue :gather;
@@ -2288,10 +2285,10 @@ pub fn main() !void {
         }
 
         // front-end: mel → Conv1D×2 → enc_input (into this chunk's batch slot)
-        var mt = try std.time.Timer.start();
+        var mt = host.Timer.start();
         mel.melSpectrogram(samples, mel_filters, mel_buf);
         if (!preview_job) g_t_mel += mt.read();
-        var ct = try std.time.Timer.start();
+        var ct = host.Timer.start();
         try mtl.beginCommandBuffer();
         try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, mel.N_FRAMES);
         try mtl.matmulF16Batched(col1, c1w, t1, mel.N_FRAMES, D, mel.N_MELS * 3);
@@ -2324,7 +2321,7 @@ pub fn main() !void {
         var actx: u32 = if (nb == 1) audioCtx(slot_got[0], slot_rawpk[0]) else ENC_SEQ;
         if (nb == 1 and g_actx_auto and g_actx_quiet_peak > 0 and slot_rawpk[0] < g_actx_quiet_peak)
             try out.print("[actx] quiet input (peak {d:.3}) → full context\n", .{slot_rawpk[0]});
-        var et = try std.time.Timer.start();
+        var et = host.Timer.start();
         try enc.forward(Ke, &elayers, elnp_w, elnp_b, d_ex, out_f16, enc_out, escr, nb, actx);
         const enc_ns_t = et.read();
         if (!preview_job) g_t_enc += enc_ns_t;
@@ -2334,7 +2331,7 @@ pub fn main() !void {
         // alongside the per-slot path. Plain no-ts; lang must be known. Gated off.
         if (batchdec and lang_tok != 0 and nb >= 1) {
             const B: u32 = @intCast(nb);
-            var sht = try std.time.Timer.start();
+            var sht = host.Timer.start();
             // cross-KV → contiguous [B][ENC_SEQ][D] per layer (per-slot enc_out)
             for (0..B) |b| {
                 const eo16b = out_f16 + b * @as(usize, ENC_SEQ) * D;
@@ -2378,8 +2375,8 @@ pub fn main() !void {
             }
             // predict loop (DBATCH/cb for fair speed; ragged EOT per slot)
             bb_pos[0] = PLb - 1;
-            var bb_done = [_]bool{false} ** 8;
-            var bb_ntext = [_]u32{0} ** 8;
+            var bb_done: [8]bool = @splat(false);
+            var bb_ntext: [8]u32 = @splat(0);
             const bb_maxgen: u32 = MAX_TOK - PLb - 1;
             var gen: u32 = 0;
             var bb_total: u32 = 0;
@@ -2443,7 +2440,7 @@ pub fn main() !void {
         // Reset per slot: a rescue re-encode in the PREVIOUS slot may have
         // shrunk actx to its seek window — this slot's KV must match its own.
         actx = if (nb == 1) audioCtx(cgot, slot_rawpk[slot]) else ENC_SEQ;
-        var ckvt = try std.time.Timer.start();
+        var ckvt = host.Timer.start();
         for (0..dec.NL) |l| {
             try mtl.beginCommandBuffer();
             try deqW16(f_deq, cross_wdq, ckw[l], D, D);
@@ -2566,7 +2563,7 @@ pub fn main() !void {
         // logit GEMV, GPU logit-filter + argmax + step-advance — so NO CPU sits
         // between tokens. B steps are recorded into one command buffer; we sync
         // only once per batch (then read tokens to detect EOT).
-        var dt2 = try std.time.Timer.start();
+        var dt2 = host.Timer.start();
         const DBATCH: u32 = 8;
         // Seek loop — OpenAI window-seek, faithfully WITH the re-encode: a
         // greedy ts decode may close its last segment and EOT while voiced
@@ -2593,8 +2590,8 @@ pub fn main() !void {
         // near-silence hallucination guard: drop this chunk's text when the audio
         // was quiet (loud speech keeps high seg_rms and is never dropped).
         const dropped = hallu_guard and seg_rms2 < hallu_rms;
-        var chunk_text = std.ArrayList(u8).init(alloc);
-        defer chunk_text.deinit();
+        var chunk_text = std.ArrayList(u8).empty;
+        defer chunk_text.deinit(alloc);
         var n_tok_total: u32 = 0;
         var sum_lp: f64 = 0; // Σ ln(token prob) over accepted text tokens (avg_logprob)
         var n_lp: u32 = 0;
@@ -2722,7 +2719,7 @@ pub fn main() !void {
                 var snapK: []f32 = &.{};
                 var snapV: []f32 = &.{};
                 if (use_prefill) {
-                    var pft = try std.time.Timer.start();
+                    var pft = host.Timer.start();
                     // Row count bucketed to a multiple of 16: the MPS GEMM path keys
                     // its descriptor/kernel objects by shape, and a preview prefix that
                     // grows every second would otherwise mint a new set (~80 ms) per
@@ -2746,7 +2743,7 @@ pub fn main() !void {
                     }
                 }
                 if (!use_prefill or g_prefill_verify) {
-                    var sqt = try std.time.Timer.start();
+                    var sqt = host.Timer.start();
                     d_pos[0] = 0;
                     try mtl.beginCommandBuffer();
                     for (0..M) |_| {
@@ -2788,7 +2785,7 @@ pub fn main() !void {
             var partial_frozen = false; // stop streaming a runaway hypothesis (see partial emit below)
             while (n_text < max_gen and !done) {
                 const this_b = @min(DBATCH, max_gen - n_text);
-                var rec_t = try std.time.Timer.start();
+                var rec_t = host.Timer.start();
                 try mtl.beginCommandBuffer();
                 for (0..this_b) |_| {
                     try kEmbInd(f_emb_ind, d_x, tok_emb.qs, tok_emb.scales, d_tokens.ptr, d_pos);
@@ -2806,7 +2803,7 @@ pub fn main() !void {
                 }
                 try mtl.commitCommandBuffer();
                 enc_ns += rec_t.read();
-                var sync_t = try std.time.Timer.start();
+                var sync_t = host.Timer.start();
                 try mtl.sync();
                 sync_ns += sync_t.read();
                 // detect EOT among the this_b newly written tokens
@@ -2944,10 +2941,10 @@ pub fn main() !void {
                     // will probe again instead of inheriting this guess.
                     language_decode_rejected = true;
                 } else {
-                    var ht = try std.time.Timer.start();
+                    var ht = host.Timer.start();
                     const text = try bpeDecode(bpe_path, out_tokens[PL .. PL + n_text]);
                     defer alloc.free(text);
-                    try chunk_text.appendSlice(text);
+                    try chunk_text.appendSlice(alloc, text);
                     const env_off = @min(@as(usize, seek_fr) * 20, senv.len);
                     try wordTimestamps(out, bpe_path, d_ca.ptr, out_tokens, n_text, PL, t_off + pass_off, pass_got, senv[env_off..], d_conf, !stream and diar_on);
                     host_ns += ht.read();
@@ -3026,7 +3023,7 @@ pub fn main() !void {
             if (n_chunks > 1) try out.print("\n[chunk {d}/{d} @ {d:.0}s] (low-energy — hallucination guard, rms {d:.3})\n", .{ cchunk + 1, n_chunks, t_off, seg_rms2 });
         } else {
             if (n_chunks > 1) try out.print("\n[chunk {d}/{d} @ {d:.0}s] {s}\n", .{ cchunk + 1, n_chunks, t_off, chunk_text.items });
-            try full.appendSlice(chunk_text.items);
+            try full.appendSlice(alloc, chunk_text.items);
         }
         } // slot
     }
@@ -3045,32 +3042,32 @@ pub fn main() !void {
         }
 
         // optional: dump raw pooled segment embeddings for offline clustering sweeps
-        if (std.posix.getenv("DIAR_DUMP")) |dp| {
-            var df = try std.fs.cwd().createFile(dp, .{});
-            defer df.close();
+        if (host.getenv("DIAR_DUMP")) |dp| {
+            var df = try host.createFile(dp);
+            defer df.close(host.process.io);
             const hdr = [_]u32{ @intCast(diar_n), @intCast(SEGD) };
-            try df.writeAll(std.mem.sliceAsBytes(hdr[0..]));
-            try df.writeAll(std.mem.sliceAsBytes(diar_t0.items[0..diar_n]));
-            try df.writeAll(std.mem.sliceAsBytes(diar_bm.items[0..diar_n])); // per-window RMS (VAD replication offline)
-            try df.writeAll(std.mem.sliceAsBytes(diar_emb.items[0 .. diar_n * SEGD]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(hdr[0..]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(diar_t0.items[0..diar_n]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(diar_bm.items[0..diar_n])); // per-window RMS (VAD replication offline)
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(diar_emb.items[0 .. diar_n * SEGD]));
             try out.print("  [diar dump → {s}: {d} segs × {d}]\n", .{ dp, diar_n, SEGD });
         }
         // VAD_DUMP: richer dump incl. raw per-window silero frame probs → enables a
         // FULLY OFFLINE sweep of (VAD_PROB × sp_gate × min_speech × pad × cluster
         // params) from a single encoder pass. Format: u32{n, SEGD, FPW}, then
         // t0[n], emb[n*SEGD], pf[n*FPW] (all little-endian f32).
-        if (std.posix.getenv("VAD_DUMP")) |dp| {
+        if (host.getenv("VAD_DUMP")) |dp| {
             const FPW: usize = SEG_SAMP / vad.N_WINDOW;
-            var df = try std.fs.cwd().createFile(dp, .{});
-            defer df.close();
+            var df = try host.createFile(dp);
+            defer df.close(host.process.io);
             const hdr = [_]u32{ @intCast(diar_n), @intCast(SEGD), @intCast(FPW) };
-            try df.writeAll(std.mem.sliceAsBytes(hdr[0..]));
-            try df.writeAll(std.mem.sliceAsBytes(diar_t0.items[0..diar_n]));
-            try df.writeAll(std.mem.sliceAsBytes(diar_emb.items[0 .. diar_n * SEGD]));
-            try df.writeAll(std.mem.sliceAsBytes(diar_pf.items[0 .. diar_n * FPW]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(hdr[0..]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(diar_t0.items[0..diar_n]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(diar_emb.items[0 .. diar_n * SEGD]));
+            try df.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(diar_pf.items[0 .. diar_n * FPW]));
             try out.print("  [vad dump → {s}: {d} win × ({d} emb + {d} pf)]\n", .{ dp, diar_n, SEGD, FPW });
         }
-        var diart = try std.time.Timer.start();
+        var diart = host.Timer.start();
         // 화자 분리 off → no embeddings were computed; skip clustering + attribution.
         // g_segs stays empty, so the APP_FILE re-emit below sends no SPK lines and
         // every word falls back to a single speaker (0).
@@ -3079,7 +3076,7 @@ pub fn main() !void {
             try attributeTranscript(out);
         }
         g_t_diar += diart.read();
-        if (std.posix.getenv("PROF") != null) {
+        if (host.getenv("PROF") != null) {
             const ms = struct { fn f(ns: u64) f64 { return @as(f64, @floatFromInt(ns)) / 1e6; } }.f;
             try out.print("\n=== PROF (full wall attribution, ms) ===\n  mel {d:.0} | conv {d:.0} | encoder {d:.0} | cross-KV {d:.0} | decode(gpu) {d:.0} | word-DTW+bpe {d:.0} | diar {d:.0}\n  (load + Metal init + output I/O = external wall − above)\n", .{ ms(g_t_mel), ms(g_t_conv), ms(g_t_enc), ms(g_t_ckv), ms(g_t_dec), ms(g_t_dtw), ms(g_t_diar) });
         }
@@ -3087,7 +3084,7 @@ pub fn main() !void {
         // `SPK <gt> <id> <dur>` lines so the macOS app's existing parser
         // attributes each word by time, then signal completion like the stream
         // path so the app finalizes + enables export. Gated on APP_FILE.
-        if (std.posix.getenv("APP_FILE") != null) {
+        if (host.getenv("APP_FILE") != null) {
             for (g_segs.items) |s| {
                 try out.print("SPK {d:.3} {d} {d:.3}\n", .{ s.a, s.spk, s.b - s.a });
             }
@@ -3102,7 +3099,7 @@ pub fn main() !void {
         if (cents.items.len > 0) {
             var db: [512]u8 = undefined;
             const lastdir = std.fmt.bufPrint(&db, "{s}/.last", .{vd}) catch vd;
-            std.fs.cwd().makePath(lastdir) catch {};
+            std.Io.Dir.cwd().createDirPath(host.process.io, lastdir) catch {};
             for (cents.items, 0..) |*c, i| {
                 var cnorm: [diar.EMB]f32 = undefined;
                 var css: f32 = 0;
@@ -3111,9 +3108,9 @@ pub fn main() !void {
                 for (0..diar.EMB) |ci| cnorm[ci] = c.sum[ci] * cinv;
                 var pb: [512]u8 = undefined;
                 const path = std.fmt.bufPrint(&pb, "{s}/.last/spk{d}.vec", .{ vd, i }) catch continue;
-                const f = std.fs.cwd().createFile(path, .{}) catch continue;
-                f.writeAll(std.mem.sliceAsBytes(cnorm[0..])) catch {};
-                f.close();
+                const f = host.createFile(path) catch continue;
+                f.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(cnorm[0..])) catch {};
+                f.close(host.process.io);
             }
         }
     }
@@ -3124,26 +3121,26 @@ pub fn main() !void {
 }
 
 fn envU(name: [:0]const u8, dflt: usize) usize {
-    if (std.posix.getenv(name)) |s| return std.fmt.parseInt(usize, s, 10) catch dflt;
+    if (host.getenv(name)) |s| return std.fmt.parseInt(usize, s, 10) catch dflt;
     return dflt;
 }
 fn envF(name: [:0]const u8, dflt: f32) f32 {
-    if (std.posix.getenv(name)) |s| return std.fmt.parseFloat(f32, s) catch dflt;
+    if (host.getenv(name)) |s| return std.fmt.parseFloat(f32, s) catch dflt;
     return dflt;
 }
 fn pathUnderRoot(path: []const u8, root: []const u8) bool {
     if (std.mem.eql(u8, path, root)) return true;
-    return path.len > root.len and std.mem.startsWith(u8, path, root) and std.fs.path.isSep(path[root.len]);
+    return path.len > root.len and std.mem.startsWith(u8, path, root) and std.Io.Dir.path.isSep(path[root.len]);
 }
-fn validateStreamWavPath(a: std.mem.Allocator, input_path: []const u8) ![]u8 {
+fn validateStreamWavPath(a: std.mem.Allocator, input_path: []const u8) ![:0]u8 {
     if (input_path.len == 0 or !std.mem.endsWith(u8, input_path, ".wav")) return error.InvalidStreamPath;
-    const resolved = try std.fs.cwd().realpathAlloc(a, input_path);
+    const resolved = try std.Io.Dir.cwd().realPathFileAlloc(host.process.io, input_path, a);
     errdefer a.free(resolved);
-    const roots = std.posix.getenv("STREAM_WAV_ROOTS") orelse std.posix.getenv("TMPDIR") orelse "/tmp";
-    var it = std.mem.splitScalar(u8, roots, std.fs.path.delimiter);
+    const roots = host.getenv("STREAM_WAV_ROOTS") orelse host.getenv("TMPDIR") orelse "/tmp";
+    var it = std.mem.splitScalar(u8, roots, std.Io.Dir.path.delimiter);
     while (it.next()) |root| {
         if (root.len == 0) continue;
-        const resolved_root = std.fs.cwd().realpathAlloc(a, root) catch continue;
+        const resolved_root = std.Io.Dir.cwd().realPathFileAlloc(host.process.io, root, a) catch continue;
         defer a.free(resolved_root);
         if (pathUnderRoot(resolved, resolved_root)) return resolved;
     }
@@ -3273,12 +3270,12 @@ fn maybePromoteSpherical4(X: []const f32, m: usize, segd: usize, maxK: usize, le
         if (sil > best_sil) { best_sil = sil; best_k = kk; @memcpy(best_asg, tmp); }
     }
     if (best_k != 4 or best_sil < envF("DIAR_PROMOTE4_SIL", 0.50)) return null;
-    var counts: [4]usize = .{0} ** 4;
+    var counts: [4]usize = @splat(0);
     for (best_asg) |cluster| counts[cluster] += 1;
     var min_support = counts[0];
     for (counts[1..]) |count| min_support = @min(min_support, count);
     const sep = maxCentroidCosDist(X, m, segd, best_asg, 4);
-    if (std.posix.getenv("DIAR_K_TRACE") != null) {
+    if (host.getenv("DIAR_K_TRACE") != null) {
         std.debug.print("[promote4-candidate] sil={d:.6} max_sep={d:.6} counts={any}\n", .{
             best_sil,
             sep,
@@ -3417,7 +3414,7 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
         // Fixed-K: cluster to EXACTLY N speakers (no auto-K, no tau/MIN_SEP
         // collapse), routing a rare distinct extra voice to a single Unknown
         // bucket. Env DIAR_UNK=0 disables Unknown (plain fixed-K fallback).
-        if (std.mem.eql(u8, std.posix.getenv("DIAR_UNK") orelse "1", "0")) {
+        if (std.mem.eql(u8, host.getenv("DIAR_UNK") orelse "1", "0")) {
             K = @min(@as(usize, diar_k), m);
             try kmeansFit(X, m, segd, K, asg);
         } else {
@@ -3440,7 +3437,7 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
         while (kk <= maxK) : (kk += 1) {
             try kmeansFit(X, m, segd, kk, tmp);
             const sil = try silhouetteSimplified(X, m, segd, tmp, kk);
-            if (std.posix.getenv("DIAR_K_TRACE") != null) {
+            if (host.getenv("DIAR_K_TRACE") != null) {
                 std.debug.print("[auto-k-candidate] path=file m={d} K={d} sil={d:.6}\n", .{ m, kk, sil });
             }
             if (sil > bestSil) { bestSil = sil; bestK = kk; @memcpy(asg, tmp); }
@@ -3480,8 +3477,8 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
     }
 
     // merge temporally-consecutive same-speaker speech segments → RTTM + timeline
-    var rttm = std.ArrayList(u8).init(alloc);
-    defer rttm.deinit();
+    var rttm = std.ArrayList(u8).empty;
+    defer rttm.deinit(alloc);
     const flush = struct {
         // emit [a,b] clipped to the silero speech intervals (sub-window
         // precision — a 1.5 s diar window containing 0.3 s of speech must
@@ -3499,8 +3496,8 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
         }
         fn emit(o: anytype, r: *std.ArrayList(u8), fid: []const u8, a: f32, b: f32, sp: i32) !void {
             try o.print("  [{d:.2}s - {d:.2}s] Speaker {d}\n", .{ a, b, sp });
-            try r.writer().print("SPEAKER {s} 1 {d:.3} {d:.3} <NA> <NA> spk{d} <NA> <NA>\n", .{ fid, a, b - a, sp });
-            g_segs.append(.{ .a = a, .b = b, .spk = sp }) catch {};
+            try r.print(alloc, "SPEAKER {s} 1 {d:.3} {d:.3} <NA> <NA> spk{d} <NA> <NA>\n", .{ fid, a, b - a, sp });
+            g_segs.append(alloc, .{ .a = a, .b = b, .spk = sp }) catch {};
         }
     }.f;
     var open_seg = false;
@@ -3524,7 +3521,7 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
     const osd_thr = envF("OSD_THR", 0.45); // P2b/H: VoxConverse-dev sweep — 0.45 cuts noise-clip false overlaps (tucrg 356→315) for MEAN 8.03→7.82% (live path keeps 0.25, L-3-tuned)
     for (g_osd_win.items) |*w| {
         // local → global vote per window
-        var votes: [3][16]u32 = .{ .{0} ** 16, .{0} ** 16, .{0} ** 16 };
+        var votes: [3][16]u32 = .{ @splat(0), @splat(0), @splat(0) };
         for (0..w.nf) |fi| {
             const c = w.cls[fi];
             if (c < 1 or c > 3) continue; // solo classes only
@@ -3593,7 +3590,7 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
         evDiar(@intCast(nspk), ev_sil, ev_sep, ev_tau, m);
 
     if (rttm_path) |p| {
-        try std.fs.cwd().writeFile(.{ .sub_path = p, .data = rttm.items });
+        try std.Io.Dir.cwd().writeFile(host.process.io, .{ .sub_path = p, .data = rttm.items });
         try out.print("  RTTM → {s}\n", .{p});
     }
 }
@@ -3628,14 +3625,14 @@ fn mapOsdTracks(votes: *const [3][16]u32, default_bijective: bool) [3]i32 {
         row_best[k] = votes[k][bg];
         if (votes[k][bg] >= 3) legacy[k] = @intCast(bg); // ≥3 SOLO frames (~50 ms)
     }
-    const bijective = if (std.posix.getenv("OSD_BIJECTIVE")) |v|
+    const bijective = if (host.getenv("OSD_BIJECTIVE")) |v|
         !std.mem.eql(u8, v, "0")
     else
         default_bijective;
     if (!bijective) return legacy;
 
     const ratio = envF("OSD_BIJECTIVE_RATIO", 0.25);
-    var best = [_]i32{-1} ** 3;
+    var best: [3]i32 = @splat(-1);
     var best_score: u32 = 0;
     // 0 means unassigned; 1..16 mean global 0..15.
     for (0..17) |aa| for (0..17) |bb| for (0..17) |cc| {
@@ -3664,8 +3661,8 @@ fn mapOsdTracks(votes: *const [3][16]u32, default_bijective: bool) [3]i32 {
 fn attributeTranscript(out: anytype) !void {
     if (g_words.items.len == 0 or g_segs.items.len == 0) return;
     try out.print("\n=== SPEAKER-ATTRIBUTED TRANSCRIPT ===\n", .{});
-    var line = std.ArrayList(u8).init(alloc);
-    defer line.deinit();
+    var line = std.ArrayList(u8).empty;
+    defer line.deinit(alloc);
     var cur: i32 = -2;
     var cur_t: f32 = 0;
     for (g_words.items) |w| {
@@ -3675,7 +3672,7 @@ fn attributeTranscript(out: anytype) !void {
             line.clearRetainingCapacity();
             cur = sp; cur_t = w.t;
         }
-        try line.appendSlice(w.txt); // txt already has a leading space for word starts
+        try line.appendSlice(alloc, w.txt); // txt already has a leading space for word starts
     }
     if (line.items.len > 0) { try out.print("  [{d:.2}s] Speaker {d}:{s}\n", .{ cur_t, cur, line.items }); evSpeakerSeg(cur_t, cur, line.items); }
 }
@@ -3699,14 +3696,14 @@ fn emitOverlapRow(rttm: *std.ArrayList(u8), file_id: []const u8, a: f32, b: f32,
     var n: usize = 0;
     if (g_vad_iv.items.len == 0) {
         if (g_vad_available) return 0;
-        try rttm.writer().print("SPEAKER {s} 1 {d:.3} {d:.3} <NA> <NA> spk{d} <NA> <NA>\n", .{ file_id, a, b - a, sp });
+        try rttm.print(alloc, "SPEAKER {s} 1 {d:.3} {d:.3} <NA> <NA> spk{d} <NA> <NA>\n", .{ file_id, a, b - a, sp });
         return 1;
     }
     for (g_vad_iv.items) |iv| {
         const lo = @max(a, iv[0]);
         const hi = @min(b, iv[1]);
         if (hi - lo >= 0.1) {
-            try rttm.writer().print("SPEAKER {s} 1 {d:.3} {d:.3} <NA> <NA> spk{d} <NA> <NA>\n", .{ file_id, lo, hi - lo, sp });
+            try rttm.print(alloc, "SPEAKER {s} 1 {d:.3} {d:.3} <NA> <NA> spk{d} <NA> <NA>\n", .{ file_id, lo, hi - lo, sp });
             n += 1;
         }
     }
@@ -3758,7 +3755,7 @@ fn emitOsdOverlapFrom(out: anytype, t0s: []const f32, ids: anytype, first_win: u
     const pairs = [3][2]usize{ .{ 0, 1 }, .{ 0, 2 }, .{ 1, 2 } };
     var n_ov: usize = 0;
     for (g_osd_win.items[@min(first_win, g_osd_win.items.len)..]) |*w| {
-        var votes: [3][16]u32 = .{ .{0} ** 16, .{0} ** 16, .{0} ** 16 };
+        var votes: [3][16]u32 = .{ @splat(0), @splat(0), @splat(0) };
         for (0..w.nf) |fi| {
             const c = w.cls[fi];
             if (c < 1 or c > 3) continue; // solo classes vote
@@ -3773,7 +3770,7 @@ fn emitOsdOverlapFrom(out: anytype, t0s: []const f32, ids: anytype, first_win: u
             }
         }
         const loc2glob = mapOsdTracks(&votes, true); // measured live-FLUSH default
-        if (std.posix.getenv("DIAR_OSD_TRACE") != null) {
+        if (host.getenv("DIAR_OSD_TRACE") != null) {
             for (0..3) |local| {
                 var total: u32 = 0;
                 for (votes[local]) |v| total += v;
@@ -3887,7 +3884,7 @@ fn tokenCollapse(toks: []const u32) bool {
 // open-addressed table (947 slots ≫ 445 max 4-grams).
 fn tokenDiversityCollapse(toks: []const u32) bool {
     if (toks.len < 24) return false;
-    var table = [_]u64{0} ** 947;
+    var table: [947]u64 = @splat(0);
     var distinct: usize = 0;
     const total = toks.len - 3;
     for (0..total) |i| {
@@ -3908,7 +3905,7 @@ fn tokenDiversityCollapse(toks: []const u32) bool {
 /// P6: languages the glossary bias prompt may be seeded for (env PROMPT_LANGS,
 /// comma-separated whisper language token ids; default Korean only).
 fn promptAllowed(seg_lang: u32) bool {
-    const spec = std.posix.getenv("PROMPT_LANGS") orelse "50264";
+    const spec = host.getenv("PROMPT_LANGS") orelse "50264";
     var it = std.mem.splitScalar(u8, spec, ',');
     while (it.next()) |tok| {
         const t = std.mem.trim(u8, tok, " ");
@@ -4023,10 +4020,10 @@ pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens
     // runs over TEXT tokens only (wcpp strips them the same way). tpos[k] =
     // generated-stream index of the k-th text token; its emitting attention
     // row is position SEED.len-1+tpos[k].
-    var tpos = std.ArrayList(usize).init(alloc);
-    defer tpos.deinit();
+    var tpos = std.ArrayList(usize).empty;
+    defer tpos.deinit(alloc);
     for (0..n_text) |i| {
-        if (out_tokens[SL + i] < 50257) try tpos.append(i);
+        if (out_tokens[SL + i] < 50257) try tpos.append(alloc, i);
     }
     const N: usize = tpos.items.len;
     if (N == 0) {
@@ -4045,7 +4042,7 @@ pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens
 
     // DIAG: dump per-position raw-attention argmax (env TS_DIAG=1) — which row
     // convention holds each word's acoustic location?
-    if (std.process.hasEnvVarConstant("TS_DIAG")) {
+    if (host.getenv("TS_DIAG") != null) {
         try out.print("[ts-diag] pos: argmax_t(s) (avg over heads, raw)\n", .{});
         for (0..n_text + SL) |p| {
             var bj: usize = 0;
@@ -4171,19 +4168,19 @@ pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens
         while (js + 1 < j1 and rawavg[i * F + js] < thr) js += 1;
         // only correct PAUSES: apply when the sub-threshold stretch is ≥200 ms
         // (10 frames) (8 frames = 160 ms) — normal word onsets stay at the DTW boundary.
-        if (!std.process.hasEnvVarConstant("TS_NOATTSNAP") and js - j0 >= 8) ts_frame[i] = @intCast(js);
+        if (host.getenv("TS_NOATTSNAP") == null and js - j0 >= 8) ts_frame[i] = @intCast(js);
     }
 
     // group BPE sub-words into words (space-prefixed token = new word),
     // keeping each word's DTW span [onset, next word's onset) in 1 ms units
     const WSpan = struct { s0: usize, s1: usize, txt: []u8, conf: f32 };
-    var words = std.ArrayList(WSpan).init(alloc);
-    defer words.deinit();
+    var words = std.ArrayList(WSpan).empty;
+    defer words.deinit(alloc);
     defer if (!retain_words_for_attribution) {
         for (words.items) |w| alloc.free(w.txt);
     };
-    var word = std.ArrayList(u8).init(alloc);
-    defer word.deinit();
+    var word = std.ArrayList(u8).empty;
+    defer word.deinit(alloc);
     var w_first: usize = 0; // first TEXT-token index of the open word
     var wconf: f32 = 1e30; // min metric over the open word's tokens (lower=uncertain; 1e30 so any metric range works)
     for (0..N) |i| {
@@ -4191,16 +4188,16 @@ pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens
         const tok_bytes = if (out_tokens[ti] < toks.len) toks[out_tokens[ti]] else "";
         const starts_word = tok_bytes.len > 0 and tok_bytes[0] == ' ';
         if (starts_word and word.items.len > 0) {
-            try words.append(.{ .s0 = @as(usize, ts_frame[w_first]) * 20, .s1 = @as(usize, ts_frame[i]) * 20, .txt = try alloc.dupe(u8, word.items), .conf = wconf });
+            try words.append(alloc, .{ .s0 = @as(usize, ts_frame[w_first]) * 20, .s1 = @as(usize, ts_frame[i]) * 20, .txt = try alloc.dupe(u8, word.items), .conf = wconf });
             word.clearRetainingCapacity();
             wconf = 1e30;
         }
         if (word.items.len == 0) w_first = i;
-        try word.appendSlice(tok_bytes);
+        try word.appendSlice(alloc, tok_bytes);
         wconf = @min(wconf, conf_buf[ti]); // word conf = min over its subword tokens
     }
     if (word.items.len > 0)
-        try words.append(.{ .s0 = @as(usize, ts_frame[w_first]) * 20, .s1 = @as(usize, ts_frame[N]) * 20, .txt = try alloc.dupe(u8, word.items), .conf = wconf });
+        try words.append(alloc, .{ .s0 = @as(usize, ts_frame[w_first]) * 20, .s1 = @as(usize, ts_frame[N]) * 20, .txt = try alloc.dupe(u8, word.items), .conf = wconf });
 
     // Energy snap (whisper.cpp exp_compute_token_level_timestamps VAD parity):
     // snap word ONSETS to acoustic voice edges (judged against the raw-wave
@@ -4271,12 +4268,12 @@ pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens
         }
     }
 
-    const conf_on = std.process.hasEnvVarConstant("CONF"); // validation dump
+    const conf_on = host.getenv("CONF") != null; // validation dump
     // App file mode: the FIRST word of each chunk has no left context, so its
     // confidence is a diffuse-prior artifact (e.g. "Right «conf 0.07»"), not real
     // uncertainty. Omit its conf so the app doesn't paint it amber (absent conf
     // ⇒ app treats as 1.0). Gated on APP_FILE → CLI/bench output unchanged.
-    const app_file = std.process.hasEnvVarConstant("APP_FILE");
+    const app_file = host.getenv("APP_FILE") != null;
     try out.print("\n=== WORD TIMESTAMPS ===\n", .{});
     for (words.items, 0..) |w, i| {
         const ts: f32 = t_off + @as(f32, @floatFromInt(w.s0)) * 0.001;
@@ -4287,14 +4284,14 @@ pub fn wordTimestamps(out: anytype, bpe_path: []const u8, ca: [*]f32, out_tokens
             try out.print("  [{d:.2}s-{d:.2}s] {s}\n", .{ ts, te, w.txt });
         }
         evWord(ts, te, w.txt, w.conf, -1); // spk resolved later via spk_seg (diar runs after decode)
-        if (retain_words_for_attribution) try g_words.append(.{ .t = ts, .txt = w.txt });
+        if (retain_words_for_attribution) try g_words.append(alloc, .{ .t = ts, .txt = w.txt });
     }
 }
 
 var g_bpe_cache: ?[][]const u8 = null;
 fn loadBpe(path: []const u8) ![][]const u8 {
     if (g_bpe_cache) |c| return c; // load the 64 MB vocab once (per-word/partial decode reuse)
-    const bytes = try std.fs.cwd().readFileAlloc(alloc, path, 64 * 1024 * 1024);
+    const bytes = try host.readFile(u8, alloc, path, 64 * 1024 * 1024);
     var off: usize = 4;
     const vs = std.mem.readInt(u32, bytes[0..4], .little);
     const toks = try alloc.alloc([]const u8, vs);
@@ -4337,17 +4334,17 @@ fn bpeEncode(path: []const u8, text: []const u8) ![]u32 {
     }
     const map = &g_bpe_map.?;
     const maxlen = g_bpe_maxlen;
-    var out = std.ArrayList(u32).init(alloc);
+    var out = std.ArrayList(u32).empty;
     var i: usize = 0;
     while (i < text.len) {
         var matched = false;
         var L = @min(maxlen, text.len - i);
         while (L >= 1) : (L -= 1) {
-            if (map.get(text[i .. i + L])) |id| { try out.append(id); i += L; matched = true; break; }
+            if (map.get(text[i .. i + L])) |id| { try out.append(alloc, id); i += L; matched = true; break; }
         }
         if (!matched) i += 1; // unencodable byte — skip
     }
-    return out.toOwnedSlice();
+    return out.toOwnedSlice(alloc);
 }
 
 // ── small launch helpers (single-buffer kernels) ─────────────────────
@@ -4518,18 +4515,18 @@ fn kSuppress(f: mtl.Function, logits: [*]f32, ids: [*]u32, n: u32) !void {
 
 // ── asset file helpers ───────────────────────────────────────────────
 fn bpe_dir(bpe_path: []const u8) []const u8 {
-    return std.fs.path.dirname(bpe_path) orelse ".";
+    return std.Io.Dir.path.dirname(bpe_path) orelse ".";
 }
 fn readBinF32(dir: []const u8, name: []const u8) ![]f32 {
     var pb: [512]u8 = undefined;
     const path = try std.fmt.bufPrint(&pb, "{s}/{s}", .{ dir, name });
-    const bytes = try std.fs.cwd().readFileAllocOptions(alloc, path, 256 * 1024 * 1024, null, @alignOf(f32), null);
+    const bytes = try host.readFile(f32, alloc, path, 256 * 1024 * 1024);
     return std.mem.bytesAsSlice(f32, bytes);
 }
 fn readBinU32(dir: []const u8, name: []const u8) ![]u32 {
     var pb: [512]u8 = undefined;
     const path = try std.fmt.bufPrint(&pb, "{s}/{s}", .{ dir, name });
-    const bytes = try std.fs.cwd().readFileAllocOptions(alloc, path, 64 * 1024 * 1024, null, @alignOf(u32), null);
+    const bytes = try host.readFile(u32, alloc, path, 64 * 1024 * 1024);
     return std.mem.bytesAsSlice(u32, bytes);
 }
 
@@ -4539,13 +4536,13 @@ fn bpeDecode(path: []const u8, ids: []const u32) ![]u8 {
 }
 pub fn decodeTokens(allocator: std.mem.Allocator, path: []const u8, ids: []const u32) ![]u8 {
     const toks = try loadBpe(path); // cached vocab (no per-call 64 MB reload)
-    var buf = std.ArrayList(u8).init(allocator);
+    var buf = std.ArrayList(u8).empty;
     for (ids) |id| {
         if (id >= 50257) continue; // strip EOT/specials/timestamp tokens
-        if (id < toks.len) try buf.appendSlice(toks[id]);
+        if (id < toks.len) try buf.appendSlice(allocator, toks[id]);
     }
     // M3 (2026-09-06): return an exact-size OWNED slice. `buf.items` was a view of
     // a larger capacity buffer: alloc.free(items) is an invalid free (the debug
     // allocator panics on it; page_allocator silently unmapped the wrong length).
-    return buf.toOwnedSlice();
+    return buf.toOwnedSlice(allocator);
 }

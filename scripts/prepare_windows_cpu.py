@@ -1,4 +1,4 @@
-"""Build and stage Madi's Windows x64 file runtime. Requires Python 3 and Zig 0.14.1."""
+"""Build and stage Madi's Windows x64 file runtime. Requires Python 3 and the Zig in .zigversion."""
 import argparse
 import hashlib
 import json
@@ -54,8 +54,9 @@ def stage_assets(target, cache):
 
 
 def prepare(zig, target):
-    if subprocess.check_output([zig, "version"], text=True).strip() != "0.14.1":
-        raise ValueError("The Whisper engine requires Zig 0.14.1")
+    required = (ROOT / ".zigversion").read_text(encoding="utf-8").strip()
+    if subprocess.check_output([zig, "version"], text=True).strip() != required:
+        raise ValueError(f"The Whisper engine requires Zig {required}")
     cache = ROOT / "out/desktop-native/download-cache"
     cache.mkdir(parents=True, exist_ok=True)
     (target / "assets").mkdir(parents=True, exist_ok=True)
@@ -77,7 +78,7 @@ def prepare(zig, target):
             subprocess.run([zig, "c++", "-target", "x86_64-windows-gnu", "-std=c++17", "-O3",
                             "-I", temp, "-c", f"engine/cpu/{source}.cpp", "-o", obj], cwd=ROOT, check=True)
             objects.append(obj)
-        subprocess.run([zig, "build-exe", "-target", "x86_64-windows-gnu", "-O", "ReleaseFast", "-fstrip",
+        subprocess.run([zig, "build-exe", "-target", "x86_64-windows-gnu", "-O", "fast", "-fstrip",
                         "-lc++", "-lc", "-ld3d11", "-ldxgi", *objects, "--dep", "whisper",
                         "-Mroot=engine/cpu/transcribe.zig", "-Mwhisper=engine/metal/transcribe.zig",
                         "-femit-bin="+str(executable)], cwd=ROOT, check=True)
