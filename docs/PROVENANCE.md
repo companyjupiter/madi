@@ -5,19 +5,21 @@ to Madi. It is an engineering record, not legal advice.
 
 ## Current distribution boundary
 
-- The Madi source tree at version 0.4.0 and later is offered under
-  AGPL-3.0-only, subject to the notices in `NOTICE` and
+- The Madi source tree at version 1.0.0 and later is offered under
+  Apache-2.0, subject to the notices in `NOTICE` and
   `THIRD_PARTY_LICENSES.md`.
+- Versions 0.4.0 and 0.4.1 were released under AGPL-3.0-only. That grant stays
+  in force for those versions.
 - Revisions earlier than 0.4.0 remain in history for reference and are not
   retroactively offered under the repository license.
 - `engine/prebuilt/translate-engine-{2b,4b}` are separate, source-unavailable
-  executables under `engine/prebuilt/LICENSE.md`. They are not AGPL components.
+  executables under `engine/prebuilt/LICENSE.md`. They are not covered by the Apache-2.0 license.
 - The downloadable model weights retain their upstream licenses. The app and the
   model/engine aggregate must not be described as wholly open source.
-- The Madi name, logo, and app icon are not licensed by AGPL.
+- The Madi name, logo, and app icon are not licensed by Apache-2.0 (section 6).
 
 Use `MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh` to produce a
-bundle containing the AGPL application and source-built transcription engine but
+bundle containing the Apache-2.0 application and source-built transcription engine but
 not the separately licensed translation-engine executables. The optional
 translation, summary, Q&A, and AI-title features require those executables and
 are unavailable in that bundle.

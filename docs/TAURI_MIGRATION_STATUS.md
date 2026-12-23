@@ -11,10 +11,20 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
 | G2 UI | Start-screen candidate with native Rust IPC exercised; native comparison corrected frame/spacing; ko/en/ja text; model guide, file/live transcript, transport, workspace/export and five-tab Settings candidate connected to Rust | Complete native visual/UX comparison, full device/file/model interaction, native Settings toolbar/form match, complete transcript/workspace/AI/overlays |
 | G3 macOS core | Parsers, lifecycle, typed file/live configuration, native decode/ASR, transcript/edit differentials, shared file/live workflow and provisional previews, W1/W2 native recovery owners, native replay and real ASR, installed Metal SIGSTOP recovery, verified model downloads and first-run admission; actual file-picker/JFK transcript delivery exercised | Complete file-screen interaction matrix, complete live UI and preview visual acceptance, remaining AI clients, natural model-hang/concurrency acceptance, storage/migration, system/mixed audio and hardware matrix, complete model UI lifecycle, AI policy and product end-to-end |
 | G4 Windows | SovereignLLM experimental PE executables exist | GPU numerical/quality/performance, ASR, WASAPI, decoding, full product integration and Windows 11 device validation |
-| G5 release | Experimental host is isolated and release builds are disabled | Licensing/package audit, signing, installer/update migration, rollback and all earlier gates |
+| G5 release | Harness stays isolated; `madi_release.sh` builds a macOS product with the shipping identity, Developer ID signature and notarization | Licensing/package audit, signing, installer/update migration, rollback and all earlier gates |
 
 ## Measured checks
 
+- The 2026-12-23 summary slice adds an on-demand summary per 5 or 10 minutes of
+  a recording. It deliberately replaces the Swift templates, so there is no
+  Swift parity check. Automatic summary saving, titles, slides, recap cards and
+  Q&A remain unconnected. See `runtime/SUMMARY.md`.
+- The 2026-12-23 update check ran the real Sparkle 2.9.4 with isolated copies.
+  Swift 0.4.1 (build 781) read a feed from the release script and showed the
+  notice, whose button opened the linked page. Tauri 1.0.0 installed a test
+  1.0.1 in place and relaunched; that pair used a throwaway key. The production
+  key signs a DMG that verifies against `SUPublicEDKey`, but no installed app has
+  taken an update signed with it yet.
 - The 2026-11-22 native YouTube check passes system-only capture through
   ScreenCaptureKit, Korean live transcription, pause at 1:02, resume, stop at
   2:16, automatic Markdown storage and workspace reopen. User-granted system
@@ -150,7 +160,7 @@ hardware until later. The source baseline is Madi `c1390c7` / 0.4.1.
   It does not establish applied model corrections or recognition quality.
   Five deliberate mutations are detected. See
   `evidence/macos-reconcile-workflow-2026-11-05.json`.
-  Calendar/voice identity, coach and final summary/title producers are still
+  Calendar/voice identity, coach and final title producers are still
   unconnected; native screen/interaction and real model concurrency acceptance
   remain open. See `runtime/AI_RECONCILIATION.md`.
 

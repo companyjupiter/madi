@@ -8,7 +8,7 @@ resolver = "3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
-license = "AGPL-3.0-only"
+license = "Apache-2.0"
 
 # GTK3 still requires glib 0.18. Backport the upstream VariantStrIter fix;
 # scripts/check_glib_backport.py verifies the complete crate and exact delta.

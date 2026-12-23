@@ -283,6 +283,9 @@ cat > "$FAKE_BIN/swift" <<'SH'
 exit 0
 SH
 
+cp "$FAKE_BIN/swift" "$FAKE_BIN/cargo"
+cp "$FAKE_BIN/swift" "$FAKE_BIN/npm"
+
 cat > "$FAKE_BIN/curl" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -354,6 +357,13 @@ jq -e '.version == "1.2.3" and .channel == "stable"' "$WORK/stdout" >/dev/null \
   || die "plan JSON should include stable version/channel"
 [ -s "$WORK/stderr" ] && die "plan --json should keep stderr empty on success"
 pass
+
+[ "$(json_field "$WORK/stdout" '.app')" = desktop ] || die "1.x should build the desktop app"
+pass
+expect_ok "plan 0.x should succeed" run_cli plan 0.4.1 --json
+[ "$(json_field "$WORK/stdout" '.app')" = swift ] || die "0.x should build the Swift app"
+pass
+expect_fail "desktop builds have no offline variant" run_cli build 1.2.3 --offline --skip-tests --json
 
 expect_ok "plan beta semver should map channel=beta" run_cli plan 1.2.3-beta.1 --json
 [ "$(json_field "$WORK/stdout" '.channel')" = "beta" ] || die "beta prerelease should map to beta channel"

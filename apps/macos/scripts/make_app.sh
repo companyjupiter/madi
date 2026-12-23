@@ -9,7 +9,7 @@
 # Usage:
 #   make_app.sh [outdir]          # default ./build → ./build/Madi.app
 #   SEED_MODEL=1 make_app.sh      # also symlink the repo model into App Support
-#   MADI_BUNDLE_TRANSLATE_ENGINES=0 make_app.sh  # AGPL/source-only bundle
+#   MADI_BUNDLE_TRANSLATE_ENGINES=0 make_app.sh  # source-only bundle
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$HERE/.." && pwd)"        # apps/macos
@@ -286,7 +286,7 @@ fi
 # §3(a) requires attribution with the material. resnet34_diar.bin (CC BY 4.0),
 # silero_vad.bin and pyannote_osd.bin (MIT) are all inside this bundle, so the
 # notices ship here too — the manual footer carries the short form. LICENSE is
-# Madi's own AGPL-3.0 text: the license must reach everyone who receives the app.
+# Madi's own Apache-2.0 text: the license must reach everyone who receives the app.
 for f in LICENSE NOTICE THIRD_PARTY_LICENSES.md; do
   if [ -f "$ROOT/$f" ]; then
     cp "$ROOT/$f" "$BUNDLE/Contents/Resources/$f"
@@ -352,7 +352,7 @@ fi
 if [ "${REQUIRE_TRANSLATE_ENGINE:-0}" = "1" ] && { [ "$BUNDLED_TRANSLATE_4B" != "1" ] || [ "$BUNDLED_TRANSLATE_2B" != "1" ]; }; then
   echo "❌ both 4B and 2B translate engines are required for this build"; exit 1
 fi
-# The engines are not AGPL: their binary license permits redistribution only
+# The engines are not Apache-2.0: their binary license permits redistribution only
 # when its text travels with them, so it ships beside them in every bundle.
 if [ "$BUNDLED_TRANSLATE_4B" = "1" ] || [ "$BUNDLED_TRANSLATE_2B" = "1" ]; then
   if [ -f "$PREBUILT_DIR/LICENSE.md" ]; then

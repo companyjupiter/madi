@@ -141,4 +141,49 @@ jq -e '
   and ([.releases[] | select(.version == "0.11.0")] | length == 0)
 ' "$INDEX" >/dev/null
 
+# A signature from a key other than the shipped one must stop before any upload.
+VENDOR="$WORK/sparkle"
+mkdir -p "$VENDOR/bin" "$VENDOR/Sparkle.framework"
+PUBLIC_KEY="$(node -e '
+  const { privateKey } = require("node:crypto").generateKeyPairSync("ed25519");
+  const fs = require("node:fs"), jwk = privateKey.export({ format: "jwk" });
+  fs.writeFileSync(process.argv[1], JSON.stringify(jwk));
+  console.log(Buffer.from(jwk.x, "base64url").toString("base64"));
+' "$WORK/key.json")"
+cat > "$VENDOR/bin/sign_update" <<'SH'
+#!/usr/bin/env bash
+exec node -e '
+  const crypto = require("node:crypto"), fs = require("node:fs");
+  const key = crypto.createPrivateKey({ key: JSON.parse(fs.readFileSync(process.env.TEST_KEY)), format: "jwk" });
+  const data = fs.readFileSync(process.argv.at(-1));
+  console.log(`sparkle:edSignature="${crypto.sign(null, data, key).toString("base64")}" length="${data.length}"`);
+' "$@"
+SH
+chmod +x "$VENDOR/bin/sign_update"
+publish_signed() {
+  local version="$1" dist="$WORK/dist"
+  rm -rf "$dist"
+  mkdir -p "$dist"
+  printf 'dmg-%s\n' "$version" > "$dist/madi-$version-arm64.dmg"
+  TEST_KEY="$WORK/key.json" SPARKLE_VENDOR_DIR="$VENDOR" PATH="$FAKE_BIN:$PATH" "$PUBLISH" "$dist" \
+    downloads.example https://downloads.example.test madi "$version" stable true
+}
+if publish_signed 0.12.0 >"$WORK/signed.log" 2>&1; then
+  echo "release signed with a foreign key unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -Fq 'does not match SUPublicEDKey' "$WORK/signed.log"
+[ ! -e "$MOCK_S3_ROOT/downloads.example/madi/releases/0.12.0" ]
+SPARKLE_PUBLIC_ED_KEY="$PUBLIC_KEY" publish_signed 0.12.0 >/dev/null
+jq -e '.channels.stable == "0.12.0"' "$INDEX" >/dev/null
+grep -Fq 'sparkle:edSignature="' "$STABLE_APPCAST"
+# Apps from before the current key get a notice, not an install that would fail.
+python3 - "$STABLE_APPCAST" <<'PY'
+import sys, xml.etree.ElementTree as ET
+item = ET.parse(sys.argv[1]).find("channel/item")
+ns = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+assert item.findtext(f"{ns}informationalUpdate/{ns}belowVersion") == "782"
+assert item.findtext("link") == "https://github.com/companyjupiter/madi/releases/latest"
+PY
+
 echo "release index publication tests passed"

@@ -8,6 +8,7 @@ mod driver;
 #[cfg(target_os = "macos")]
 mod live_preview;
 mod reconciliation;
+mod summary;
 pub mod translation;
 use driver::{Driver, Kind as UpdateKind, RunId};
 use madi_core::{
@@ -26,6 +27,7 @@ use tokio::{
 };
 
 pub use madi_core::pipeline_status::ViewPhase;
+pub use summary::{SummarySnapshot, SummaryStatus};
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveSnapshot {
@@ -85,6 +87,7 @@ pub struct Snapshot {
     pub reconcile_note: Option<String>,
     pub has_speaker_corrections: bool,
     pub language_corrections_pending: usize,
+    pub summary: SummarySnapshot,
     pub translation_queue_depth: usize,
     pub translation_queued_lines: usize,
     pub translation_backlog: usize,
@@ -140,6 +143,7 @@ impl Default for Snapshot {
             reconcile_note: None,
             has_speaker_corrections: false,
             language_corrections_pending: 0,
+            summary: SummarySnapshot::default(),
             translation_queue_depth: 0,
             translation_queued_lines: 0,
             translation_backlog: 0,
@@ -155,6 +159,10 @@ impl Default for Snapshot {
 )]
 pub enum Edit {
     RevertReconcile,
+    Summarize {
+        minutes: u32,
+    },
+    SaveSummary,
     Line {
         id: String,
         text: String,
@@ -305,6 +313,7 @@ impl FileWorkflow {
                 preference_updates: None,
                 translations,
                 reconciliation: Default::default(),
+                summaries: Default::default(),
                 text_passes: TextPasses::default(),
                 run: None,
                 render: None,
@@ -559,6 +568,7 @@ struct Worker {
     preference_updates: Option<watch::Receiver<crate::preferences_service::Snapshot>>,
     translations: translation::Translations,
     reconciliation: reconciliation::Reconciliation,
+    summaries: summary::Summaries,
     text_passes: TextPasses,
     run: Option<RunId>,
     render: Option<Instant>,
@@ -593,6 +603,7 @@ impl Worker {
         self.cancel_admission().await;
         // Keep the async owner alive until native children and owned WAVs exit.
         self.stop_reconciliation().await;
+        self.stop_summary().await;
         let cleanup = self.session.shutdown().await;
         self.stop_translation().await;
         self.translations.broker.shutdown();
@@ -688,6 +699,7 @@ impl Worker {
     async fn clear(&mut self) {
         self.stop_reconciliation().await;
         self.reconciliation = Default::default();
+        self.stop_summary().await;
         self.stop_translation().await;
         self.translations.policy = Default::default();
         self.translations.interim.clear();
@@ -990,6 +1002,7 @@ impl Worker {
                     if let Some(event)=event {
                         self.translation_event(&event).await;
                         self.reconciliation_event(&event).await;
+                        self.summary_event(&event).await;
                     }
                     else {return Err(io::Error::other("translation broker closed"));}
                     if self.closing && self.translations.finalized && !self.post_work_pending() {return Ok(());}
@@ -1465,6 +1478,8 @@ impl Worker {
         let mut retranslate = None;
         match edit {
             Edit::RevertReconcile => self.revert_reconcile(),
+            Edit::Summarize { minutes } => self.summarize(minutes).await,
+            Edit::SaveSummary => self.save_summary().await,
             Edit::Line { id, text } => {
                 let id = id.parse::<Uuid>().map_err(|_| invalid())?;
                 let before = self

@@ -100,6 +100,10 @@ if [ "${MADI_ALLOW_VERSION_OVERRIDE:-0}" != "1" ]; then
     || die "release version $VERSION does not match canonical VERSION $CANONICAL_VERSION"
 fi
 
+# 1.0.0 replaced the Swift app with the Tauri app; 0.x still builds Swift.
+APP_KIND=swift
+[[ "$VERSION_CORE" =~ ^[1-9][0-9]*\. ]] && APP_KIND=desktop
+
 INCLUDE_OFFLINE=0
 RUN_TESTS=1
 JSON_MODE=0
@@ -224,6 +228,10 @@ run_release_gates() {
   "$HERE/tests/madi_release_test.sh" >&2
   "$HERE/tests/prune_s3_releases_test.sh" >&2
   (cd "$ROOT/apps/macos" && swift test) >&2
+  if [ "$APP_KIND" = desktop ]; then
+    (cd "$ROOT" && cargo test --locked --workspace) >&2
+    npm --prefix "$ROOT/apps/desktop" run test:ui >&2
+  fi
 }
 
 # Decide developer-id vs ad-hoc signing for THIS invocation. Auto-detection is
@@ -355,8 +363,13 @@ build_dmg() {
   local build_dir="$1" dmg_version="$2" final_name="$3"
   shift 3
   mkdir -p "$build_dir"
-  env "$@" "$HERE/make_app.sh" "$build_dir" >&2
-  "$HERE/verify_release_bundle.sh" "$build_dir/Madi.app" "$VERSION" bundled >&2
+  local make_app="$HERE/make_app.sh"
+  if [ "$APP_KIND" = desktop ]; then
+    make_app="$ROOT/apps/desktop/scripts/make_release_app.sh"
+    export SIGN_ENTITLEMENTS="$ROOT/apps/desktop/src-tauri/Capture.entitlements"
+  fi
+  env "$@" "$make_app" "$build_dir" >&2
+  "$HERE/verify_release_bundle.sh" "$build_dir/Madi.app" "$VERSION" bundled "$APP_KIND" >&2
   if [ "$SIGNING_MODE" = developer-id ]; then
     "$HERE/sign_notarize.sh" "$build_dir/Madi.app" >&2
   else
@@ -485,6 +498,12 @@ prepare_existing_release_artifact() {
 
 build_local_release() {
   local standard_env=() offline_env=()
+
+  if [ "$APP_KIND" = desktop ]; then
+    # Neither exists in the Tauri app; do not ship a build that implies them.
+    [ "$INCLUDE_OFFLINE" = 0 ] || die "--offline is not supported from 1.0.0"
+    [ "$CHANNEL" = stable ] || die "$CHANNEL builds need an expiry check, which 1.0.0+ does not have"
+  fi
 
   if can_reuse_artifacts; then
     prune_unrequested_artifacts
@@ -744,6 +763,7 @@ emit_plan_json() {
     jq -n \
     --arg command "$COMMAND" \
     --arg version "$VERSION" \
+    --arg app "$APP_KIND" \
     --arg tag "$GITHUB_TAG" \
     --arg git_sha "$GIT_SHA" \
     --arg channel "$CHANNEL" \
@@ -775,6 +795,7 @@ emit_plan_json() {
         schema: 1,
         command: $command,
         version: $version,
+        app: $app,
         tag: $tag,
         gitSha: $git_sha,
         gitDirty: $git_dirty,

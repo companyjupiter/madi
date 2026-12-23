@@ -77,7 +77,25 @@ pub async fn file_copy_line(
         .ok_or("transcript line no longer exists")?;
     let mut parts = vec![line.text.clone()];
     parts.extend(line.line.translations.values().cloned()); // BTreeMap uses sorted language keys.
-    let text = parts.join("\n");
+    copy_text(&app, parts.join("\n")).await
+}
+#[tauri::command]
+pub async fn file_copy_summary(
+    window: tauri::WebviewWindow,
+    app: tauri::AppHandle,
+    generation: u64,
+) -> Result<(), String> {
+    use madi_platform::file_workflow::SummaryStatus;
+    if window.label() != "main" {
+        return Err("unsupported window".into());
+    }
+    let snapshot = app.state::<FilesHost>().snapshot();
+    if snapshot.summary.status != SummaryStatus::Ready || snapshot.generation != generation {
+        return Ok(());
+    }
+    copy_text(&app, madi_core::summary::render(&snapshot.summary.sections)).await
+}
+async fn copy_text(app: &tauri::AppHandle, text: String) -> Result<(), String> {
     let (sender, mut receiver) = tauri::async_runtime::channel(1);
     app.run_on_main_thread(move || {
         let _ =

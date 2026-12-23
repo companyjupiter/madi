@@ -10,6 +10,9 @@ pub struct ModelsHost {
     #[cfg(target_os = "macos")]
     artwork: std::sync::OnceLock<serde_json::Value>,
     shutdown: AtomicU8,
+    /// AppKit is waiting for a reply instead of an ordinary exit.
+    #[cfg(target_os = "macos")]
+    terminating: std::sync::atomic::AtomicBool,
 }
 
 pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -41,6 +44,7 @@ pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             service: Some(service),
             artwork: std::sync::OnceLock::new(),
             shutdown: AtomicU8::new(0),
+            terminating: Default::default(),
         }
     };
     #[cfg(windows)]
@@ -140,31 +144,40 @@ pub async fn models_command(
 }
 
 pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
-    let tauri::RunEvent::ExitRequested { api, code, .. } = event else {
-        return;
-    };
+    if let tauri::RunEvent::ExitRequested { api, code, .. } = event
+        && !finished_or_begin(app, code.unwrap_or(0))
+    {
+        api.prevent_exit();
+    }
+}
+/// AppKit's own quit request. True when the process may end now; otherwise the
+/// shutdown below replies to AppKit when it is done.
+#[cfg(target_os = "macos")]
+pub fn on_terminate(app: &tauri::AppHandle) -> bool {
+    if let Some(host) = app.try_state::<ModelsHost>() {
+        host.terminating.store(true, Ordering::SeqCst);
+    }
+    finished_or_begin(app, 0)
+}
+/// Drain every owner once, however many ways the user asks to quit.
+fn finished_or_begin(app: &tauri::AppHandle, code: i32) -> bool {
     let Some(host) = app.try_state::<ModelsHost>() else {
-        return;
+        return true;
     };
     let service = host.service.clone();
     match host
         .shutdown
-        .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
+        .compare_exchange(0, 1, Ordering::SeqCst, Ordering::SeqCst)
     {
         Ok(_) => {
-            api.prevent_exit();
             // Stop media immediately; accepted persistence/engine work may take
             // longer to drain before the final exit event.
             crate::playback_host::shutdown(app);
         }
-        Err(2) => return,
-        Err(_) => {
-            api.prevent_exit();
-            return;
-        }
+        Err(2) => return true,
+        Err(_) => return false,
     }
     let app = app.clone();
-    let code = code.unwrap_or(0);
     tauri::async_runtime::spawn(async move {
         if let Err(error) = app.state::<crate::setup_host::SetupHost>().shutdown().await {
             eprintln!("preferences shutdown: {error}");
@@ -192,9 +205,14 @@ pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         {
             eprintln!("model shutdown: {error}");
         }
-        app.state::<ModelsHost>()
-            .shutdown
-            .store(2, Ordering::Release);
+        let host = app.state::<ModelsHost>();
+        host.shutdown.store(2, Ordering::SeqCst);
+        #[cfg(target_os = "macos")]
+        if host.terminating.load(Ordering::SeqCst) {
+            let _ = app.run_on_main_thread(madi_platform::app_termination::finish);
+            return;
+        }
         app.exit(code);
     });
+    false
 }

@@ -1,4 +1,8 @@
 //! Native adapters. Unsupported platforms are explicit, never simulated.
+#[cfg(target_os = "macos")]
+pub mod app_termination;
+#[cfg(target_os = "macos")]
+pub mod app_updates;
 pub mod asr_config;
 #[cfg(target_os = "macos")]
 pub mod audio_capture;
@@ -11,6 +15,8 @@ pub mod file_session;
 pub mod file_workflow;
 pub mod glossary_service;
 pub mod language_correction;
+#[cfg(target_os = "macos")]
+mod legacy_defaults;
 #[cfg(target_os = "macos")]
 pub mod line_playback;
 #[cfg(target_os = "macos")]

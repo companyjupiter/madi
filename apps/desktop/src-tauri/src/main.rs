@@ -1,13 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(all(not(debug_assertions), not(windows)))]
-compile_error!(
-    "The parity harness is not a product release. Complete the migration gates before enabling release builds."
-);
-#[cfg(all(not(feature = "parity-harness"), not(windows)))]
-compile_error!(
-    "The product runtime is not implemented yet; use the isolated parity-harness feature."
-);
+// An optimized build of the harness would carry its identity and isolated data.
+// Products are built only by apps/desktop/scripts/make_release_app.sh.
+#[cfg(all(not(debug_assertions), not(windows), not(feature = "product")))]
+compile_error!("macOS release builds require the product feature; use make_release_app.sh.");
+#[cfg(all(not(target_os = "macos"), feature = "product"))]
+compile_error!("The product build supports macOS only.");
 
 use madi_core::setup::{SetupCommand, SetupState};
 use tauri::Manager;
@@ -28,8 +26,9 @@ use settings_host::{
 };
 mod workspace_host;
 use files_host::{
-    FilesHost, file_artwork, file_copy_line, file_edit, file_leave, file_rename_speaker,
-    file_reset, file_snapshot, file_start, live_control, live_permission_action, live_start,
+    FilesHost, file_artwork, file_copy_line, file_copy_summary, file_edit, file_leave,
+    file_rename_speaker, file_reset, file_snapshot, file_start, live_control,
+    live_permission_action, live_start,
 };
 use glossary_host::{GlossaryHost, glossary_command, glossary_snapshot};
 use models_host::{models_artwork, models_command, models_snapshot};
@@ -212,6 +211,10 @@ fn main() {
             });
             #[cfg(target_os = "macos")]
             {
+                let quitting = app.handle().clone();
+                madi_platform::app_termination::install(move || {
+                    models_host::on_terminate(&quitting)
+                })?;
                 madi_platform::prepared_audio::bundled_helper()?;
                 configure_macos_window(&window, true)?;
                 let themed = window.clone();
@@ -290,6 +293,7 @@ fn main() {
             file_reset,
             file_edit,
             file_copy_line,
+            file_copy_summary,
             file_rename_speaker,
             workspace_snapshot,
             workspace_command,

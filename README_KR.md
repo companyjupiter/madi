@@ -6,20 +6,20 @@
 
 <p align="center">
   <b>Apple Silicon용 온디바이스 회의 전사 앱.</b><br>
-  화자별로 구분된 실시간 전사와 단어 타임스탬프, 그리고 Mac 안에서 도는 번역·요약·질의응답.<br>
+  화자별로 구분된 실시간 전사와 단어 타임스탬프, 그리고 Mac 안에서 도는 번역·요약.<br>
   계정과 API 키가 필요 없습니다. 클라우드 추론 없이 오디오와 전사문은 Mac에 남습니다.
 </p>
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><b>⬇&nbsp; macOS용 Madi 내려받기</b></a>
   &nbsp;·&nbsp; <a href="https://madi-apple-silicon.jupitersong47.chatgpt.site/"><b>웹사이트</b></a><br>
-  <sub>Apple Silicon · macOS 14 이상 · 약 38 MB · 앱 소스 AGPL-3.0</sub>
+  <sub>Apple Silicon · macOS 14 이상 · 약 43 MB · 앱 소스 Apache-2.0</sub>
 </p>
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><img alt="최신 릴리스" src="https://img.shields.io/github/v/release/companyjupiter/madi?label=release"></a>
   <a href="https://github.com/companyjupiter/madi/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/companyjupiter/madi/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="LICENSE"><img alt="라이선스 AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <a href="LICENSE"><img alt="라이선스 Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
 ## 설치
@@ -33,12 +33,13 @@ brew install --cask companyjupiter/tap/madi
 DMG로 직접 설치하려면 다음 순서로 진행합니다.
 
 1. **[DMG 내려받기](https://github.com/companyjupiter/madi/releases/latest)** → 열어서 **Madi**를 응용 프로그램 폴더로 끌어다 놓습니다.
-2. 처음 실행할 때는 앱을 **우클릭 → 열기**를 누릅니다. DMG가 ad-hoc 서명이라 Gatekeeper 경고가 한 번 뜹니다.
+2. Madi를 엽니다. Developer ID로 서명하고 Apple 공증을 받은 앱입니다.
 3. 음성 모델(약 830 MB, SHA-256 검증)을 한 번 내려받으면 바로 녹음할 수 있습니다.
 
 Apple Silicon Mac(M1 이상), macOS 14 이상이 필요하고 메모리는 8 GB면 충분합니다. 번역과
 요약은 켤 때만 별도 모델(8 GB 기기 1.3 GB, 그 이상 2.8 GB)을 받습니다. 업데이트는 앱의
-**도움말 → 업데이트 설치…**에서 받습니다.
+**Madi → Check for Updates…**에서 받습니다. 0.4.1 이하는 앱에서 바로 교체할 수 없으니
+1.0.0 DMG를 한 번 직접 설치해야 합니다.
 
 [시작하기](docs/manual/ko/01-getting-started.md) ·
 [English README](README.md) ·
@@ -51,9 +52,9 @@ Apple Silicon Mac(M1 이상), macOS 14 이상이 필요하고 메모리는 8 GB�
 ## 할 수 있는 것
 - 마이크, 시스템 오디오(Teams, Zoom, 브라우저 탭), 또는 둘 다를 실시간 전사하고, 오디오와
   영상 파일도 전사합니다.
-- 화자 분리, 단어 타임스탬프, 언어 자동 감지, 화자 이름과 보이스프린트, 본문 편집.
+- 화자 분리, 단어 타임스탬프, 언어 자동 감지, 화자 이름, 본문 편집.
 - Markdown, SRT, VTT, JSON, CSV 내보내기.
-- 로컬 DNA3.0 언어 모델로 번역, 템플릿 기반 회의 요약, 전사 내용 질의응답.
+- 로컬 DNA3.0 언어 모델로 번역과 5분·10분 단위 요약.
 - 앱 UI는 한국어, 영어, 일본어. 매뉴얼은 중국어까지 4개 언어.
 
 ## 소스에서 빌드
@@ -65,7 +66,7 @@ apps/macos/scripts/make_app.sh                # → apps/macos/build/Madi.app
 cd apps/macos && swift test
 ```
 일반 제품 번들은 [`engine/prebuilt/`](engine/prebuilt/README.md)의 별도 라이선스·소스 미공개
-번역 엔진을 포함합니다. 이 바이너리를 제외한 AGPL 앱을 만들려면 다음처럼 빌드합니다.
+번역 엔진을 포함합니다. 이 바이너리를 제외한 앱을 만들려면 다음처럼 빌드합니다.
 
 ```sh
 MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh
@@ -434,8 +435,10 @@ B ≈ 14–33이 라이브 캡션 대역입니다. **footprint**는 GPU 가중�
 X1/X2/X4, 조용한 입력의 전체 인코더 문맥(A1), 입력 레벨 표시. 0.3.8 → 0.3.20은 그 라운드들의 로컬
 검증 빌드(ad-hoc 서명, PERF_LOG 항목당 하나)로 게시되지 않았다.
 
-**현재 `stable`: 0.4.1**(2026-09-20, `v0.4.1`, 빌드 781) — 게시된 유일한 버전. 라이선스와 고지를
-바로잡는 릴리스다: Madi 자체 코드는 AGPL-3.0이고 라이선스 전문이 앱에 동봉되며, 서드파티 고지에
+**현재 `stable`: 1.0.0**(2026-12-23, `v1.0.0`) — Swift 앱을 새 Tauri 앱으로 교체하고, Developer ID
+서명과 Apple 공증을 적용했다. 5분·10분 단위 요약을 추가했고, 일부 Swift 기능은 빠졌으며([CHANGELOG.md](CHANGELOG.md)
+참고), Madi 자체 코드의 라이선스를 Apache-2.0으로 바꿨다. **0.4.1**(2026-09-20, `v0.4.1`, 빌드 781)은 라이선스와 고지를
+바로잡은 릴리스다: Madi 자체 코드가 AGPL-3.0이 되고 라이선스 전문이 앱에 동봉되며, 서드파티 고지에
 Sparkle과 DNA3.0-2B가 추가되고, 사전 빌드 번역 엔진은 누구나 무료로 쓰는 자체 바이너리 라이선스를
 함께 싣는다. 전사·번역 동작은 0.4.0과 같다(엔진 바이너리 동일). **0.4.0**(2026-09-16, 빌드 767)은
 비영어 라이브 줄 구조 W/X5, PreviewTrim, 한국어 파일 모드 청크 탈락 0(F2), 편집 행 연쇄 수정(E1),
@@ -545,14 +548,13 @@ CloudFront로 `channels/<channel>/latest.json`과 `appcast.xml`을 읽고 크기
 ---
 
 ## 라이선스 / 출처
-**Madi 자체 코드는 GNU Affero General Public License v3.0(AGPL-3.0-only)의 자유 소프트웨어입니다**
-— [`LICENSE`](LICENSE) 참고. Copyright (C) 2026 companyjupiter 및 Madi 기여자. 이 라이선스는 **Madi 0.4.0과 그 이후
-모든 버전**에 적용되며, git 이력에 남아 있는 그 이전 리비전은 참고용일 뿐 이 라이선스 대상이 아닙니다.
-사용·연구·수정·재배포가
-자유이며, 수정본을 배포하거나 네트워크로 남에게 쓰게 하면 같은 라이선스로 소스와 함께 제공해야
-합니다. 이 라이선스는 "Madi"라는 이름, 로고, 앱 아이콘에 대한 상표 권리를 주지 않습니다.
+**Madi 자체 코드는 Apache License 2.0(Apache-2.0)으로 공개된 오픈소스입니다**
+— [`LICENSE`](LICENSE) 참고. Copyright (C) 2026 companyjupiter 및 Madi 기여자. 이 라이선스는 **Madi 1.0.0과 그 이후
+모든 버전**에 적용됩니다. 0.4.0과 0.4.1은 AGPL-3.0-only로 배포됐고 그 조건이 그대로 유지되며, git 이력에
+남아 있는 그 이전 리비전은 참고용일 뿐 라이선스 대상이 아닙니다. 상업적 목적을 포함해 사용·연구·수정·재배포가
+자유이며, 재배포할 때는 라이선스와 고지를 유지하고 바꾼 내용을 밝혀야 합니다. 이 라이선스는 "Madi"라는 이름, 로고, 앱 아이콘에 대한 상표 권리를 주지 않습니다.
 [`engine/prebuilt/`](engine/prebuilt/README.md)의 사전 빌드 번역 엔진은 앱이 자식 프로세스로 실행하는
-별개 프로그램으로 AGPL 대상이 **아니며**, 바이너리로만 배포합니다. 개인·기업 누구나 무료로 쓰고
+별개 프로그램으로 이 라이선스 대상이 **아니며**, 바이너리로만 배포합니다. 개인·기업 누구나 무료로 쓰고
 수정 없이 재배포할 수 있습니다([`engine/prebuilt/LICENSE.md`](engine/prebuilt/LICENSE.md)).
 따라서 일반 DMG는 혼합 라이선스 집합이며 전체가 오픈소스라고 표현하지 않습니다.
 `MADI_BUNDLE_TRANSLATE_ENGINES=0`으로 빌드하면 소스 미공개 실행 파일을 제외할 수 있습니다.

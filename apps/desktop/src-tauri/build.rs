@@ -41,6 +41,7 @@ fn main() {
             "file_reset",
             "file_edit",
             "file_copy_line",
+            "file_copy_summary",
             "file_rename_speaker",
             "workspace_snapshot",
             "workspace_command",

@@ -2,9 +2,11 @@
 # Fail-fast structural checks before an app is signed and notarized.
 set -euo pipefail
 
-APP="${1:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either]}"
-EXPECTED_VERSION="${2:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either]}"
+APP="${1:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either] [swift|desktop]}"
+EXPECTED_VERSION="${2:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either] [swift|desktop]}"
 EXPECTED_TRANSLATE_MODE="${3:-either}"
+APP_KIND="${4:-swift}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLIST="$APP/Contents/Info.plist"
 
 case "$EXPECTED_TRANSLATE_MODE" in
@@ -12,10 +14,16 @@ case "$EXPECTED_TRANSLATE_MODE" in
   *) echo "❌ translate mode must be bundled, absent, or either" >&2; exit 1 ;;
 esac
 
+case "$APP_KIND" in
+  swift) app_specific=("$APP/Contents/Resources/manual/index.html") ;;
+  desktop) app_specific=("$APP/Contents/MacOS/madi-audio-decode" "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle") ;;
+  *) echo "❌ app kind must be swift or desktop" >&2; exit 1 ;;
+esac
+
 required=(
+  "${app_specific[@]}"
   "$APP/Contents/MacOS/Madi"
   "$APP/Contents/MacOS/transcribe"
-  "$APP/Contents/Resources/manual/index.html"
   "$APP/Contents/Resources/assets-small/WHISPER_BPE.bin"
   "$APP/Contents/Resources/assets-small/mel_filters.bin"
   "$APP/Contents/Resources/assets-small/resnet34_diar.bin"
@@ -37,6 +45,22 @@ ACTUAL_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :MADIFullVersion' "$PLIST")"
   echo "❌ bundle version is $ACTUAL_VERSION, expected $EXPECTED_VERSION" >&2
   exit 1
 }
+BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+[ "$BUNDLE_ID" = com.companyjupiter.madi ] || {
+  echo "❌ unexpected bundle identifier: $BUNDLE_ID" >&2
+  exit 1
+}
+# Installed Swift releases refuse a Sparkle update without their public key.
+UPDATE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null || true)"
+[ "$UPDATE_KEY" = "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$HERE/../Sovereign/Info.plist")" ] || {
+  echo "❌ SUPublicEDKey does not match the shipped updater key" >&2
+  exit 1
+}
+FEED_URL="$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$PLIST" 2>/dev/null || true)"
+[[ "$FEED_URL" =~ ^https://madi\.devart\.tv/channels/(stable|beta|rc)/appcast\.xml$ ]] || {
+  echo "❌ unexpected update feed: $FEED_URL" >&2
+  exit 1
+}
 MINIMUM_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
 privacy_keys=(
@@ -56,6 +80,7 @@ executables=(
   "$APP/Contents/MacOS/Madi"
   "$APP/Contents/MacOS/transcribe"
 )
+[ "$APP_KIND" = swift ] || executables+=("$APP/Contents/MacOS/madi-audio-decode")
 translate_4b="$APP/Contents/MacOS/translate-engine-4b"
 translate_2b="$APP/Contents/MacOS/translate-engine-2b"
 if [ -e "$translate_4b" ] || [ -e "$translate_2b" ]; then

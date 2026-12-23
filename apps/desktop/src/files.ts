@@ -12,7 +12,12 @@ export interface TranscriptLine {
 }
 export interface ReviewWord { lineId: string; wordIndex: number; text: string; t0: number; t1: number }
 export interface TranscriptStatus { pipeline: { kind: string; count?: number; percent?: number | null; message?: string }; warning: string | null; activity: string | null; gapTimes: string[] }
+export interface SummarySnapshot {
+  minutes: number; status: 'idle' | 'generating' | 'ready' | 'failed' | 'modelMissing';
+  sections: Array<{ start: number; end: number; text: string | null }>; remaining: number; saved: boolean;
+}
 export interface FileSnapshot {
+  summary: SummarySnapshot;
   status: TranscriptStatus;
   reconciling: boolean; reconcileNote: string | null; hasSpeakerCorrections: boolean; languageCorrectionsPending: number;
   revision: number; generation: number; hasSourceMedia: boolean;
@@ -31,16 +36,19 @@ export type FileArtwork = Record<'follow' | 'folder' | 'export' | 'play' | 'canc
 export const fileArtwork = () => invoke<FileArtwork | null>('file_artwork');
 export type FileEdit =
   | { type: 'revertReconcile' }
+  | { type: 'summarize'; minutes: number }
+  | { type: 'saveSummary' }
   | { type: 'line'; id: string; text: string }
   | { type: 'word'; id: string; index: number; text: string }
   | { type: 'translation'; id: string; language: string; text: string }
   | { type: 'speakerName'; speaker: number; name: string };
-export const emptyFile: FileSnapshot = { reconciling: false, reconcileNote: null, hasSpeakerCorrections: false, languageCorrectionsPending: 0, status: { pipeline: { kind: 'idle' }, warning: null, activity: null, gapTimes: [] }, revision: 0, generation: 0, hasSourceMedia: false, phase: { kind: 'idle' }, live: null, permissionIssue: null, admissionPending: false, fileName: '', sizeLabel: '', chunksDone: 0, chunksTotal: 0, translationQueueDepth: 0, translationQueuedLines: 0, translationBacklog: 0, translationBackfillRemaining: 0, lines: [], reviewWords: [], speakerNumbers: { numbers: {} }, speakerNames: {}, partial: '', speakerIslandAbsorption: false, archive: { enabled: false, folder: null, transcript: null, error: null } };
+export const emptyFile: FileSnapshot = { summary: { minutes: 5, status: 'idle', sections: [], remaining: 0, saved: false }, reconciling: false, reconcileNote: null, hasSpeakerCorrections: false, languageCorrectionsPending: 0, status: { pipeline: { kind: 'idle' }, warning: null, activity: null, gapTimes: [] }, revision: 0, generation: 0, hasSourceMedia: false, phase: { kind: 'idle' }, live: null, permissionIssue: null, admissionPending: false, fileName: '', sizeLabel: '', chunksDone: 0, chunksTotal: 0, translationQueueDepth: 0, translationQueuedLines: 0, translationBacklog: 0, translationBackfillRemaining: 0, lines: [], reviewWords: [], speakerNumbers: { numbers: {} }, speakerNames: {}, partial: '', speakerIslandAbsorption: false, archive: { enabled: false, folder: null, transcript: null, error: null } };
 export const fileSnapshot = () => browserFixture ? Promise.resolve(emptyFile) : invoke<FileSnapshot>('file_snapshot');
 export const startFile = () => invoke<FileSnapshot>('file_start');
 export const resetFile = (generation: number) => invoke<FileSnapshot>('file_reset', { generation });
 export const editFile = (generation: number, edit: FileEdit) => invoke<FileSnapshot>('file_edit', { generation, edit });
 export const copyLine = (generation: number, id: string) => invoke<void>('file_copy_line', { generation, id });
+export const copySummary = (generation: number) => invoke<void>('file_copy_summary', { generation });
 export const renameSpeaker = (generation: number, speaker: number, text: (key: string) => string) => invoke<FileSnapshot>('file_rename_speaker', { generation, speaker, labels: {
   title: text('Speaker name'), message: text('Applies to all of this speaker’s lines and exports.'), placeholder: text('Name (e.g. Alex)'), save: text('Save'), cancel: text('Cancel'),
 } });

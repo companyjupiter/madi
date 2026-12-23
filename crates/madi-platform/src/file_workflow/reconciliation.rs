@@ -9,7 +9,7 @@ use madi_core::{
 use std::collections::{BTreeSet, VecDeque};
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 #[derive(Default)]
 pub(super) struct Reconciliation {
@@ -381,8 +381,8 @@ impl Worker {
             // admitting its final cycle, including an immediate submit failure).
             Box::pin(self.kick_reconcile(false)).await;
         }
-        // Summary/title services will consume the corrected store after this
-        // boundary; those producers are not yet migrated to FileWorkflow.
+        // On-demand summaries are admitted only after this boundary, so they
+        // read the corrected store. The title producer is not yet migrated.
     }
     async fn start_language_corrections(
         &mut self,

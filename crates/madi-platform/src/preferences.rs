@@ -151,16 +151,12 @@ pub fn read_legacy_settings(
 pub fn legacy() -> io::Result<Preferences> {
     #[cfg(target_os = "macos")]
     {
-        use objc2::{AllocAnyThread, rc::autoreleasepool};
-        use objc2_foundation::{NSString, NSUserDefaults};
+        use objc2::rc::autoreleasepool;
         autoreleasepool(|_| {
             // Query only the listed setup/presentation/session keys, never enumerate or write
             // the shipping app's domain. The CLI oracle uses a volatile fixture.
-            let defaults = NSUserDefaults::initWithSuiteName(
-                NSUserDefaults::alloc(),
-                Some(&NSString::from_str("com.companyjupiter.madi")),
-            )
-            .ok_or_else(|| io::Error::other("legacy preferences unavailable"))?;
+            let defaults = crate::legacy_defaults::open()
+                .ok_or_else(|| io::Error::other("legacy preferences unavailable"))?;
             Ok(Preferences::from_legacy(read_legacy(&defaults)))
         })
     }

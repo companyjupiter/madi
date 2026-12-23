@@ -5,7 +5,23 @@ the `stable` release channel; retired binaries remain represented by permanent
 source tags and release notes. See [docs/RELEASE.md](docs/RELEASE.md) for the full
 release and provenance policy.
 
-## Unreleased
+## [1.0.0] — 2026-12-23
+
+- Madi's own code is now Apache-2.0. 0.4.0 and 0.4.1 stay under AGPL-3.0-only.
+- Replaced the Swift application with a new Tauri application. It keeps the
+  same name, bundle identifier, downloaded models and meeting folder, and reads
+  existing settings once on first launch.
+- Swift versions show a notice that links to the download page. Install the DMG
+  once by hand; the update signing key changed.
+- Later versions can be installed from the app with **Check for Updates…**.
+- Added an on-demand summary that restates every 5 or 10 minutes of a recording
+  in a few plain lines. It replaces the Swift summary templates.
+- Not included in this version: dictation, command palette, AI titles, automatic
+  and live summaries, Q&A, recap cards and slides, open loops, calendar prefill,
+  saved voiceprints and the offline installer.
+- `madi_release.sh` builds the Tauri application for 1.0.0 and later.
+
+### Swift application (source only, not in the 1.0.0 download)
 
 - Separated session lifecycle/resource ownership and automatic archive writing
   from the UI controller, with deterministic failure/cancellation tests.
@@ -42,5 +58,6 @@ exact source commits, and retained artifact checksum prefixes, are maintained in
 [README.md](README.md#version-history) and
 [docs/RELEASE.md](docs/RELEASE.md#retention-binaries-may-retire-provenance-does-not).
 
+[1.0.0]: https://github.com/companyjupiter/madi/releases/tag/v1.0.0
 [0.4.1]: https://github.com/companyjupiter/madi/releases/tag/v0.4.1
 [0.4.0]: https://github.com/companyjupiter/madi/releases/tag/v0.4.0
