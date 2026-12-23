@@ -7,6 +7,8 @@ release and provenance policy.
 
 ## Unreleased
 
+## [1.0.1] — 2026-12-23
+
 - The speech engine now builds with Zig 0.17.1 instead of 0.14.1. Transcripts
   do not change. `engine/cuda`, which Madi does not build, is unchanged.
 - Fixed words missing from the end of a segment, and results that changed from
@@ -67,6 +69,7 @@ exact source commits, and retained artifact checksum prefixes, are maintained in
 [README.md](README.md#version-history) and
 [docs/RELEASE.md](docs/RELEASE.md#retention-binaries-may-retire-provenance-does-not).
 
+[1.0.1]: https://github.com/companyjupiter/madi/releases/tag/v1.0.1
 [1.0.0]: https://github.com/companyjupiter/madi/releases/tag/v1.0.0
 [0.4.1]: https://github.com/companyjupiter/madi/releases/tag/v0.4.1
 [0.4.0]: https://github.com/companyjupiter/madi/releases/tag/v0.4.0
