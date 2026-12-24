@@ -26,6 +26,8 @@ Madi's core promise is **sovereignty**. No audio, no transcript, no translation 
 | Disk | **~1 GB** (transcription only) | Add 1.31 GB on an 8 GB Mac, or 2.78 GB on 16 GB+, if you use translation |
 | Internet | Only for the first model download | It runs offline afterwards |
 
+This manual covers the Mac app. On Windows x64, Madi transcribes WAV files only, and you build it from source because there is no published download yet. See the [README](https://github.com/companyjupiter/madi#platforms).
+
 8 GB Macs are fully supported — Madi applies a low-memory profile automatically. See the **8 GB Mac guide** chapter.
 
 ## About the models

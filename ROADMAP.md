@@ -5,7 +5,7 @@ are the source of truth for work in progress.
 
 ## Now
 
-- Developer ID signing and notarized macOS distribution
+- a signed, published Windows download, checked on real Intel, AMD and NVIDIA PCs
 - reliable local transcription, speaker attribution, and export on Apple Silicon
 - transparent open-source builds, licensing boundaries, release provenance, and
   reproducible release checks
@@ -21,7 +21,8 @@ are the source of truth for work in progress.
 
 ## Later / research
 
-- cross-platform engine ports without weakening the native macOS experience
+- live transcription, speaker labels, export and translation on Windows
+- a Linux version, without weakening the macOS experience
 - broader model and hardware coverage backed by measured quality and memory gates
 - contributor-friendly benchmark corpora and reproducible performance reports
 

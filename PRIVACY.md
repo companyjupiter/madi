@@ -1,11 +1,22 @@
 # Privacy
 
-Madi is designed so meeting audio and derived content are processed on the Mac.
+Madi is designed so audio and derived content are processed on your computer.
 There is no account, advertising SDK, analytics SDK, or telemetry endpoint in the
 application. This document describes the current public build; changes that add a
 new network destination or a new category of stored data must update this file.
 
-## What stays on the Mac
+## What stays on your computer
+
+### Windows
+
+- Madi transcribes the WAV file you choose with the bundled engine. It does not record
+  audio, and it does not save transcripts automatically.
+- The speech model is stored under `%APPDATA%\Madi`.
+- `%LOCALAPPDATA%\Madi\graphics.txt` records the CPU vendor, the selected processor or
+  GPU and speed checks. It contains no audio, file name or transcript.
+- Working files are written to the temporary folder during a transcription.
+
+### macOS
 
 - Microphone and system audio are passed to the bundled transcription engine.
   System-audio capture uses macOS ScreenCaptureKit, but Madi discards video frames

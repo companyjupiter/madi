@@ -5,15 +5,17 @@
 <h1 align="center">Madi</h1>
 
 <p align="center">
-  <b>Apple Silicon용 온디바이스 회의 전사 앱.</b><br>
-  화자별로 구분된 실시간 전사와 단어 타임스탬프, 그리고 Mac 안에서 도는 번역·요약.<br>
-  계정과 API 키가 필요 없습니다. 클라우드 추론 없이 오디오와 전사문은 Mac에 남습니다.
+  <b>macOS와 Windows용 온디바이스 전사 앱.</b><br>
+  Mac에서는 화자별 실시간 전사와 단어 타임스탬프, 로컬 번역·요약을 제공합니다.
+  Windows에서는 WAV 파일을 단어 타임스탬프와 함께 전사합니다.<br>
+  계정과 API 키가 필요 없습니다. 클라우드 추론 없이 오디오와 전사문은 내 컴퓨터에 남습니다.
 </p>
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><b>⬇&nbsp; macOS용 Madi 내려받기</b></a>
   &nbsp;·&nbsp; <a href="https://madi-apple-silicon.jupitersong47.chatgpt.site/"><b>웹사이트</b></a><br>
-  <sub>Apple Silicon · macOS 14 이상 · 약 43 MB · 앱 소스 Apache-2.0</sub>
+  <sub>Apple Silicon · macOS 14 이상 · 약 43 MB · 앱 소스 Apache-2.0</sub><br>
+  <sub>Windows x64: <a href="#windows">소스에서 빌드</a>, 내려받기는 아직 없음</sub>
 </p>
 
 <p align="center">
@@ -22,7 +24,26 @@
   <a href="LICENSE"><img alt="라이선스 Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
+## 지원 플랫폼
+
+| | macOS | Windows |
+|---|---|---|
+| 컴퓨터 | Apple Silicon(M1 이상), macOS 14 이상 | x64 |
+| 받는 방법 | 서명·공증된 [DMG](https://github.com/companyjupiter/madi/releases/latest), Homebrew | [소스에서 빌드](#windows). 공개된 설치 파일 없음 |
+| 파일 전사 | 오디오, 영상 | WAV(PCM, float) |
+| 단어 타임스탬프, 언어 자동 감지 | ✓ | ✓ |
+| 실시간 전사(마이크, 시스템 오디오) | ✓ | — |
+| 화자 구분 | ✓ | — |
+| 내보내기, 자동 저장 | ✓ | — (줄 단위 복사) |
+| 번역, 요약 | ✓ | — |
+| 앱 안에서 업데이트 | ✓ | — |
+| 실행 장치 | Metal GPU | CPU. Intel·AMD GPU가 더 빠르면 GPU |
+
+Windows 버전은 CI에서 테스트합니다. 여러 실제 Windows PC에서는 아직 검증하지 않았습니다.
+
 ## 설치
+
+### macOS
 
 Homebrew로 설치할 수 있습니다.
 
@@ -41,6 +62,18 @@ Apple Silicon Mac(M1 이상), macOS 14 이상이 필요하고 메모리는 8 GB�
 **Madi → Check for Updates…**에서 받습니다. 0.4.1 이하는 앱에서 바로 교체할 수 없으니
 현재 DMG를 한 번 직접 설치해야 합니다.
 
+### Windows
+
+아직 내려받을 수 있는 Windows 설치 파일이 없습니다. x64 PC에서
+[Windows x64 파일 전사 안내](apps/desktop/README.md#windows-x64-file-transcription)(영문)를 따라
+포터블 ZIP이나 설치 프로그램을 직접 빌드하세요. 코드 서명을 하지 않으므로 열 때 Windows가
+경고를 표시할 수 있습니다.
+
+1. ZIP 전체의 압축을 풀고 **Madi.exe**를 엽니다. Microsoft WebView2 런타임이 필요하며, 설치
+   프로그램을 쓰면 없을 때 함께 설치합니다.
+2. 음성 모델(약 830 MB, SHA-256 검증)을 한 번 내려받습니다.
+3. WAV 파일을 골라 전사를 시작합니다. **상세** 보기에서 단어별 시작과 끝 시각을 볼 수 있습니다.
+
 [시작하기](docs/manual/ko/01-getting-started.md) ·
 [English README](README.md) ·
 [기여 안내](CONTRIBUTING.md) ·
@@ -50,6 +83,8 @@ Apple Silicon Mac(M1 이상), macOS 14 이상이 필요하고 메모리는 8 GB�
 [버전 이력](#7-b-버전-이력)
 
 ## 할 수 있는 것
+Mac 앱 기준입니다. Windows에서 되는 기능은 [지원 플랫폼](#지원-플랫폼) 표를 보세요.
+
 - 마이크, 시스템 오디오(Teams, Zoom, 브라우저 탭), 또는 둘 다를 실시간 전사하고, 오디오와
   영상 파일도 전사합니다.
 - 화자 분리, 단어 타임스탬프, 언어 자동 감지, 화자 이름, 본문 편집.
@@ -58,6 +93,10 @@ Apple Silicon Mac(M1 이상), macOS 14 이상이 필요하고 메모리는 8 GB�
 - 앱 UI는 한국어, 영어, 일본어. 매뉴얼은 중국어까지 4개 언어.
 
 ## 소스에서 빌드
+Windows는 [apps/desktop/README.md](apps/desktop/README.md#windows-x64-file-transcription)를 보세요.
+아래 명령은 macOS용입니다. `make_app.sh`는 더는 배포하지 않는 SwiftUI 앱을 만들고, 지금 배포하는 Tauri 앱은
+`madi_release.sh`로 만듭니다([docs/RELEASE.md](docs/RELEASE.md#local-s3-release-canonical-path)).
+
 ```sh
 brew install zig                              # 0.17.1, 그리고 xcode-select --install
 git clone https://github.com/companyjupiter/madi.git && cd madi
@@ -89,6 +128,9 @@ MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh
 | 라이선스 | [라이선스 / 출처](#라이선스--출처) · [LICENSE](LICENSE) · [NOTICE](NOTICE) |
 
 ## 엔진
+
+이 장부터는 Mac 엔진을 설명합니다. Windows 엔진([`engine/cpu/`](engine/cpu))은 같은 모델과 단어
+정렬을 CPU에서 실행하고, Intel·AMD GPU가 더 빠르면 DirectCompute로 실행합니다.
 
 Apple Silicon에서 동작하는 자체완결형 Whisper **large-v3-turbo** 음성인식기입니다.
 **워드 타임스탬프**, **화자 분리(diarization, 누가-언제-무엇을)**, **언어 자동감지**,

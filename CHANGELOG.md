@@ -7,6 +7,9 @@ release and provenance policy.
 
 ## Unreleased
 
+- The documentation now covers Windows x64, which transcribes WAV files with word
+  timestamps. There is no published Windows download yet; build it from source.
+
 ## [1.0.1] — 2026-12-23
 
 - The speech engine now builds with Zig 0.17.1 instead of 0.14.1. Transcripts

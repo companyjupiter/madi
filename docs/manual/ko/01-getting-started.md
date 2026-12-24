@@ -26,6 +26,8 @@ Madi의 핵심 약속은 **주권(sovereign)** 입니다. 음성도, 전사문�
 | 저장 공간 | **약 1 GB** (전사만) | 번역까지 쓰면 8GB Mac은 +1.31 GB, 16GB 이상은 +2.78 GB |
 | 인터넷 | 모델 최초 다운로드 때만 | 이후에는 오프라인으로 동작합니다 |
 
+이 설명서는 Mac 앱을 다룹니다. Windows x64에서는 WAV 파일 전사만 할 수 있고, 아직 공개된 설치 파일 없이 소스에서 빌드해야 합니다. 자세한 내용은 [README](https://github.com/companyjupiter/madi/blob/main/README_KR.md#지원-플랫폼)를 보십시오.
+
 8 GB Mac은 정식 지원 대상이며, Madi가 자동으로 저메모리 프로필을 적용합니다 — **8GB Mac 사용 가이드** 장을 보십시오.
 
 ## 모델 안내

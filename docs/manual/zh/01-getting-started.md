@@ -26,6 +26,8 @@ Madi 的核心承诺是**主权（sovereignty）**。音频、转写稿、译文
 | 磁盘 | **约 1 GB**（仅转写） | 若使用翻译，8 GB Mac 需再加 1.31 GB，16 GB 以上需再加 2.78 GB |
 | 网络 | 仅首次下载模型时需要 | 之后可离线运行 |
 
+本手册介绍 Mac 版。在 Windows x64 上，Madi 目前只能转写 WAV 文件，并且尚未发布安装包，需要从源代码构建。详情请参见 [README](https://github.com/companyjupiter/madi#platforms)。
+
 8 GB 的 Mac 属于正式支持范围，Madi 会自动套用低内存配置 —— 请参见 **8 GB Mac 指南**一章。
 
 ## 关于模型
