@@ -1,8 +1,10 @@
 # Madi desktop migration
 
-The Windows x64 host provides CPU file transcription in a portable ZIP.
-On macOS this directory builds the debug UI parity harness. The shipping
-Mac app is in `apps/macos` and uses Metal.
+This directory holds the Madi desktop app for both platforms. Since 1.0.0 the
+published Mac app is built from it by `scripts/make_release_app.sh`, through
+`apps/macos/scripts/madi_release.sh`. On Windows x64 it builds an app that
+transcribes WAV files; see [below](#windows-x64-file-transcription).
+The rest of this page describes the debug UI parity harness on macOS.
 The host has its own `tv.devart.madi.parity` identifier and persists its settings
 separately. On macOS it reads the original model locations and initial settings,
 exposes explicit model downloads, and connects file/live transcription,

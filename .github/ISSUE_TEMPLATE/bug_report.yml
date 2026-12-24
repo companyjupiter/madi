@@ -10,14 +10,14 @@ body:
     id: version
     attributes:
       label: Madi version
-      description: Help → About (for example 0.4.0)
+      description: For example 1.0.1. For a Windows build, give the commit it was built from
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Mac and macOS
-      description: For example "MacBook Air M1, 8 GB, macOS 15.2"
+      label: Computer and operating system
+      description: For example "MacBook Air M1, 8 GB, macOS 15.2" or "Intel Core i7, 16 GB, Windows 11"
     validations:
       required: true
   - type: dropdown

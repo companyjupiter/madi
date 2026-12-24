@@ -21,8 +21,6 @@ The explorer is **always visible** on the right side of the window. The top is y
 
 > The same setting also lives in **설정 (⌘,) → 저장** (Settings → Save). Use whichever is handier.
 
-**Tip** — press **⌘K** and type **작업 폴더 변경** (Change workspace folder) to pick a folder straight away.
-
 ## Export
 
 Press **내보내기** (Export) at the bottom of the explorer and Madi asks for the **내보내기 형식** (Export format). Pick one and you choose where to save.
@@ -47,7 +45,3 @@ On sessions transcribed **from an audio or video file** (where the original file
 2. The original media plays from the exact moment that line was spoken.
 
 > **Note:** Live mic sessions have no source file, so per-line play buttons don't appear.
-
-## Finding past meetings fast
-
-Type a meeting's name into the **⌘K** command palette to jump straight to that saved transcript. You can search by speaker name too.

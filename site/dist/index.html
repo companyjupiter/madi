@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Madi — On-device meeting intelligence for Apple Silicon</title>
-  <meta name="description" content="Open-source, local-first transcription, speaker separation, translation, summaries, and meeting recall for Apple Silicon.">
+  <title>Madi — On-device transcription for macOS and Windows</title>
+  <meta name="description" content="Open-source, local-first transcription. Live meetings, speaker separation, translation and summaries on Mac; WAV files on Windows x64.">
   <meta name="theme-color" content="#09090b">
   <link rel="canonical" href="https://madi-apple-silicon.jupitersong47.chatgpt.site/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Madi — On-device meeting intelligence">
-  <meta property="og:description" content="Open-source, local-first meeting intelligence for Apple Silicon.">
+  <meta property="og:title" content="Madi — On-device transcription">
+  <meta property="og:description" content="Open-source, local-first transcription for macOS and Windows.">
   <meta property="og:url" content="https://madi-apple-silicon.jupitersong47.chatgpt.site/">
   <meta property="og:image" content="https://madi-apple-silicon.jupitersong47.chatgpt.site/assets/social-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Madi waveform and speaker timeline">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Madi — On-device meeting intelligence">
-  <meta name="twitter:description" content="Open-source, local-first meeting intelligence for Apple Silicon.">
+  <meta name="twitter:title" content="Madi — On-device transcription">
+  <meta name="twitter:description" content="Open-source, local-first transcription for macOS and Windows.">
   <meta name="twitter:image" content="https://madi-apple-silicon.jupitersong47.chatgpt.site/assets/social-preview.png">
   <style>
     :root {
@@ -143,7 +143,7 @@
       <div class="nav-links">
         <a href="#capabilities">Capabilities</a>
         <a href="#open-source">Open source</a>
-        <a href="https://github.com/companyjupiter/madi/blob/main/docs/manual/en/01-quick-start.md">Docs</a>
+        <a href="https://github.com/companyjupiter/madi/blob/main/docs/manual/en/01-getting-started.md">Docs</a>
         <a class="nav-github" href="https://github.com/companyjupiter/madi">GitHub ↗</a>
       </div>
     </div>
@@ -152,22 +152,22 @@
   <main id="main">
     <header class="hero" id="top">
       <div class="wrap">
-        <div class="eyebrow"><span class="dot" aria-hidden="true"></span> Open source · Built for Apple Silicon</div>
-        <h1>Meetings stay useful.<br><span class="signal-text">And stay on your Mac.</span></h1>
-        <p class="lede">Madi turns live audio into searchable transcripts, speaker-aware notes, translation, summaries, and recall — with inference on your own Apple Silicon.</p>
+        <div class="eyebrow"><span class="dot" aria-hidden="true"></span> Open source · macOS and Windows</div>
+        <h1>Meetings stay useful.<br><span class="signal-text">And stay on your computer.</span></h1>
+        <p class="lede">On a Mac, Madi turns live audio into speaker-aware transcripts, translation and summaries. On Windows, it transcribes WAV files. All of it runs on your own computer.</p>
         <div class="actions">
           <a class="button button-primary" href="https://github.com/companyjupiter/madi/releases/latest">Download for macOS</a>
           <a class="button button-secondary" href="https://github.com/companyjupiter/madi">View source on GitHub</a>
         </div>
-        <p class="fine">macOS 14+ · Apple Silicon · No cloud processing · Speech model downloads once on first launch</p>
+        <p class="fine">macOS 14+ on Apple Silicon · Windows x64: <a href="https://github.com/companyjupiter/madi#windows">build from source</a>, no download yet · Speech model downloads once on first launch</p>
 
         <div class="product-frame" aria-label="Madi recording interface">
           <div class="product-shell"><img src="assets/main-recording.svg" alt="Madi recording a Korean sprint review with speaker-separated transcript rows"></div>
         </div>
 
         <div class="stats" aria-label="Project facts">
-          <div class="stat"><strong>688</strong><span>headless core tests</span></div>
-          <div class="stat"><strong>4</strong><span>interface languages</span></div>
+          <div class="stat"><strong>2</strong><span>platforms: macOS, Windows</span></div>
+          <div class="stat"><strong>3</strong><span>interface languages</span></div>
           <div class="stat"><strong>0</strong><span>cloud processing</span></div>
           <div class="stat"><strong>Apache‑2.0</strong><span>application source</span></div>
         </div>
@@ -177,15 +177,15 @@
     <section id="capabilities">
       <div class="wrap">
         <div class="section-kicker">One local workspace</div>
-        <h2>From live speech to durable meeting memory.</h2>
-        <p class="section-copy">Capture system audio or a microphone, follow the conversation live, then search and reuse what was said without uploading the meeting to a processing service.</p>
+        <h2>From speech to a transcript you can use.</h2>
+        <p class="section-copy">On a Mac, capture system audio or a microphone, follow the conversation live, then edit and export it without uploading the meeting to a processing service.</p>
         <div class="grid">
           <article class="card"><div class="card-icon">01</div><h3>Live transcription</h3><p>Low-latency captions with overlap-aware merging, stable interim text, and Korean-friendly formatting.</p></article>
-          <article class="card"><div class="card-icon">02</div><h3>Speaker separation</h3><p>Speaker-aware turns and voiceprint workflows keep multi-person conversations readable.</p></article>
+          <article class="card"><div class="card-icon">02</div><h3>Speaker separation</h3><p>Speaker-aware turns that you can name keep multi-person conversations readable.</p></article>
           <article class="card"><div class="card-icon">03</div><h3>Local translation</h3><p>Optional on-device language models translate without sending transcript content to a hosted model.</p></article>
-          <article class="card"><div class="card-icon">04</div><h3>Summaries and recall</h3><p>Build recaps, action items, open loops, and answers from the meetings already in your workspace.</p></article>
-          <article class="card"><div class="card-icon">05</div><h3>Exportable by design</h3><p>Your recordings and transcripts remain local files with practical export paths for downstream work.</p></article>
-          <article class="card"><div class="card-icon">06</div><h3>Native Mac surface</h3><p>A SwiftUI application backed by Metal and Zig, tuned around Apple Silicon rather than a browser shell.</p></article>
+          <article class="card"><div class="card-icon">04</div><h3>Summaries by time</h3><p>Condense a finished transcript into short points for every 5 or 10 minutes.</p></article>
+          <article class="card"><div class="card-icon">05</div><h3>Exportable by design</h3><p>Save transcripts as local files and export Markdown, SRT, VTT, plain text or JSON.</p></article>
+          <article class="card"><div class="card-icon">06</div><h3>WAV files on Windows</h3><p>Windows x64 transcribes WAV files with word timestamps, on the CPU or an Intel or AMD GPU. Live transcription and the features above are Mac only for now.</p></article>
         </div>
       </div>
     </section>
@@ -199,7 +199,7 @@
           <div class="license-note">The Madi application source is Apache‑2.0. Release bundles may also contain separately licensed redistributable translation-engine binaries. A source-only build flag omits them and produces an application bundle without them.</div>
         </div>
         <div class="principle-list">
-          <div class="principle"><b>01</b><div><h3>No cloud processing</h3><p>Audio, transcripts, translation, summaries, and retrieval are processed on-device. Network use is limited to explicit downloads and update checks.</p></div></div>
+          <div class="principle"><b>01</b><div><h3>No cloud processing</h3><p>Audio, transcripts, translation, and summaries are processed on-device. Network use is limited to explicit downloads and update checks.</p></div></div>
           <div class="principle"><b>02</b><div><h3>Reproducible license boundary</h3><p>Build the public source without separately licensed translation engines using one documented environment flag.</p></div></div>
           <div class="principle"><b>03</b><div><h3>Supply-chain evidence</h3><p>Release workflows generate checksums, SPDX SBOMs, and build provenance attestations.</p></div></div>
           <div class="principle"><b>04</b><div><h3>Community-owned direction</h3><p>Governance, security reporting, support, contribution rules, and a public roadmap live beside the code.</p></div></div>
@@ -211,7 +211,7 @@
       <div class="wrap">
         <div class="cta">
           <h2>Use it. Inspect it. Help shape what comes next.</h2>
-          <p>Madi is now public. Try the current release, build a source-only bundle from source, or pick up an issue and make local meeting intelligence better.</p>
+          <p>Madi is now public. Try the current release, build a source-only bundle from source, or pick up an issue and make local transcription better.</p>
           <div class="actions">
             <a class="button button-primary" href="https://github.com/companyjupiter/madi/releases/latest">Get the latest release</a>
             <a class="button button-secondary" href="https://github.com/companyjupiter/madi/blob/main/CONTRIBUTING.md">Contribute</a>

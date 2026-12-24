@@ -1,7 +1,7 @@
 # Cross-platform product plan
 
-Madi must support Windows, macOS, and Linux. The current product
-path is optimized for Apple Silicon macOS, so cross-platform support needs
+Madi must support Windows, macOS, and Linux. macOS has the full product. Windows
+x64 transcribes WAV files. Linux has not started. Cross-platform support needs
 explicit platform boundaries instead of ad-hoc conditionals.
 
 The [Tauri migration plan](TAURI_MIGRATION_PLAN.md) defines the current migration
@@ -15,10 +15,12 @@ Windows engine dependencies that must be resolved before product completion.
 | --- | --- | --- |
 | Engine contract | CLI arguments plus STREAM stdin/stdout events | Mostly portable contract |
 | macOS engine | Zig + Metal/MSL + MPS + Accelerate | macOS Apple Silicon only |
-| Windows engine | Legacy/root Zig CUDA code loading `nvcuda.dll` | Exists, not product-integrated |
+| Windows engine | `engine/cpu`: Zig + C++ with OpenBLAS, DirectCompute for Intel and AMD GPUs | Windows x64, WAV files, no speaker labels |
+| Windows CUDA engine | `engine/cuda`: Zig CUDA code loading `nvcuda.dll` | Not built or integrated |
 | Linux engine | None selected | Needs CUDA and/or CPU backend |
-| Desktop app | SwiftUI + CoreAudio/AVFoundation | macOS only |
-| Packaging | `.app`, codesign, notarization, DMG | macOS only |
+| Desktop app | Tauri (`apps/desktop`, `crates/`) with native capture on macOS | macOS: full product. Windows: file transcription |
+| macOS packaging | `.app`, codesign, notarization, DMG | Published |
+| Windows packaging | Portable ZIP and per-user NSIS installer | Built from source, unsigned, not published |
 | Dashboard | Vite web dashboard | Portable as web UI |
 
 ## Target architecture
@@ -30,7 +32,7 @@ app shell / CLI
   -> stable engine event protocol
   -> selected engine backend
        - macOS: Metal
-       - Windows: CUDA or CPU fallback
+       - Windows: DirectCompute (Intel, AMD) or CPU
        - Linux: CUDA and/or CPU fallback
 ```
 
@@ -48,10 +50,14 @@ know the executable path, model path, asset root, stream roots, and event schema
 
 ### Windows
 
-- Integrate a Windows engine build into the product launcher.
+Done: the engine is built into the app, a ZIP and an installer can be built, and
+the model is stored under `%APPDATA%\Madi`. Still open:
+
+- Check it on real Intel, AMD and NVIDIA PCs.
+- Sign and publish a download.
+- Open compressed audio and video, and export transcripts.
 - Use WASAPI or a portable audio library for live meeting capture.
-- Provide a signed installer or zip artifact.
-- Define model/cache locations under the user's local app data directory.
+- Add speaker labels, translation and summaries.
 
 ### Linux
 

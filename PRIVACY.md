@@ -1,16 +1,27 @@
 # Privacy
 
-Madi is designed so meeting audio and derived content are processed on the Mac.
+Madi is designed so audio and derived content are processed on your computer.
 There is no account, advertising SDK, analytics SDK, or telemetry endpoint in the
 application. This document describes the current public build; changes that add a
 new network destination or a new category of stored data must update this file.
 
-## What stays on the Mac
+## What stays on your computer
+
+### Windows
+
+- Madi transcribes the WAV file you choose with the bundled engine. It does not record
+  audio, and it does not save transcripts automatically.
+- The speech model is stored under `%APPDATA%\Madi`.
+- `%LOCALAPPDATA%\Madi\graphics.txt` records the CPU vendor, the selected processor or
+  GPU and speed checks. It contains no audio, file name or transcript.
+- Working files are written to the temporary folder during a transcription.
+
+### macOS
 
 - Microphone and system audio are passed to the bundled transcription engine.
   System-audio capture uses macOS ScreenCaptureKit, but Madi discards video frames
   and does not save screen images.
-- Transcripts, translations, summaries, Q&A, speaker labels, glossary entries,
+- Transcripts, translations, summaries, speaker labels, glossary entries,
   preferences, and optional voiceprints are computed and stored locally.
 - Finished transcripts are auto-saved by default under `~/Documents/madi/`, or in
   a folder the user selects. The user can disable auto-save and delete these files
@@ -35,7 +46,7 @@ Madi connects to the network only for software and model delivery:
 - Sparkle downloads an update selected by the user and verifies its EdDSA
   signature. The legacy updater also verifies byte size and SHA-256.
 
-Normal transcription, diarization, translation, summaries, and transcript Q&A do
+Normal transcription, diarization, translation, and summaries do
 not call a cloud inference service.
 
 As with any direct download, the hosting provider and ordinary network

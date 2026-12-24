@@ -14,7 +14,7 @@ Madi 自体のコードは **Apache License 2.0**（Apache-2.0）で公開され
 | **WeSpeaker** ResNet34 | 話者分離（音声エンベディング） | アプリに同梱 | ツールキット Apache-2.0 · 重み CC BY 4.0 |
 | **Silero VAD** | 発話区間と無音区間の判定 | アプリに同梱 | MIT |
 | **pyannote** segmentation-3.0 | 発話が重なった区間の検出 | アプリに同梱 | MIT |
-| **DNA3.0-2B / 4B**（dnotitia・Qwen3.5 ベース） | オンデバイス翻訳・要約・質疑応答 | 利用時にダウンロード | Apache-2.0 |
+| **DNA3.0-2B / 4B**（dnotitia・Qwen3.5 ベース） | オンデバイス翻訳・AI 修正・要約 | 利用時にダウンロード | Apache-2.0 |
 | **Sparkle** | アプリの自動アップデート | アプリに同梱 | MIT |
 
 ## MIT License のコンポーネント
