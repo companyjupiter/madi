@@ -1514,13 +1514,19 @@ impl Worker {
                 }
             }
             Edit::Translation { id, language, text } => {
-                self.store.set_translation(
+                let corrected = self.store.set_translation(
                     id.parse().map_err(|_| invalid())?,
                     language,
                     &text,
                     None,
                     true,
                 );
+                // A corrected source is saved when its new translation lands.
+                // Nothing follows a corrected translation, so save it here.
+                // Pending model work saves this session's archive by itself.
+                if corrected && self.translations.finalized && self.translations.policy.depth == 0 {
+                    self.auto_save().await;
+                }
             }
             Edit::SpeakerName { speaker, name } => {
                 if speaker != 255 {

@@ -159,6 +159,64 @@ async fn committed_translation_flows_through_file_owner_and_final_archive() {
 }
 
 #[tokio::test]
+async fn corrected_translation_is_saved_and_leaves_source_and_other_languages_alone() {
+    let (_root, w, p, source) = setup(false).await;
+    p.settings(SettingsCommand::TranslationTarget {
+        language: Language::Japanese,
+        enabled: true,
+    })
+    .await
+    .unwrap();
+    start(&w, source).await;
+    let translated = until(&w, |s| {
+        s.translation_queue_depth == 0
+            && s.lines
+                .first()
+                .is_some_and(|l| l.line.translations.len() == 2)
+    })
+    .await;
+    let before = translated.lines[0].clone();
+    assert!(before.line.edited_translations.is_empty());
+    let edit = |text: &str| Edit::Translation {
+        id: before.line.id.to_string(),
+        language: "English".into(),
+        text: text.into(),
+    };
+    w.edit(translated.generation, edit("  Corrected by hand. "))
+        .await
+        .unwrap();
+    let edited = until(&w, |s| {
+        s.lines[0].line.edited_translations.contains("English")
+    })
+    .await;
+    let line = &edited.lines[0];
+    assert_eq!(line.line.translations["English"], "Corrected by hand.");
+    assert_eq!(
+        line.line.translations["Japanese"],
+        before.line.translations["Japanese"]
+    );
+    assert!(!line.line.edited_translations.contains("Japanese"));
+    assert_eq!(line.text, before.text);
+    assert!(line.line.edited_text.is_none());
+    assert_eq!(edited.translation_queue_depth, 0);
+    let path = edited.archive.transcript.clone().unwrap();
+    let saved = std::fs::read_to_string(&path).unwrap();
+    assert!(saved.contains("[번역:English] Corrected by hand.\n"));
+    assert!(saved.contains(&before.line.translations["Japanese"]));
+    assert!(!saved.contains(&before.line.translations["English"]));
+    // An empty correction keeps the last text, as for a source line.
+    w.edit(edited.generation, edit(" \n")).await.unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), saved);
+    let reopened = w.open_archive(edited.generation, path).await.unwrap();
+    assert_eq!(
+        reopened.lines[0].line.translations["English"],
+        "Corrected by hand."
+    );
+    w.shutdown().await.unwrap();
+    p.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn late_old_source_is_rejected_and_only_edited_revision_is_saved() {
     let (root, w, p, source) = setup(true).await;
     let initial = start(&w, source).await;

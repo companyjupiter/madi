@@ -259,6 +259,27 @@ mod tests {
         );
     }
     #[test]
+    fn stored_debug_capture_choice_still_loads_without_its_settings_switch() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("preferences.json");
+        let baseline = Preferences::from_legacy(Legacy::default());
+        let mut stored = serde_json::to_value(&baseline).unwrap();
+        stored["settings"]["debugCapture"] = true.into();
+        stored["settings"]["liveWindowSeconds"] = 5.0.into();
+        fs::write(&path, serde_json::to_vec(&stored).unwrap()).unwrap();
+        let mut store = Store::load(path.clone(), baseline.clone()).unwrap();
+        assert_eq!(store.value().settings.live_window_seconds, 5.0);
+        store.save(store.value().clone()).unwrap();
+        assert_eq!(
+            Store::load(path, baseline)
+                .unwrap()
+                .value()
+                .settings
+                .live_window_seconds,
+            5.0
+        );
+    }
+    #[test]
     fn corrupt_or_future_file_is_retained_and_invalid_values_cannot_be_saved() {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("preferences.json");

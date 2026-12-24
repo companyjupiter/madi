@@ -7,6 +7,12 @@ release and provenance policy.
 
 ## Unreleased
 
+- Past meetings now open from the first screen on the Mac. **Past meetings** at the
+  top right shows the same files, stats and folder controls as an open transcript.
+- A translation can be corrected in the Detail view, like a source line. The source
+  and the other languages do not change, and the auto-saved Markdown is updated.
+- Removed the **Diagnostics** section from Settings. Its debug capture switch
+  recorded nothing in the Tauri app. Saved preferences that contain it still load.
 - The documentation now covers Windows x64, which transcribes WAV files with word
   timestamps. There is no published Windows download yet; build it from source.
 - The user manual now matches the current Mac app. It no longer describes the

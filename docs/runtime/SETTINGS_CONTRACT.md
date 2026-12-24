@@ -57,7 +57,8 @@ because their controls have narrower ranges. Nonfinite values fail validation.
 | Response speed/preview | Connected controls, exact restore and effective-window policy | Live capture/preview consumer |
 | Translation targets/tail/AI correction | Connected controls, model availability and four-target intent | Translation and correction consumers |
 | Caption sizes/patient options | Connected controls, monitor inventory, strict decode and original clamp/optional bindings | Native caption panels and complete multi-monitor checks |
-| Debug capture/VAD threshold | Connected controls and fixed native debug-folder action | Session diagnostic bundles and review presentation |
+| VAD threshold | Connected control | Review presentation |
+| Debug capture | Stored value still loads and round-trips; no control | Session diagnostic bundles |
 | Auto-save/folder/export | Connected Settings controls and localized native folder panel; existing archive/export owner | Complete native interaction and persistence matrix |
 | Glossary/model management | Connected Settings rows/actions; native ordered integer-safe glossary projection and model owner | Actual transfer/cancel UI sequence, populated glossary UI and full native comparison |
 

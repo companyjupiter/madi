@@ -22,11 +22,20 @@ Reviewing and editing happen in the **상세** (Detail) view.
 
 When you edit the source, any translation still being generated from the old text is discarded and re-run against your corrected text. Late-arriving AI results never overwrite your correction.
 
+## Editing a translation
+
+1. In **상세** view, **double-click** the translation, or point at it and press its pencil button (tooltip **"이 번역 편집"** / Edit this translation).
+2. Fix the text and press **저장** (Save, ⌘↩). To back out, press **취소** (Cancel, Esc).
+3. A corrected translation is marked **편집됨** (Edited) until you close the meeting.
+
+Only that language changes. The source line and its other translations stay as they are. If you correct the source line afterwards, Madi translates it again and replaces your translation.
+
+While recording, the last line cannot be edited until the next one starts.
+
 ## Translations and exports
 
-You cannot edit a translation directly in this version. Correct the source line and Madi translates it again.
-
 - Corrected source text, translations and speaker names are saved into Markdown and JSON, and translations survive reopening a Markdown transcript.
+- Changes to a reopened meeting are not written back to its file. Use **내보내기** (Export) to keep them.
 - SRT/VTT always use the final corrected source text.
 
 ## 검토 필요 (Needs review) — sweep low-confidence words

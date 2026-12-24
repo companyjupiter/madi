@@ -7,6 +7,7 @@ import { MiddleText } from './MiddleText';
 import { ModelGate } from './ModelGate';
 import { FileTranscript } from './FileTranscript';
 import { WorkspacePanel } from './WorkspacePanel';
+import { PastMeetings } from './PastMeetings';
 import { workspaceSnapshot, watchWorkspace, workspaceCommand, chooseWorkspaceFolder, openWorkspaceEntry, exportWorkspace, type WorkspaceSnapshot } from './workspace';
 import { copyLine, renameSpeaker, editFile, startLive, controlLive, leaveFile, permissionAction, fileArtwork, fileSnapshot, resetFile, startFile, watchFile, type FileArtwork, type FileEdit, type FileSnapshot } from './files';
 import { modelArtwork, modelCommand, modelSnapshot, watchModels, type ModelArtwork, type ModelCommand, type ModelSnapshot } from './models';
@@ -121,25 +122,28 @@ function FileSessionScreen() {
     }).catch(reason => setError(String(reason)));
   }
   const hasFile = Boolean(state && state.phase.kind !== 'idle');
+  const needsArtwork = hasFile || Boolean(workspace);
   useEffect(() => {
-    if (!hasFile || artwork) return;
+    if (!needsArtwork || artwork) return;
     let active = true;
     void fileArtwork().then(value => { if (active) setArtwork(value); }).catch(reason => { if (active) setError(String(reason)); });
     return () => { active = false; };
-  }, [hasFile, artwork]);
+  }, [needsArtwork, artwork]);
   function perform(action: () => Promise<FileSnapshot>) {
     queue.current = queue.current.then(async () => receive(await action())).catch(reason => setError(String(reason)));
   }
   if (error) return <pre className="harness-error" role="alert">{error}</pre>;
   if (!state) return null;
-  if (state.phase.kind === 'idle' && !state.lines.length) return <SetupScreen start={() => perform(startFile)} startLive={() => perform(startLive)} pending={state.admissionPending} />;
+  // Null on Windows, which has no workspace.
+  const workspacePanel = workspace && <WorkspacePanel state={workspace} artwork={artwork} language={uiLanguage} text={text} hasLines={state.lines.length > 0}
+    open={id => perform(() => openWorkspaceEntry(workspace.generation, id, state.generation))}
+    setAutoSave={value => changeWorkspace(() => workspaceCommand({ type: 'autoSave', value }))}
+    showStats={value => changeWorkspace(() => workspaceCommand({ type: 'showStats', value }))}
+    chooseFolder={() => changeWorkspace(chooseWorkspaceFolder)}
+    exportFile={format => { void exportWorkspace(format, state.generation).catch(reason => setError(String(reason))); }} />;
+  if (state.phase.kind === 'idle' && !state.lines.length) return <SetupScreen workspace={workspacePanel} start={() => perform(startFile)} startLive={() => perform(startLive)} pending={state.admissionPending} />;
   return <FileTranscript snapshot={state} artwork={artwork} language={uiLanguage} text={text}
-    workspace={workspace && <WorkspacePanel state={workspace} artwork={artwork} language={uiLanguage} text={text} hasLines={state.lines.length > 0}
-      open={id => perform(() => openWorkspaceEntry(workspace.generation, id, state.generation))}
-      setAutoSave={value => changeWorkspace(() => workspaceCommand({ type: 'autoSave', value }))}
-      showStats={value => changeWorkspace(() => workspaceCommand({ type: 'showStats', value }))}
-      chooseFolder={() => changeWorkspace(chooseWorkspaceFolder)}
-      exportFile={format => { void exportWorkspace(format, state.generation).catch(reason => setError(String(reason))); }} />}
+    workspace={workspacePanel}
     reset={() => perform(() => resetFile(state.generation))}
     leave={close => perform(() => leaveFile(state.generation, close))}
     control={command => perform(() => controlLive(state.generation, command))}
@@ -149,7 +153,7 @@ function FileSessionScreen() {
     edit={(edit: FileEdit) => perform(() => editFile(state.generation, edit))} />;
 }
 
-function SetupScreen({ start, startLive, pending }: { start: () => void; startLive: () => void; pending: boolean }) {
+function SetupScreen({ workspace, start, startLive, pending }: { workspace: ReactNode; start: () => void; startLive: () => void; pending: boolean }) {
   const { language: uiLanguage, text } = usePreferences();
   const languageLabel = (language: string) => labels[language as Language]?.[uiLanguage] ?? language;
   const [state, setState] = useState<SetupState | null>(null);
@@ -264,6 +268,7 @@ function SetupScreen({ start, startLive, pending }: { start: () => void; startLi
     ? `${micDeviceLabel} + ${uiLanguage === 'ko' ? '시스템' : uiLanguage === 'ja' ? 'システム' : 'system'}` : micDeviceLabel;
 
   return <main ref={root} className="setup-viewport" data-revision={state.revision}>
+    <PastMeetings language={uiLanguage} open={open === 'meetings'} toggle={() => setOpen(open === 'meetings' ? null : 'meetings')}>{workspace}</PastMeetings>
     <div className="setup-centering"><div className="setup-content">
       <header>
         <div className="wordmark" role="img" aria-label="Madi" />

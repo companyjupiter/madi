@@ -68,4 +68,8 @@ h1 { font: 700 17px var(--rounded); }
 .mic-picker { width: 200px; flex-shrink: 0; }
 .mic-picker .trigger { height: 40px; padding-left: 22px; padding-right: 16px; font-weight: 600; }
 .dropdown hr { border: 0; border-top: 1px solid var(--separator); margin: 4px 12px; }
+.past-meetings { position: fixed; z-index: 20; top: 20px; right: 20px; }
+.past-meetings > .trigger { width: auto; margin-left: auto; }
+.past-meetings-panel { display: flex; margin-top: 8px; height: min(560px, calc(100vh - 82px)); }
+.past-meetings-panel .workspace-panel { margin: 0; box-shadow: inset 0 0 0 1px var(--surface-sunken), 0 8px 22px #0003; }
 .harness-error { white-space: pre-wrap; margin: 24px; }

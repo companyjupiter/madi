@@ -398,10 +398,18 @@
 <li>고친 줄에는 <strong>편집됨</strong> 표시가 붙습니다.</li>
 </ol>
 <p>원문을 고치면 이전 원문으로 생성 중이던 번역은 자동으로 폐기되고, 고친 원문을 기준으로 다시 번역됩니다. 늦게 도착한 예전 AI 결과가 사용자 교정을 덮어쓰지 않습니다.</p>
+<h2 id="번역-직접-편집">번역 직접 편집</h2>
+<ol>
+<li><strong>상세</strong> 보기에서 고치고 싶은 번역을 <strong>더블 클릭</strong>하거나, 번역 위에 마우스를 올리면 나타나는 연필 버튼(도움말 <strong>“이 번역 편집”</strong>)을 누릅니다.</li>
+<li>텍스트를 고치고 <strong>저장</strong>(⌘↩)을 누릅니다. 되돌리려면 <strong>취소</strong>(Esc).</li>
+<li>고친 번역에는 회의록을 닫을 때까지 <strong>편집됨</strong> 표시가 붙습니다.</li>
+</ol>
+<p>고친 언어의 번역만 바뀝니다. 원문과 다른 언어의 번역은 그대로입니다. 나중에 원문 줄을 고치면 Madi가 다시 번역하면서 직접 고친 번역도 새 번역으로 바뀝니다.</p>
+<p>녹음 중에는 마지막 줄을 고칠 수 없습니다. 다음 줄이 시작되면 고칠 수 있습니다.</p>
 <h2 id="번역과-내보내기">번역과 내보내기</h2>
-<p>이 버전에서는 번역문을 직접 고칠 수 없습니다. 원문 줄을 고치면 Madi가 다시 번역합니다.</p>
 <ul>
 <li>교정된 원문·번역·화자 이름은 Markdown과 JSON에 함께 저장되며, Markdown 회의록을 다시 열어도 번역이 보존됩니다.</li>
+<li>다시 연 회의록에서 고친 내용은 원래 파일에 저장되지 않습니다. 남기려면 <strong>내보내기</strong>로 저장하세요.</li>
 <li>SRT/VTT는 항상 최종 교정 원문을 사용합니다.</li>
 </ul>
 <h2 id="검토-필요-저신뢰-단어-빠르게-확인">검토 필요 — 저신뢰 단어 빠르게 확인</h2>
@@ -447,7 +455,7 @@
 <p>전사문 전체에서 텍스트를 드래그로 선택하고 <strong>⌘C</strong>로 복사할 수 있습니다.</p></section>
 <section id="ko-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">작업 폴더와 내보내기</h1><p>Madi는 저장 폴더를 통째로 하나의 작업 공간으로 보여 줍니다. 창 오른쪽의 <strong>작업 폴더 탐색기</strong>에서 지난 회의록을 다시 열고, 저장 위치를 바꾸고, 원하는 형식으로 내보냅니다.</p>
 <h2 id="작업-폴더-탐색기">작업 폴더 탐색기</h2>
-<p>탐색기는 전사문이 열려 있을 때 창 오른쪽에 나타납니다. 첫 화면과 녹음 중에는 보이지 않습니다. 위쪽은 회의 목록, 아래쪽은 자동저장·폴더·내보내기 조작부입니다.</p>
+<p>탐색기는 전사문이 열려 있을 때 창 오른쪽에 나타납니다. 첫 화면에서는 오른쪽 위의 <strong>지난 회의</strong>를 누르면 열립니다. 녹음 중에는 보이지 않습니다. 위쪽은 회의 목록, 아래쪽은 자동저장·폴더·내보내기 조작부입니다.</p>
 <h3 id="파일-목록">파일 목록</h3>
 <ul>
 <li><strong>파일</strong> 탭에 저장 폴더의 회의록이 최근 순으로 쌓입니다.</li>
@@ -567,10 +575,6 @@
 <li><strong>폴더 / 변경…</strong> — 저장 폴더를 지정합니다. 이 폴더가 작업 폴더 탐색기에 보이는 작업 공간입니다.</li>
 </ul>
 <blockquote>같은 설정이 작업 폴더 탐색기 아래쪽에도 있습니다.</blockquote>
-<h3 id="진단">진단</h3>
-<ul>
-<li><strong>디버그 캡처 (세션 번들 기록)</strong> — 스위치는 있지만 이 버전에서는 아무것도 기록하지 않습니다.</li>
-</ul>
 <h3 id="음성-인식">음성 인식</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong> — 이 신뢰도(기본 0.55) 미만으로 인식된 단어를 <strong>검토 필요</strong>로 표시합니다. 범위 0.35–0.9. 값을 올리면 더 많은 단어가 검토 대상이 됩니다. (<strong>검토와 교정</strong> 참고.)</li>
@@ -1036,10 +1040,18 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>Edited lines are marked <strong>편집됨</strong> (Edited).</li>
 </ol>
 <p>When you edit the source, any translation still being generated from the old text is discarded and re-run against your corrected text. Late-arriving AI results never overwrite your correction.</p>
+<h2 id="editing-a-translation">Editing a translation</h2>
+<ol>
+<li>In <strong>상세</strong> view, <strong>double-click</strong> the translation, or point at it and press its pencil button (tooltip <strong>"이 번역 편집"</strong> / Edit this translation).</li>
+<li>Fix the text and press <strong>저장</strong> (Save, ⌘↩). To back out, press <strong>취소</strong> (Cancel, Esc).</li>
+<li>A corrected translation is marked <strong>편집됨</strong> (Edited) until you close the meeting.</li>
+</ol>
+<p>Only that language changes. The source line and its other translations stay as they are. If you correct the source line afterwards, Madi translates it again and replaces your translation.</p>
+<p>While recording, the last line cannot be edited until the next one starts.</p>
 <h2 id="translations-and-exports">Translations and exports</h2>
-<p>You cannot edit a translation directly in this version. Correct the source line and Madi translates it again.</p>
 <ul>
 <li>Corrected source text, translations and speaker names are saved into Markdown and JSON, and translations survive reopening a Markdown transcript.</li>
+<li>Changes to a reopened meeting are not written back to its file. Use <strong>내보내기</strong> (Export) to keep them.</li>
 <li>SRT/VTT always use the final corrected source text.</li>
 </ul>
 <h2 id="검토-필요-needs-review-sweep-low-confidence-words">검토 필요 (Needs review) — sweep low-confidence words</h2>
@@ -1086,7 +1098,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <section id="en-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">Workspace and export</h1><p>Madi shows your entire save folder as a single workspace. The <strong>workspace explorer</strong> on the right of the window lets you reopen past meetings, change where things are saved, and export in the format you need.</p>
 <blockquote>Madi's interface can be switched between 한국어 / English / 日本語 under <strong>설정 (⌘,) → 표시 → 언어 / Language</strong>. This manual writes the Korean label first, with the English UI label in parentheses.</blockquote>
 <h2 id="the-workspace-explorer">The workspace explorer</h2>
-<p>The explorer is on the right side of the window whenever a transcript is open. It is hidden on the first screen and while recording. The top is your meeting list; the bottom holds the auto-save, folder and export controls.</p>
+<p>The explorer is on the right side of the window whenever a transcript is open. On the first screen, press <strong>지난 회의</strong> (Past meetings) at the top right to open it. It is hidden while recording. The top is your meeting list; the bottom holds the auto-save, folder and export controls.</p>
 <h3 id="meeting-list">Meeting list</h3>
 <ul>
 <li>The <strong>파일</strong> (Files) tab stacks the transcripts in your save folder, most recent first.</li>
@@ -1207,10 +1219,6 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>폴더 / 변경…</strong> (Folder / Change…) — pick the save folder. This folder is the workspace shown in the explorer.</li>
 </ul>
 <blockquote>The same setting also lives at the bottom of the workspace explorer.</blockquote>
-<h3 id="진단-diagnostics">진단 (Diagnostics)</h3>
-<ul>
-<li><strong>디버그 캡처 (세션 번들 기록)</strong> (Debug capture) — the switch is there, but it records nothing in this version.</li>
-</ul>
 <h3 id="음성-인식-speech-recognition">음성 인식 (Speech recognition)</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong> (Low-confidence threshold) — words recognized below this confidence (default 0.55) are flagged as <strong>검토 필요</strong> (needs review). Range 0.35–0.9; raising it flags more words. See <strong>Review and correction</strong>.</li>
@@ -1676,10 +1684,18 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>編集した行には <strong>편집됨</strong>（編集済み）マークが付きます。</li>
 </ol>
 <p>原文を編集すると、古いテキストから生成中だった翻訳は破棄され、修正後のテキストで再実行されます。遅れて届いた AI の結果が、あなたの修正を上書きすることはありません。</p>
+<h2 id="翻訳を編集する">翻訳を編集する</h2>
+<ol>
+<li><strong>상세</strong>（詳細）表示で、修正したい翻訳を<strong>ダブルクリック</strong>するか、翻訳にポインタを合わせると現れる鉛筆ボタン（ツールチップ <strong>「이 번역 편집」</strong>（この翻訳を編集））を押します。</li>
+<li>テキストを修正して <strong>저장</strong>（保存、⌘↩）を押します。取り消すには <strong>취소</strong>（キャンセル、Esc）。</li>
+<li>修正した翻訳には、会議を閉じるまで <strong>편집됨</strong>（編集済み）マークが付きます。</li>
+</ol>
+<p>変わるのはその言語の翻訳だけです。原文とほかの言語の翻訳はそのまま残ります。あとで原文の行を修正すると、Madi が翻訳し直し、自分で直した翻訳も新しい翻訳に置き換わります。</p>
+<p>録音中は最後の行を編集できません。次の行が始まると編集できます。</p>
 <h2 id="翻訳とエクスポート">翻訳とエクスポート</h2>
-<p>このバージョンでは翻訳文を直接編集できません。原文の行を修正すると、Madi が翻訳し直します。</p>
 <ul>
 <li>修正した原文・翻訳・話者名は Markdown と JSON に保存され、Markdown の文字起こしを開き直しても翻訳は保持されます。</li>
+<li>開き直した会議で修正した内容は、元のファイルには書き戻されません。残すには <strong>내보내기</strong>（エクスポート）で保存してください。</li>
 <li>SRT/VTT は常に、最終的に修正された原文を使います。</li>
 </ul>
 <h2 id="검토-필요-要確認-低信頼度の単語をまとめて確認">검토 필요（要確認）— 低信頼度の単語をまとめて確認</h2>
@@ -1726,7 +1742,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <section id="ja-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">ワークスペースとエクスポート</h1><p>Madi は保存フォルダ全体を 1 つのワークスペースとして表示します。ウィンドウ右側の<strong>ワークスペースエクスプローラー</strong>では、過去の会議を開き直したり、保存先を変更したり、必要な形式でエクスポートしたりできます。</p>
 <blockquote>Madi のインターフェースは <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> で 한국어 / English / 日本語 を切り替えられます。本マニュアルは韓国語のラベルを先に示し、括弧内に日本語 UI での表記を添えています。</blockquote>
 <h2 id="ワークスペースエクスプローラー">ワークスペースエクスプローラー</h2>
-<p>エクスプローラーは、文字起こしが開いているときにウィンドウの右側に表示されます。最初の画面と録音中は表示されません。上部は会議の一覧、下部は自動保存・フォルダ・エクスポートの操作部です。</p>
+<p>エクスプローラーは、文字起こしが開いているときにウィンドウの右側に表示されます。最初の画面では、右上の <strong>지난 회의</strong>（過去の会議）を押すと開きます。録音中は表示されません。上部は会議の一覧、下部は自動保存・フォルダ・エクスポートの操作部です。</p>
 <h3 id="会議一覧">会議一覧</h3>
 <ul>
 <li><strong>파일</strong>（ファイル）タブには、保存フォルダ内の会議記録が新しい順に積み重なって表示されます。</li>
@@ -1847,10 +1863,6 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>폴더 / 변경…</strong>（フォルダ / 変更…）— 保存フォルダを指定します。このフォルダが、ワークスペースエクスプローラーに表示されるワークスペースです。</li>
 </ul>
 <blockquote>同じ設定は、ワークスペースエクスプローラーの下部にもあります。</blockquote>
-<h3 id="진단-診断">진단（診断）</h3>
-<ul>
-<li><strong>디버그 캡처 (세션 번들 기록)</strong>（デバッグキャプチャ）— スイッチはありますが、このバージョンでは何も記録しません。</li>
-</ul>
 <h3 id="음성-인식-音声認識">음성 인식（音声認識）</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong>（低信頼度のしきい値（VAD））— この信頼度（初期設定は 0.55）未満で認識された単語を <strong>검토 필요</strong>（要確認）として表示します。範囲は 0.35–0.9 で、値を上げるとより多くの単語が対象になります。<strong>レビューと修正</strong>を参照してください。</li>
@@ -2316,10 +2328,18 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>编辑过的行会被标记为 <strong>편집됨</strong>（已编辑）。</li>
 </ol>
 <p>当你修改原文时，仍在基于旧文本生成的译文会被丢弃，并针对你更正后的文本重新翻译。迟到的 AI 结果绝不会覆盖你的更正。</p>
+<h2 id="编辑译文">编辑译文</h2>
+<ol>
+<li>在 <strong>상세</strong> 视图中<strong>双击</strong>要修改的译文，或将指针移到译文上，再按出现的铅笔按钮（提示文字为 <strong>“이 번역 편집”</strong> / 编辑这条译文）。</li>
+<li>修改文字后按 <strong>저장</strong>（保存，⌘↩）。想放弃则按 <strong>취소</strong>（取消，Esc）。</li>
+<li>改过的译文会标记为 <strong>편집됨</strong>（已编辑），直到你关闭这场会议。</li>
+</ol>
+<p>只有该语言的译文会改变，原文和其他语言的译文保持不变。如果之后再修改原文所在行，Madi 会重新翻译，并替换你改过的译文。</p>
+<p>录音期间不能编辑最后一行，等下一行开始后即可编辑。</p>
 <h2 id="译文与导出">译文与导出</h2>
-<p>此版本不能直接修改译文。修改原文所在行后，Madi 会重新翻译。</p>
 <ul>
 <li>更正后的原文、译文和说话人姓名都会保存进 Markdown 和 JSON，重新打开 Markdown 转写稿时译文依然保留。</li>
+<li>在重新打开的会议中所做的修改不会写回原文件。要保留修改，请用 <strong>내보내기</strong>（导出）保存。</li>
 <li>SRT/VTT 始终使用最终更正后的原文。</li>
 </ul>
 <h2 id="검토-필요-需复核-扫过把握不足的词">검토 필요（需复核）—— 扫过把握不足的词</h2>
@@ -2366,7 +2386,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <section id="zh-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">工作区与导出</h1><p>Madi 把你的整个保存文件夹当作一个工作区来呈现。窗口右侧的<strong>工作区浏览器</strong>可以让你重新打开过往会议、更改保存位置，并按需要的格式导出。</p>
 <blockquote>Madi 的界面可在 <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> 中于 한국어 / English / 日本語 之间切换（暂无中文界面）。下文以韩语标签为准，括号内为中文说明。</blockquote>
 <h2 id="工作区浏览器">工作区浏览器</h2>
-<p>打开转写稿时，浏览器显示在窗口右侧；在第一个界面和录音期间不显示。上半部分是会议列表，下半部分是自动保存、文件夹和导出的控件。</p>
+<p>打开转写稿时，浏览器显示在窗口右侧。在第一个界面，按右上角的 <strong>지난 회의</strong>（过往会议）即可打开。录音期间不显示。上半部分是会议列表，下半部分是自动保存、文件夹和导出的控件。</p>
 <h3 id="会议列表">会议列表</h3>
 <ul>
 <li><strong>파일</strong>（文件）标签页按时间倒序列出保存文件夹中的转写稿。</li>
@@ -2488,10 +2508,6 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>폴더 / 변경…</strong>（文件夹 / 更改…）—— 选择保存文件夹。该文件夹就是浏览器中显示的工作区。</li>
 </ul>
 <blockquote>同样的设置也在工作区浏览器底部。</blockquote>
-<h3 id="진단-诊断">진단（诊断）</h3>
-<ul>
-<li><strong>디버그 캡처 (세션 번들 기록)</strong>（调试采集）—— 开关虽在，但此版本不会记录任何内容。</li>
-</ul>
 <h3 id="음성-인식-语音识别">음성 인식（语音识别）</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong>（低置信标记阈值）—— 识别置信度低于此值（默认 0.55）的词会被标记为 <strong>검토 필요</strong>（需复核）。范围 0.35–0.9；调高会标记出更多词。参见<strong>复核与校正</strong>。</li>

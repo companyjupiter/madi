@@ -51,6 +51,12 @@
 .transcript-edit-actions { display: flex; gap: 6px; }
 .transcript-edit-actions button { border: 1px solid var(--separator); border-radius: 5px; padding: 2px 8px; background: var(--surface-raised); }
 .transcript-translation { font-size: calc(var(--transcript-font-size) * .875); color: var(--text-primary); opacity: .85; letter-spacing: -.2px; white-space: pre-wrap; }
+.transcript-row textarea.transcript-translation { font-size: calc(var(--transcript-font-size) * .875); }
+.transcript-translation-row { display: flex; align-items: baseline; gap: 6px; }
+.transcript-translation-edit { display: flex; align-self: center; margin-left: auto; flex-shrink: 0; color: var(--text-secondary); opacity: 0; }
+.transcript-translation-edit .asset-icon { width: 13px; height: 13px; mask-image: url('/assets/pen.svg'); }
+.transcript-translation-row:hover .transcript-translation-edit, .transcript-translation-edit:focus-visible { opacity: 1; }
+.transcript-translation-row:hover .transcript-translation-edit:disabled { opacity: .35; }
 .transcript-translation.stale { color: var(--text-tertiary); }
 .transcript-live-tail { color: var(--text-tertiary); }
 .transcript-first-preview { color: var(--text-secondary); }
