@@ -88,7 +88,7 @@ Mac 앱 기준입니다. Windows에서 되는 기능은 [지원 플랫폼](#지�
 - 마이크, 시스템 오디오(Teams, Zoom, 브라우저 탭), 또는 둘 다를 실시간 전사하고, 오디오와
   영상 파일도 전사합니다.
 - 화자 분리, 단어 타임스탬프, 언어 자동 감지, 화자 이름, 본문 편집.
-- Markdown, SRT, VTT, JSON, CSV 내보내기.
+- Markdown, SRT, VTT, 일반 텍스트, JSON 내보내기.
 - 로컬 DNA3.0 언어 모델로 번역과 5분·10분 단위 요약.
 - 앱 UI는 한국어, 영어, 일본어. 매뉴얼은 중국어까지 4개 언어.
 
@@ -548,7 +548,10 @@ M3 +2.3 MB/분 수정; 회귀용 `LEAK_CHECK` DebugAllocator 빌드).
 화자 id 상한(D1), 타사 파인튜닝 가중치 드롭인, 가중치 매핑 madvise. 엔진 센트로이드 병합은
 아직 후보.
 
-### macOS 앱 (`apps/macos/Sovereign`, SwiftUI; 헤드리스 코어는 `Package.swift`)
+### 1.0.0 이전의 SwiftUI 앱 (`apps/macos/Sovereign`, 헤드리스 코어는 `Package.swift`)
+
+지금 배포하는 앱은 `apps/desktop`입니다. 아래 기능이 모두 옮겨지지는 않았습니다. 예를 들어 질의응답,
+액션 아이템, 성문, 받아쓰기는 1.0에 없습니다.
 
 | 자산 | 하는 일 | 정본 |
 |---|---|---|

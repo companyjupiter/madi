@@ -14,7 +14,7 @@ Madi 自身的代码以 **Apache License 2.0**（Apache-2.0）开源。本许可
 | **WeSpeaker** ResNet34 | 说话人分离（声纹嵌入） | 随 App 打包 | 工具包 Apache-2.0 · 权重 CC BY 4.0 |
 | **Silero VAD** | 判定发言段与静音段 | 随 App 打包 | MIT |
 | **pyannote** segmentation-3.0 | 检测重叠发言段 | 随 App 打包 | MIT |
-| **DNA3.0-2B / 4B**（dnotitia · 基于 Qwen3.5） | 设备端翻译、摘要与问答 | 使用时下载 | Apache-2.0 |
+| **DNA3.0-2B / 4B**（dnotitia · 基于 Qwen3.5） | 设备端翻译、AI 校正与摘要 | 使用时下载 | Apache-2.0 |
 | **Sparkle** | App 自动更新 | 随 App 打包 | MIT |
 
 ## MIT License 组件

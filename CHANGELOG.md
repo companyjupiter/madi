@@ -9,6 +9,9 @@ release and provenance policy.
 
 - The documentation now covers Windows x64, which transcribes WAV files with word
   timestamps. There is no published Windows download yet; build it from source.
+- The user manual now matches the current Mac app. It no longer describes the
+  command palette, meeting Q&A, recap cards, live summaries and other features
+  that are not in 1.0.
 
 ## [1.0.1] — 2026-12-23
 

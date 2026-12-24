@@ -90,7 +90,7 @@ This list describes the Mac app. [Platforms](#platforms) shows what Windows has.
   tab), or both, and transcription of imported audio and video files.
 - Speaker diarization, word timestamps, language auto-detection, speaker names,
   inline editing.
-- Export to Markdown, SRT, VTT, JSON and CSV.
+- Export to Markdown, SRT, VTT, plain text and JSON.
 - On-device translation, and summaries in 5- or 10-minute sections, run by a
   local DNA3.0 language model.
 - App UI in Korean, English and Japanese; the manual also in Chinese.
@@ -115,8 +115,8 @@ application without those binaries:
 MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh
 ```
 
-That source-only bundle supports transcription and export; translation, summaries,
-Q&amp;A and AI titles require the omitted runners. See
+That source-only bundle supports transcription and export; translation and
+summaries require the omitted runners. See
 [source and licensing provenance](docs/PROVENANCE.md) for the exact boundary.
 
 ## Where things are
@@ -414,7 +414,10 @@ Refuted and recorded: previous-text conditioning (S3), decode-occupancy levers (
 int8 prefill, engine-side speaker-id cap (D1), fine-tuned third-party weights as a
 drop-in, madvise on the weight mapping, an engine centroid merge is still a candidate.
 
-### macOS app (`apps/macos/Sovereign`, SwiftUI; headless core in `Package.swift`)
+### SwiftUI app before 1.0.0 (`apps/macos/Sovereign`; headless core in `Package.swift`)
+
+The published app is now `apps/desktop`. Not everything below was carried over: Q&A,
+action items, voiceprints and dictation, for example, are not in 1.0.
 
 | asset | what it does | canon |
 |---|---|---|
