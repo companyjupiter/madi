@@ -21,6 +21,18 @@ Requirements: an Apple Silicon Mac, macOS 14 or later, Xcode command-line tools
 The build accepts only the version in `.zigversion`. If yours differs, set `ZIG`
 to the path of a matching compiler.
 
+The current app is the Tauri app in `apps/desktop`. It also needs Rust, Node 24 or newer
+and `jq`:
+
+```sh
+apps/macos/scripts/fetch_runtime_assets.sh   # once
+MADI_VERSION="$(cat VERSION)" MADI_BUILD=1 apps/desktop/scripts/make_release_app.sh out   # → out/Madi.app
+cargo test --locked
+cd apps/desktop && npm ci && npm run test:ui
+```
+
+The SwiftUI app from before 1.0.0 still builds, and its core tests still run in CI:
+
 ```sh
 apps/macos/scripts/fetch_runtime_assets.sh   # once: seven small runtime assets, SHA-256 pinned
 apps/macos/scripts/make_app.sh               # builds the engine if needed → apps/macos/build/Madi.app

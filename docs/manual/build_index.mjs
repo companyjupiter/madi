@@ -122,10 +122,10 @@ const CREDITS = 'Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResN
   + '· DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)';
 
 const UI = {
-  ko: { brand: 'Madi 사용자 매뉴얼', tagline: '온디바이스 회의 인텔리전스', toc: '목차', foot: '모든 처리는 이 Mac에서 — 전사·번역·요약이 기기를 떠나지 않습니다.<br><br>' + CREDITS + '<br>변경 사실을 포함한 전체 고지는 <b>10 · 오픈소스 라이선스</b>를 보십시오.' },
-  en: { brand: 'Madi User Manual', tagline: 'On-device meeting intelligence', toc: 'Contents', foot: 'Everything runs on this Mac — transcripts, translation and summaries never leave the device.<br><br>' + CREDITS + '<br>Full notices, including the change notice, are in <b>10 · Open-Source Licenses</b>.' },
-  ja: { brand: 'Madi ユーザーマニュアル', tagline: 'オンデバイス会議インテリジェンス', toc: '目次', foot: 'すべての処理はこの Mac 内で — 文字起こし・翻訳・要約はデバイスから外に出ません。<br><br>' + CREDITS + '<br>変更の告知を含む全文は <b>10 · オープンソースライセンス</b> をご覧ください。' },
-  zh: { brand: 'Madi 用户手册', tagline: '设备端会议智能', toc: '目录', foot: '所有处理都在这台 Mac 上 — 转写、翻译与摘要不会离开设备。<br><br>' + CREDITS + '<br>包含变更告知的完整声明请见 <b>10 · 开源许可</b>。' },
+  ko: { brand: 'Madi 사용자 매뉴얼', tagline: '온디바이스 회의 인텔리전스', toc: '목차', foot: '모든 처리는 내 컴퓨터에서 — 전사·번역·요약이 기기를 떠나지 않습니다.<br><br>' + CREDITS + '<br>변경 사실을 포함한 전체 고지는 <b>10 · 오픈소스 라이선스</b>를 보십시오.' },
+  en: { brand: 'Madi User Manual', tagline: 'On-device meeting intelligence', toc: 'Contents', foot: 'Everything runs on your computer — transcripts, translation and summaries never leave the device.<br><br>' + CREDITS + '<br>Full notices, including the change notice, are in <b>10 · Open-Source Licenses</b>.' },
+  ja: { brand: 'Madi ユーザーマニュアル', tagline: 'オンデバイス会議インテリジェンス', toc: '目次', foot: 'すべての処理はお使いのコンピューター内で — 文字起こし・翻訳・要約はデバイスから外に出ません。<br><br>' + CREDITS + '<br>変更の告知を含む全文は <b>10 · オープンソースライセンス</b> をご覧ください。' },
+  zh: { brand: 'Madi 用户手册', tagline: '设备端会议智能', toc: '目录', foot: '所有处理都在你的电脑上 — 转写、翻译与摘要不会离开设备。<br><br>' + CREDITS + '<br>包含变更告知的完整声明请见 <b>10 · 开源许可</b>。' },
 };
 
 const navFor = (lang) => data[lang].map((s, n) =>

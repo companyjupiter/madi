@@ -23,17 +23,17 @@ Two places, same setting — use whichever is handy.
 - **First screen → 회의 정보 → 출력 언어** (Meeting info → Output language) — as you start a meeting.
 - **설정 (⌘,) → 번역 → 실시간 번역 (다중 대상)** (Settings → Translation → Live translation, multi-target) — toggles for 한국어 / English / 日本語 / 中文.
 
-Every line is translated into all the languages you pick and shown directly under the original, each tagged with its language. The source language is excluded automatically.
+Every line is translated into all the languages you pick and shown directly under the original. The source language is excluded automatically.
 
 **Note**
 - You can pick **up to 3** output languages.
 - Without the translation model you can't pick output languages at all.
 
-## Translations type themselves out
+## When translations appear
 
-Madi doesn't wait for a translation to be finished. Words fill in on screen as they're generated. A cursor **▍** blinks at the end of a line still being written, so you know it's continuing rather than truncated.
+In the transcript, a line's translation appears once that line is settled. If you edit the line, the old translation stays dimmed until the new one is ready.
 
-While someone is still speaking, an interim translation appears first, marked **진행 중** (in progress). When the line is finalized the interim smoothly becomes the final translation — and the interim stays on screen until the final arrives, so translations never blink out.
+The **caption overlay** is quicker: while someone is still speaking it shows an interim translation marked **진행 중** (in progress), and keeps it on screen until the final one arrives.
 
 ## Face-to-face interpreting — bidirectional
 

@@ -4,7 +4,7 @@ Madi のコードはほぼすべて自社開発ですが、5 つのサードパ�
 
 ## Madi のライセンス
 
-Madi 自体のコードは **Apache License 2.0**（Apache-2.0）で公開されているオープンソースです。このライセンスは Madi 1.0.0 以降のすべてのバージョンに適用され、0.4.0 と 0.4.1 は AGPL-3.0-only で配布されました。商用利用を含め、誰でも使用・調査・改変・再配布できます。再配布する場合は、ライセンスと告知を残し、変更した内容を明記する必要があります。ソースコードは `github.com/companyjupiter/madi` にあり、ライセンス全文はアプリに同梱の `LICENSE` ファイルにあります。標準アプリに含まれる翻訳エンジン（`translate-engine-2b`、`translate-engine-4b`）は、独自のバイナリライセンスで提供されるソース非公開の別プログラムで、このライセンスの対象外です。そのため標準 DMG は全体がオープンソースの成果物ではなく、複数ライセンスの集合です。`MADI_BUNDLE_TRANSLATE_ENGINES=0` でソースのみのバンドルをビルドできますが、その構成では翻訳・要約・質疑応答は利用できません。
+Madi 自体のコードは **Apache License 2.0**（Apache-2.0）で公開されているオープンソースです。このライセンスは Madi 1.0.0 以降のすべてのバージョンに適用され、0.4.0 と 0.4.1 は AGPL-3.0-only で配布されました。商用利用を含め、誰でも使用・調査・改変・再配布できます。再配布する場合は、ライセンスと告知を残し、変更した内容を明記する必要があります。ソースコードは `github.com/companyjupiter/madi` にあり、ライセンス全文はアプリに同梱の `LICENSE` ファイルにあります。標準アプリに含まれる翻訳エンジン（`translate-engine-2b`、`translate-engine-4b`）は、独自のバイナリライセンスで提供されるソース非公開の別プログラムで、このライセンスの対象外です。そのため標準 DMG は全体がオープンソースの成果物ではなく、複数ライセンスの集合です。`MADI_BUNDLE_TRANSLATE_ENGINES=0` でソースのみのバンドルをビルドできますが、その構成では翻訳と要約は利用できません。
 
 ## コンポーネント一覧
 
@@ -67,7 +67,7 @@ Sparkle に含まれる外部コード（bsdiff、sais-lite、ed25519、SUSignat
 
 ## Apache License 2.0 のコンポーネント
 
-- **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · ベースモデル Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B`（ベース `Qwen/Qwen3.5-4B`）、`dnotitia/DNA3.0-2B`（ベース `Qwen/Qwen3.5-2B`）。dnotitia が Qwen3.5 を韓国語中心にポストトレーニングしたオンデバイス LLM で、リアルタイム翻訳と会議の要約・質疑応答に使用します。
+- **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · ベースモデル Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B`（ベース `Qwen/Qwen3.5-4B`）、`dnotitia/DNA3.0-2B`（ベース `Qwen/Qwen3.5-2B`）。dnotitia が Qwen3.5 を韓国語中心にポストトレーニングしたオンデバイス LLM で、リアルタイム翻訳と会議の要約に使用します。
 - **WeSpeaker** ツールキットおよびモデルアーキテクチャ — Copyright (c) the WeSpeaker authors — `wenet-e2e/wespeaker`。事前学習済みの重みについては下の CC BY 4.0 の項をご覧ください。
 
 Apache License 2.0 の全文: [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)

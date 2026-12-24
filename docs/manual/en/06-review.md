@@ -9,24 +9,23 @@ Once a transcript is done you can read it clean, or go in close and fix it. Madi
 The toggle at the top of the window switches between two views.
 
 - **내용** (Content) — a clean read, no timecodes or markers.
-- **상세** (Detail) — adds timecodes, low-confidence words (amber), and speaker-overlap markers (**⟨+name 겹침⟩**).
+- **상세** (Detail) — adds timecodes and low-confidence words (amber).
 
 Reviewing and editing happen in the **상세** (Detail) view.
 
 ## Editing a line
 
-1. **Double-click** the line you want to fix (or press the pencil button in **상세** view, tooltip **"이 문장 편집"** / Edit this line).
-2. Double-clicking from **내용** view switches to **상세** automatically and opens the editor.
+1. In **상세** view, **double-click** the line you want to fix, or press its pencil button (tooltip **"이 문장 편집"** / Edit this line).
+2. Double-clicking in **내용** view only switches to **상세**. Double-click the line again there to edit it.
 3. Fix the text and press **저장** (Save, ⌘↩). To back out, press **취소** (Cancel, Esc).
 4. Edited lines are marked **편집됨** (Edited).
 
 When you edit the source, any translation still being generated from the old text is discarded and re-run against your corrected text. Late-arriving AI results never overwrite your correction.
 
-## Correcting translations
+## Translations and exports
 
-**Double-click** a finalized translation to open a **번역 교정** (Translation correction) field and fix that language's translation directly.
+You cannot edit a translation directly in this version. Correct the source line and Madi translates it again.
 
-- Saved translations get a pencil mark, and the other languages in a multi-target translation are left alone.
 - Corrected source text, translations and speaker names are saved into Markdown and JSON, and translations survive reopening a Markdown transcript.
 - SRT/VTT always use the final corrected source text.
 
@@ -36,7 +35,7 @@ The **상세** view highlights words recognized below the confidence threshold (
 
 1. The bar at the top shows **검토 필요 N개** (N words need review) and your position (**N/total**).
 2. Use **∧** (previous flagged word) and **∨** (next flagged word) to jump between them.
-3. Check each one and fix it in place if needed.
+3. Click an amber word to open a small box, type the right word and press **적용 후 다음** (Apply & next). The box moves on to the next word.
 
 Adjust the threshold under **설정 (⌘,) → 저장 → 음성 인식** (Settings → Save → Speech recognition), **저신뢰 표시 기준 (VAD)**. Raising it flags more words.
 

@@ -88,7 +88,7 @@
 <a class="nav-link" data-target="ko-05-summary"><span class="nav-num">05</span>AI 요약</a>
 <a class="nav-link" data-target="ko-06-review"><span class="nav-num">06</span>검토와 교정</a>
 <a class="nav-link" data-target="ko-07-workspace"><span class="nav-num">07</span>작업 폴더와 내보내기</a>
-<a class="nav-link" data-target="ko-08-dictation"><span class="nav-num">08</span>시스템 받아쓰기 (추후 제공)</a>
+<a class="nav-link" data-target="ko-08-windows"><span class="nav-num">08</span>Windows에서 쓰기</a>
 <a class="nav-link" data-target="ko-09-settings"><span class="nav-num">09</span>설정</a>
 <a class="nav-link" data-target="ko-10-open-source"><span class="nav-num">10</span>오픈소스 라이선스</a>
 <a class="nav-link" data-target="ko-11-eight-gb-guide"><span class="nav-num">11</span>8GB Mac 사용 가이드</a></nav><main class="content"><section id="ko-01-getting-started" class="doc"><div class="doc-num">01</div><h1 class="doc-title">시작하기</h1><p>Madi(마디)에 오신 것을 환영합니다. Madi는 회의를 <strong>전부 이 Mac 안에서</strong> 받아쓰고 옮기는 앱입니다. 실시간 받아쓰기, 오디오·영상 파일 전사, 화자 분리, 온디바이스 번역까지 — 모든 처리가 여러분의 Mac 안에서 일어납니다.</p>
@@ -100,13 +100,12 @@
 <li><strong>온디바이스 번역·통역</strong> — 한국어·English·日本語·中文을 실시간으로 옮기고, 화면 위 자막으로 띄웁니다.</li>
 <li><strong>AI 요약</strong> — 전사가 끝나면 5분 또는 10분 단위로 짧게 요점을 정리합니다.</li>
 <li><strong>검토와 교정</strong> — 잘못 들은 단어를 찾아 고치고, 고친 내용을 기억해 다음 회의에 적용합니다.</li>
-<li><strong>시스템 받아쓰기</strong> <em>(추후 제공)</em> — 어느 앱에서나 단축키를 누르고 말하면 그 자리에 글로 들어가는 기능을 준비 중입니다.</li>
 </ul>
 <h3 id="100-온디바이스-내-데이터는-mac을-떠나지-않습니다">100% 온디바이스 — 내 데이터는 Mac을 떠나지 않습니다</h3>
 <p>Madi의 핵심 약속은 <strong>주권(sovereign)</strong> 입니다. 음성도, 전사문도, 번역도 클라우드로 전송되지 않습니다. 모델을 받아 둔 뒤에는 인터넷이 끊겨 있어도 동작합니다. 회의 내용은 오로지 여러분의 기기 안에만 존재합니다.</p>
 <h2 id="시스템-요구-사항">시스템 요구 사항</h2>
 <table><thead><tr><th>항목</th><th>최소</th><th>비고</th></tr></thead><tbody><tr><td>Mac</td><td><strong>Apple Silicon (M1 이상)</strong></td><td>Intel Mac은 지원하지 않습니다 (arm64 전용)</td></tr><tr><td>macOS</td><td><strong>14.0 (Sonoma) 이상</strong></td><td></td></tr><tr><td>메모리</td><td><strong>8 GB 이상</strong></td><td>최소 기준 기기는 M1 MacBook Air 8GB입니다</td></tr><tr><td>저장 공간</td><td><strong>약 1 GB</strong> (전사만)</td><td>번역까지 쓰면 8GB Mac은 +1.31 GB, 16GB 이상은 +2.78 GB</td></tr><tr><td>인터넷</td><td>모델 최초 다운로드 때만</td><td>이후에는 오프라인으로 동작합니다</td></tr></tbody></table>
-<p>이 설명서는 Mac 앱을 다룹니다. Windows x64에서는 WAV 파일 전사만 할 수 있고, 아직 공개된 설치 파일 없이 소스에서 빌드해야 합니다. 자세한 내용은 <a href="https://github.com/companyjupiter/madi/blob/main/README_KR.md#지원-플랫폼">README</a>를 보십시오.</p>
+<p>이 설명서는 대부분 Mac 앱을 다룹니다. Windows x64에서는 WAV 파일을 전사할 수 있습니다. <strong>Windows에서 쓰기</strong> 장을 보십시오.</p>
 <p>8 GB Mac은 정식 지원 대상이며, Madi가 자동으로 저메모리 프로필을 적용합니다 — <strong>8GB Mac 사용 가이드</strong> 장을 보십시오.</p>
 <h2 id="모델-안내">모델 안내</h2>
 <p>Madi는 두 종류의 AI 모델을 씁니다.</p>
@@ -130,9 +129,14 @@
 <ul>
 <li><strong>마이크</strong> — 녹음할 때. 녹음을 처음 시작할 때 요청합니다.</li>
 <li><strong>화면 기록</strong> — 시스템 오디오(Mac에서 재생되는 소리, 예: Zoom·Teams·YouTube)를 녹음할 때만. macOS가 오디오 캡처를 화면 기록 권한으로 묶어두기 때문이며, <strong>화면은 저장하지 않습니다.</strong></li>
-<p>(<strong>손쉬운 사용(Accessibility)</strong> 권한은 <strong>시스템 받아쓰기</strong>(추후 제공)에만 필요하며, 현재 베타에서는 요청하지 않습니다.)</p>
 </ul>
 <p>권한을 거부했다가 나중에 켜고 싶으면 <strong>시스템 설정 → 개인정보 보호 및 보안</strong>에서 해당 항목(마이크 / 화면 기록)을 찾아 Madi를 켜면 됩니다.</p>
+<h2 id="설치">설치</h2>
+<ul>
+<li><strong>내려받기:</strong> <a href="https://github.com/companyjupiter/madi/releases/latest">GitHub Releases</a>에서 DMG를 받아 열고 <strong>Madi</strong>를 응용 프로그램 폴더로 끌어다 놓습니다.</li>
+<li><strong>Homebrew:</strong> 터미널에서 <code>brew install --cask companyjupiter/tap/madi</code>를 실행합니다. 나중에 지우려면 <code>brew uninstall --cask madi</code>를 실행합니다. 회의록과 모델은 남습니다.</li>
+</ul>
+<p>Madi는 Developer ID로 서명하고 Apple 공증을 받았습니다. 0.4.1 이하 버전을 쓰고 있다면 위 방법으로 새 버전을 한 번 설치하십시오. 그다음부터는 앱 안에서 업데이트됩니다.</p>
 <h2 id="처음-실행-빠른-시작">처음 실행 빠른 시작</h2>
 <ol>
 <li>Madi를 열면 <strong>이 Mac에 맞게 Madi 준비하기</strong>가 나타납니다. 다운로드는 아직 시작되지 않습니다.</li>
@@ -142,22 +146,21 @@
 <li>모델 준비가 끝나면 <strong>회의 정보</strong>에서 입력 언어·회의 모드·화자 수를 고르고, <strong>지금 녹음 시작</strong>을 누르거나 오디오·영상 파일을 끌어다 놓습니다.</li>
 <li><strong>정지</strong>를 누르면 거기까지의 기록이 정리됩니다. 자동저장이 켜져 있으면 파일로 저장됩니다.</li>
 </ol>
-<blockquote>기존에 Whisper Q8이 설치된 사용자는 업데이트 후에도 온보딩을 다시 거치지 않습니다. 8GB 전용 상세 가이드는 모델 온보딩과 겹치지 않게 이후 실행에서 최초 한 번 열립니다.</blockquote>
 <h2 id="창-구조">창 구조</h2>
 <p>녹음이 시작되면 창은 세 칸으로 나뉩니다.</p>
 <ul>
-<li><strong>왼쪽 — 세션 패널</strong>: 녹음 버튼(일시 정지·정지), 총 시간, 화자 막대. 설정(톱니)도 여기 있습니다.</li>
+<li><strong>왼쪽 — 세션 패널</strong>: 일시 정지·정지 버튼, 입력 마이크, 총 시간. 설정(톱니)도 여기 있습니다.</li>
 <li><strong>가운데 — 전사문</strong>: 받아쓴 내용. 여기서 읽고 고칩니다.</li>
-<li><strong>오른쪽 — 작업 폴더 탐색기</strong>: 지난 회의 목록, 자동저장 스위치, 저장 폴더, 내보내기.</li>
+<li><strong>오른쪽 — 작업 폴더 탐색기</strong>: 지난 회의 목록, 통계, 자동저장 스위치, 저장 폴더, 내보내기. 녹음 중에는 보이지 않습니다.</li>
 </ul>
 <h2 id="단축키">단축키</h2>
-<table><thead><tr><th>단축키</th><th>하는 일</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>설정 열기</td></tr><tr><td><strong>⌘R</strong></td><td>녹음 시작 / 정지</td></tr><tr><td><strong>⌘P</strong></td><td>일시 정지 / 재개</td></tr></tbody></table>
+<table><thead><tr><th>단축키</th><th>하는 일</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>설정 열기</td></tr><tr><td><strong>⌘R</strong></td><td>녹음 시작 / 정지</td></tr><tr><td><strong>⌘P</strong></td><td>일시 정지 / 재개</td></tr><tr><td><strong>Esc</strong></td><td>녹음 전 카운트다운 취소</td></tr></tbody></table>
 <h2 id="업데이트와-버전">업데이트와 버전</h2>
 <ul>
 <li><strong>Madi → Check for Updates…</strong> — 새 버전이 있는지 확인하고 설치합니다.</li>
 <li><strong>Madi → About Madi</strong> — 버전을 보여 줍니다.</li>
 </ul>
-<p>준비 완료입니다. 더 자세한 내용은 녹음, 화자, 번역, 받아쓰기, 설정 등 다른 페이지를 참고하세요.</p></section>
+<p>준비 완료입니다. 녹음, 화자, 번역, 요약, 교정, 설정은 각 장을 참고하십시오.</p></section>
 <section id="ko-02-recording" class="doc"><div class="doc-num">02</div><h1 class="doc-title">녹음과 전사</h1><p>Madi는 회의 음성을 실시간으로 받아 적고, 이미 녹음된 오디오·영상 파일도 전사합니다. 모든 처리는 이 Mac 안에서만 이루어지며, 전사 내용은 기기를 떠나지 않습니다.</p>
 <h2 id="첫-화면-회의-정보와-시작하기">첫 화면 — 회의 정보와 시작하기</h2>
 <p>앱을 열면 첫 화면이 두 칸으로 나뉩니다. 왼쪽에서 <strong>이번 회의가 어떤 회의인지</strong> 알려 주고, 오른쪽에서 <strong>시작</strong>합니다.</p>
@@ -193,8 +196,8 @@
 <h2 id="시스템-오디오-캡처-zoom-teams-영상">시스템 오디오 캡처 (Zoom·Teams·영상)</h2>
 <p>Mac에서 재생되는 소리(온라인 회의, 영상 등)를 그대로 전사할 수 있습니다.</p>
 <ol>
-<li><strong>설정(⌘,) → 녹음 → 입력</strong>으로 갑니다.</li>
-<li><strong>음원</strong>에서 입력 방식을 고릅니다.</li>
+<li>첫 화면에서 <strong>지금 녹음 시작</strong> 옆의 마이크 메뉴를 엽니다. <strong>설정(⌘,) → 녹음 → 입력</strong>에서도 고를 수 있습니다.</li>
+<li>입력 방식을 고릅니다.</li>
 <ul>
 <li><strong>마이크</strong> — 내 앞의 소리만</li>
 <li><strong>시스템 오디오</strong> — Zoom·Teams·Slack·YouTube 등 Mac에서 재생되는 소리</li>
@@ -216,13 +219,13 @@
 </ol>
 <p><strong>참고</strong></p>
 <ul>
-<li>파일을 놓기만 해서는 전사가 시작되지 않습니다. <strong>파일로 시작하기</strong>를 눌러야 시작합니다. 그 사이에 회의 정보를 고쳐도 됩니다.</li>
-<li>영상(mp4·mov·m4v·mkv·webm·avi 등)의 음성은 자동으로 추출됩니다. 별도 변환이 필요 없습니다.</li>
+<li>첫 화면에서는 파일을 놓기만 해서는 전사가 시작되지 않습니다. <strong>파일로 시작하기</strong>를 눌러야 합니다. 그 사이에 회의 정보를 고쳐도 됩니다. 전사문이 열려 있을 때 파일을 놓으면 바로 전사를 시작합니다.</li>
+<li>영상(mp4·mov·m4v 등)의 음성은 자동으로 추출됩니다. macOS가 해독할 수 있는 형식만 열립니다. mkv와 webm은 먼저 다른 형식으로 변환하십시오.</li>
 <li>파일 전사에서만 쓸 수 있는 기능이 있습니다 — 줄별 <strong>오디오 재생</strong>과 <strong>귀로 검토</strong>. (<strong>검토와 교정</strong>, <strong>작업 폴더와 내보내기</strong> 참고.)</li>
 </ul>
 <h2 id="회의-모드">회의 모드</h2>
-<p>회의의 성격에 맞춰 화자 수와 강조 항목을 한 번에 맞춰 주는 프리셋입니다. 첫 화면 <strong>회의 정보 → 회의 모드</strong>에서 고릅니다.</p>
-<table><thead><tr><th>모드</th><th>맞춰 주는 것</th></tr></thead><tbody><tr><td><strong>일반</strong></td><td>기본 설정 · 발화자 자동 감지</td></tr><tr><td><strong>1:1</strong></td><td>발화자 2명 · 결정과 후속 조치 강조</td></tr><tr><td><strong>스탠드업</strong></td><td>발화자 자동 · 액션과 블로커 강조</td></tr><tr><td><strong>인터뷰</strong></td><td>발화자 2명 · 질문·답변 흐름 보존</td></tr><tr><td><strong>강의</strong></td><td>화자 분리 끔 · 핵심 요점 위주 정리 — 단독 발표용</td></tr></tbody></table>
+<p>회의에 맞게 화자 분리와 화자 수를 한 번에 정하는 프리셋입니다. 첫 화면 <strong>회의 정보 → 회의 모드</strong>에서 고릅니다. 고른 뒤에도 각각 바꿀 수 있습니다.</p>
+<table><thead><tr><th>모드</th><th>맞춰 주는 것</th></tr></thead><tbody><tr><td><strong>일반</strong></td><td>화자 분리 켬 · 화자 수 자동</td></tr><tr><td><strong>1:1</strong></td><td>화자 분리 켬 · 2명</td></tr><tr><td><strong>스탠드업</strong></td><td>화자 분리 켬 · 화자 수 자동</td></tr><tr><td><strong>인터뷰</strong></td><td>화자 분리 켬 · 2명</td></tr><tr><td><strong>강의</strong></td><td>화자 분리 끔 — 단독 발표용</td></tr></tbody></table>
 <p><strong>참고</strong></p>
 <ul>
 <li>회의 모드는 녹음을 <strong>시작하기 전에</strong> 골라야 합니다. 녹음 중에는 잠깁니다.</li>
@@ -234,7 +237,7 @@
 <p>화면 상단의 토글로 두 가지 보기를 오갑니다.</p>
 <ul>
 <li><strong>내용</strong> — 깨끗한 회의록 읽기 보기 (기본값). 읽기에 집중할 때 좋습니다.</li>
-<li><strong>상세</strong> — 시각(타임코드), 신뢰도가 낮은 단어(호박색 강조), 발언 겹침 표시까지 보여 줍니다. 검토·수정할 때 좋습니다.</li>
+<li><strong>상세</strong> — 시각(타임코드)과 신뢰도가 낮은 단어(호박색 강조)까지 보여 줍니다. 검토·수정할 때 좋습니다.</li>
 </ul>
 <p>글자 크기는 상단의 <strong>A− / A+</strong> 버튼으로 조절합니다.</p>
 <h2 id="개인정보">개인정보</h2>
@@ -243,8 +246,8 @@
 <h2 id="자동-화자-분리">자동 화자 분리</h2>
 <p>녹음·전사가 진행되는 동안 Madi는 발언을 화자별로 자동으로 나눕니다.</p>
 <ul>
-<li>각 화자에게 고유한 <strong>색</strong>과 <strong>화자 N</strong> 라벨이 붙습니다.</li>
-<li>왼쪽 패널의 <strong>화자 막대</strong>가 회의 흐름에서 누가 언제 말했는지를 한 줄로 보여 줍니다.</li>
+<li>각 화자에게 고유한 <strong>색</strong>과 <strong>Speaker N</strong> 라벨이 붙습니다.</li>
+<li>목소리를 충분히 듣기 전에는 번호 대신 <strong>화자분리중…</strong> 이 표시됩니다.</li>
 </ul>
 <p><strong>참고</strong></p>
 <ul>
@@ -269,7 +272,7 @@
 </ul>
 <h2 id="화자-이름-지정">화자 이름 지정</h2>
 <ol>
-<li>전사에서 화자 이름(예: <strong>화자 1</strong>)이나 화자 칩을 클릭합니다.</li>
+<li>전사에서 화자 이름(예: <strong>Speaker 1</strong>)을 클릭합니다.</li>
 <li><strong>이름 (예: 김부장)</strong> 입력란에 실제 이름을 입력합니다.</li>
 <li><strong>저장</strong>을 누릅니다. 입력한 이름이 <strong>그 화자의 모든 발언과 내보내기</strong>에 적용됩니다.</li>
 </ol>
@@ -286,10 +289,10 @@
 <li>하드웨어에 맞게 선택된 DNA3.0 번역 모델이 있어야 씁니다.</li>
 </ul>
 <h2 id="발언-겹침-표시">발언 겹침 표시</h2>
-<p>두 사람이 동시에 말하면 <strong>상세</strong> 보기에 <strong>⟨+이름 겹침⟩</strong> 표시가 나타나, 그 구간에 끼어든 두 번째 화자를 알려 줍니다.</p>
+<p>두 사람이 동시에 말하면 저장된 <strong>Markdown</strong> 회의록의 해당 줄에 <strong>⟨+이름 겹침⟩</strong> 표시가 붙어, 끼어든 두 번째 화자를 알려 줍니다.</p>
 <p><strong>참고</strong></p>
 <ul>
-<li>겹침 표시는 <strong>상세</strong> 보기에서만 나타납니다. 화면 상단에서 <strong>내용 → 상세</strong>로 전환하세요.</li>
+<li>앱 화면에는 이 표시가 나타나지 않습니다.</li>
 <li><strong>설정(⌘,) → 녹음 → 화자</strong>의 <strong>중첩 발화 감지</strong>가 켜져 있어야 합니다.</li>
 </ul></section>
 <section id="ko-04-translation" class="doc"><div class="doc-num">04</div><h1 class="doc-title">실시간 번역·통역</h1><p>Madi의 번역은 100% 기기 안에서 동작합니다. 클라우드도, 계정도 필요 없습니다. 회의가 진행되는 동안 각 발화를 한국어·영어·일본어·중국어로 즉시 옮겨 원문 아래에 함께 보여 줍니다. 8GB Mac은 DNA3.0-2B, 16GB 이상은 DNA3.0-4B를 자동으로 사용합니다.</p>
@@ -308,15 +311,15 @@
 <li><strong>첫 화면 → 회의 정보 → 출력 언어</strong> — 회의를 시작하며 바로.</li>
 <li><strong>설정(⌘,) → 번역 → 실시간 번역 (다중 대상)</strong> — 한국어 / English / 日本語 / 中文 토글.</li>
 </ul>
-<p>선택한 모든 언어로 각 줄을 한꺼번에 번역해 원문 바로 아래에 표시하며, 각 번역에는 언어 태그가 붙습니다. 원문과 같은 언어는 자동으로 제외됩니다.</p>
+<p>선택한 모든 언어로 각 줄을 한꺼번에 번역해 원문 바로 아래에 표시합니다. 원문과 같은 언어는 자동으로 제외됩니다.</p>
 <p><strong>참고</strong></p>
 <ul>
 <li>출력 언어는 <strong>최대 3개</strong>까지 고를 수 있습니다.</li>
 <li>번역 모델이 없으면 출력 언어를 고를 수 없습니다.</li>
 </ul>
-<h2 id="번역이-타이핑되듯-나타납니다">번역이 타이핑되듯 나타납니다</h2>
-<p>번역이 다 만들어질 때까지 기다리지 않습니다. Madi는 단어가 생성되는 대로 화면에 바로바로 채워 넣습니다. 아직 쓰는 중인 줄 끝에는 커서 <strong>▍</strong> 가 깜빡여, 잘린 문장이 아니라 계속 이어지는 중임을 알려 줍니다.</p>
-<p>말하는 도중에도 임시 번역이 먼저 뜨고 <strong>진행 중</strong> 으로 표시됩니다. 그 줄이 확정되면 임시 번역이 정식 번역으로 자연스럽게 바뀌며, 확정 번역이 도착할 때까지 임시 번역이 화면에 그대로 남아 있어 “번역이 잠깐 사라지는” 공백이 없습니다.</p>
+<h2 id="번역이-나타나는-때">번역이 나타나는 때</h2>
+<p>전사 화면에서는 한 줄이 확정되면 그 줄의 번역이 나타납니다. 줄을 고치면 새 번역이 나올 때까지 이전 번역이 흐리게 남아 있습니다.</p>
+<p><strong>자막 오버레이</strong>는 더 빠릅니다. 말하는 도중에도 임시 번역을 <strong>진행 중</strong>으로 표시하고, 확정 번역이 올 때까지 화면에 남겨 둡니다.</p>
 <h2 id="대면-통역-양방향-언어">대면 통역 — 양방향 언어</h2>
 <p>Madi는 서로 다른 언어를 쓰는 두 사람의 대면 대화(예: 한국인 직원과 일본인·중국인 손님)를 위해 설계되었습니다.</p>
 <p><strong>출력 언어로 <code>한국어</code>와 다른 언어 하나만</strong> 켜면 (예: 한국어 + 일본어) 양방향 통역 모드가 됩니다.</p>
@@ -384,21 +387,20 @@
 <p>화면 상단의 전환 스위치로 두 가지 보기를 오갑니다.</p>
 <ul>
 <li><strong>내용</strong> — 시각·표시 없이 깨끗하게 읽는 기본 보기.</li>
-<li><strong>상세</strong> — 타임코드, 저신뢰 단어(호박색 강조), 화자 겹침 표시(<strong>⟨+이름 겹침⟩</strong>)를 함께 보여 줍니다.</li>
+<li><strong>상세</strong> — 타임코드와 저신뢰 단어(호박색 강조)를 함께 보여 줍니다.</li>
 </ul>
 <p>검토와 편집은 <strong>상세</strong> 보기에서 합니다.</p>
 <h2 id="줄-직접-편집">줄 직접 편집</h2>
 <ol>
-<li>고치고 싶은 줄을 <strong>더블 클릭</strong>합니다(또는 <strong>상세</strong> 보기에서 연필 버튼, 도움말 <strong>“이 문장 편집”</strong>).</li>
-<li><strong>내용</strong> 보기에서 더블 클릭하면 자동으로 <strong>상세</strong> 보기로 넘어가 편집창이 열립니다.</li>
+<li><strong>상세</strong> 보기에서 고치고 싶은 줄을 <strong>더블 클릭</strong>하거나 연필 버튼(도움말 <strong>“이 문장 편집”</strong>)을 누릅니다.</li>
+<li><strong>내용</strong> 보기에서 더블 클릭하면 <strong>상세</strong> 보기로만 넘어갑니다. 거기서 줄을 다시 더블 클릭해 고칩니다.</li>
 <li>텍스트를 고치고 <strong>저장</strong>(⌘↩)을 누릅니다. 되돌리려면 <strong>취소</strong>(Esc).</li>
 <li>고친 줄에는 <strong>편집됨</strong> 표시가 붙습니다.</li>
 </ol>
 <p>원문을 고치면 이전 원문으로 생성 중이던 번역은 자동으로 폐기되고, 고친 원문을 기준으로 다시 번역됩니다. 늦게 도착한 예전 AI 결과가 사용자 교정을 덮어쓰지 않습니다.</p>
-<h2 id="번역문-직접-교정">번역문 직접 교정</h2>
-<p>확정된 번역문을 <strong>더블 클릭</strong>하면 <strong>번역 교정</strong> 입력란이 열려 언어별 번역을 직접 고칠 수 있습니다.</p>
+<h2 id="번역과-내보내기">번역과 내보내기</h2>
+<p>이 버전에서는 번역문을 직접 고칠 수 없습니다. 원문 줄을 고치면 Madi가 다시 번역합니다.</p>
 <ul>
-<li>저장한 번역에는 연필 표시가 붙고, 다중 번역의 다른 언어는 그대로 유지됩니다.</li>
 <li>교정된 원문·번역·화자 이름은 Markdown과 JSON에 함께 저장되며, Markdown 회의록을 다시 열어도 번역이 보존됩니다.</li>
 <li>SRT/VTT는 항상 최종 교정 원문을 사용합니다.</li>
 </ul>
@@ -407,7 +409,7 @@
 <ol>
 <li>상단에 <strong>검토 필요 N개</strong>와 현재 위치(<strong>N/전체</strong>)가 표시됩니다.</li>
 <li><strong>∧</strong>(이전 검토 단어) / <strong>∨</strong>(다음 검토 단어) 버튼으로 표시된 단어들 사이를 건너뛰며 이동합니다.</li>
-<li>각 단어를 확인하고, 필요하면 그 자리에서 고칩니다.</li>
+<li>호박색 단어를 클릭하면 작은 창이 열립니다. 맞는 단어를 입력하고 <strong>적용 후 다음</strong>을 누르면 다음 단어로 넘어갑니다.</li>
 </ol>
 <p>기준값은 <strong>설정(⌘,) → 저장 → 음성 인식</strong>의 <strong>저신뢰 표시 기준 (VAD)</strong> 에서 조정합니다. 값을 올리면 더 많은 단어가 검토 대상이 됩니다.</p>
 <h2 id="귀로-검토-들으며-확인">귀로 검토 — 들으며 확인</h2>
@@ -445,16 +447,17 @@
 <p>전사문 전체에서 텍스트를 드래그로 선택하고 <strong>⌘C</strong>로 복사할 수 있습니다.</p></section>
 <section id="ko-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">작업 폴더와 내보내기</h1><p>Madi는 저장 폴더를 통째로 하나의 작업 공간으로 보여 줍니다. 창 오른쪽의 <strong>작업 폴더 탐색기</strong>에서 지난 회의록을 다시 열고, 저장 위치를 바꾸고, 원하는 형식으로 내보냅니다.</p>
 <h2 id="작업-폴더-탐색기">작업 폴더 탐색기</h2>
-<p>탐색기는 창 오른쪽에 <strong>항상 표시</strong>됩니다. 위쪽은 회의 목록, 아래쪽은 자동저장·폴더·내보내기 조작부입니다.</p>
+<p>탐색기는 전사문이 열려 있을 때 창 오른쪽에 나타납니다. 첫 화면과 녹음 중에는 보이지 않습니다. 위쪽은 회의 목록, 아래쪽은 자동저장·폴더·내보내기 조작부입니다.</p>
 <h3 id="파일-목록">파일 목록</h3>
 <ul>
 <li><strong>파일</strong> 탭에 저장 폴더의 회의록이 최근 순으로 쌓입니다.</li>
 <li>회의록을 클릭하면 그 회의가 화면에 다시 열립니다.</li>
+<li><strong>통계</strong> 탭은 저장한 회의를 모아 보여 줍니다: 회의 수, 총 시간, 평균 길이, 총 단어 수, 평균 화자 수, 최근 몇 주의 추이.</li>
 </ul>
 <h2 id="자동-저장">자동 저장</h2>
 <ul>
 <li><strong>자동저장</strong> 스위치를 켜 두면 전사가 끝날 때 회의록이 <strong>Markdown(.md)</strong> 으로 자동 저장됩니다.</li>
-<li><strong>폴더</strong> 줄에 현재 저장 위치가 표시됩니다. <strong>변경</strong>을 눌러 다른 폴더를 고를 수 있습니다.</li>
+<li><strong>폴더</strong> 줄에 현재 저장 위치가 표시됩니다. 폴더 이름을 클릭하면 다른 폴더를 고를 수 있습니다.</li>
 <li>고른 폴더는 <strong>저장</strong>과 <strong>내보내기</strong>의 기본 위치가 됩니다.</li>
 </ul>
 <blockquote>같은 설정이 <strong>설정(⌘,) → 저장</strong> 탭에도 있습니다. 편한 쪽에서 바꾸면 됩니다.</blockquote>
@@ -467,26 +470,51 @@
 <li>SRT/VTT는 항상 최종 교정 원문을 사용합니다. (<strong>검토와 교정</strong> 참고.)</li>
 </ul>
 <h2 id="클릭해서-그-순간-듣기">클릭해서 그 순간 듣기</h2>
-<p>오디오·영상 <strong>파일을 불러와 전사한 세션</strong>(원본 파일이 디스크에 있는 경우)에서는, 각 줄에 재생 버튼이 표시됩니다.</p>
+<p>오디오·영상 <strong>파일을 불러와 전사한 세션</strong>(원본 파일이 디스크에 있는 경우)에서는, <strong>상세</strong> 보기에서 화자의 말이 시작되는 줄마다 재생 버튼이 표시됩니다.</p>
 <ol>
 <li>듣고 싶은 줄의 재생 버튼(도움말 <strong>“이 구간 오디오 재생”</strong>)을 누릅니다.</li>
 <li>그 줄이 말해진 정확한 순간이 원본 미디어에서 재생됩니다.</li>
 </ol>
 <blockquote><strong>참고:</strong> 실시간 마이크 녹음 세션에는 원본 파일이 없으므로 줄별 재생 버튼이 나타나지 않습니다.</blockquote></section>
-<section id="ko-08-dictation" class="doc"><div class="doc-num">08</div><h1 class="doc-title">시스템 받아쓰기 (추후 제공)</h1><blockquote><strong>준비 중 — 현재 베타에는 포함되지 않았습니다.</strong> 아래는 앞으로 제공될 기능 소개이며, 지금 버전에서는 설정에 <strong>받아쓰기 탭이 없고</strong> 단축키도 동작하지 않습니다.</blockquote>
-<p>시스템 받아쓰기는 macOS 어디서나 쓸 수 있는 음성 입력 기능으로 준비하고 있습니다. 전역 단축키를 누른 채 말하고 떼면, 말한 내용이 <strong>기기 안에서</strong> 글자로 바뀌어 지금 맨 앞에 있는 앱(메모, 메일, Slack, 코드 편집기 등)의 입력란에 그대로 들어가도록 하는 것이 목표입니다. 회의 전사·번역과 마찬가지로 100% 온디바이스로 동작하도록 설계하고 있습니다.</p>
-<h2 id="계획된-동작">계획된 동작</h2>
+<section id="ko-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Windows에서 쓰기</h1><p>Windows x64에서는 Madi가 PC 안에서 WAV 파일을 전사하고, 단어마다 시작과 끝 시각을 표시합니다. 오디오와 전사문을 업로드하지 않습니다.</p>
+<h2 id="지금-되는-것">지금 되는 것</h2>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>WAV 파일 전사(PCM, float)</td><td>✓</td></tr><tr><td>단어 타임스탬프, 언어 자동 감지</td><td>✓</td></tr><tr><td>CPU로 실행, Intel·AMD GPU가 더 빠르면 GPU로 실행</td><td>✓</td></tr><tr><td>실시간 전사, 화자 구분</td><td>—</td></tr><tr><td>번역, AI 요약</td><td>—</td></tr><tr><td>내보내기, 자동 저장</td><td>— (줄 단위 복사)</td></tr><tr><td>앱 안에서 업데이트</td><td>—</td></tr></tbody></table>
+<p>다른 장은 모두 Mac 앱을 설명합니다. Windows 버전은 자동 테스트를 거치지만, 여러 실제 PC에서는 아직 확인하지 않았습니다.</p>
+<h2 id="준비하기">준비하기</h2>
+<p>아직 공개된 Windows 설치 파일이 없습니다. <a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">빌드 안내</a>를 따라 ZIP이나 설치 프로그램을 직접 만듭니다.</p>
 <ul>
-<li><strong>푸시투토크</strong> — 전역 단축키를 누르는 동안만 녹음하고, 떼는 순간 받아쓴 텍스트가 입력됩니다.</li>
-<li><strong>가볍고 빠르게</strong> — 큰 언어 모델을 올리지 않고, 받아쓰기 전용 음성 인식만 짧게 돌렸다가 종료하는 방식이라 메모리가 적은 Mac에서도 부담이 적습니다.</li>
-<li><strong>클립보드 보존</strong> — 텍스트를 넣을 때 기존 클립보드를 저장했다 곧바로 되돌립니다.</li>
-<li><strong>회의 녹음 중 비활성</strong> — 받아쓰기와 회의 녹음이 같은 마이크를 쓰므로 충돌을 막기 위해 녹음 중에는 꺼집니다.</li>
+<li><strong>ZIP:</strong> 폴더 전체를 풀고 <strong>Madi.exe</strong>를 엽니다. Microsoft WebView2 Runtime이 필요합니다.</li>
+<li><strong>설치 프로그램:</strong> 현재 사용자에게 Madi를 설치하고, WebView2가 없으면 함께 설치합니다.</li>
 </ul>
-<h2 id="지금은">지금은?</h2>
-<p>지금 버전에서 쓸 수 있는 기능은 <strong>회의 전사·화자 분리·온디바이스 번역·검토와 교정·AI 요약</strong>입니다. 시스템 받아쓰기는 이후 업데이트에서 제공될 예정입니다. 업데이트 확인은 <strong>Madi 메뉴 → 업데이트 설치…</strong> 에서 할 수 있습니다.</p></section>
-<section id="ko-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">설정</h1><p>설정 창은 <strong>⌘,(Command + 쉼표)</strong> 로 엽니다(왼쪽 패널의 톱니 버튼도 같습니다). 매 회의마다 만지는 것이 아니라 <strong>“한 번 정해 두는”</strong> 항목들이 여기에 모여 있습니다. 창 위쪽 탭으로 <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong> 을 오갑니다.</p>
+<p>빌드에 코드 서명이 없어 열 때 Windows 경고가 나올 수 있습니다.</p>
+<h2 id="처음-실행">처음 실행</h2>
+<ol>
+<li>Madi를 열면 <strong>음성 모델 설치</strong>가 나타납니다.</li>
+<li><strong>모델 다운로드</strong>를 누릅니다(약 867 MB). 한 번만 내려받고 파일을 검증합니다.</li>
+<li>끝나면 파일 화면이 열립니다. 이후에는 인터넷 없이 동작합니다.</li>
+</ol>
+<h2 id="파일-전사하기">파일 전사하기</h2>
+<ol>
+<li><strong>음성 언어</strong>를 고르거나 <strong>자동 감지</strong>로 둡니다. 한국어, 영어, 일본어, 중국어를 고를 수 있습니다.</li>
+<li><strong>WAV 파일 열기</strong>를 누르고 파일을 고릅니다.</li>
+<li><strong>전사 시작</strong>을 누릅니다.</li>
+<li>끝나면 <strong>상세</strong>를 눌러 단어마다 시작과 끝을 초 단위로 확인합니다.</li>
+<li><strong>상세</strong> 보기에서 줄의 복사 버튼을 누르면 그 줄이 복사됩니다.</li>
+</ol>
+<p><strong>참고</strong></p>
+<ul>
+<li>Windows에서는 전사문이 저장되지 않습니다. 닫기 전에 필요한 내용을 복사하십시오.</li>
+<li>MP3, M4A, 영상은 먼저 WAV로 변환하십시오.</li>
+</ul>
+<h2 id="pc에-저장되는-파일">PC에 저장되는 파일</h2>
+<ul>
+<li><strong>음성 모델:</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>그래픽 보고서:</strong> 전사가 끝난 뒤 시작 메뉴에서 <strong>Madi Graphics Report</strong>(설치 프로그램 버전)를 열거나 <code>%LOCALAPPDATA%\Madi\graphics.txt</code>를 엽니다. CPU와 GPU 중 무엇을 썼는지 보여 줍니다. 오디오, 파일 이름, 전사문은 들어 있지 않습니다.</li>
+</ul>
+<p>설치 프로그램 버전은 Windows 설정에서 제거합니다. 내려받은 모델은 남으므로, 함께 지우려면 <code>%APPDATA%\Madi</code> 폴더를 삭제하십시오.</p></section>
+<section id="ko-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">설정</h1><p>설정 창은 <strong>⌘,(Command + 쉼표)</strong> 로 엽니다. 전사문이 열려 있으면 왼쪽 패널의 톱니 버튼으로도 열 수 있습니다. 매 회의마다 만지는 것이 아니라 <strong>“한 번 정해 두는”</strong> 항목들이 여기에 모여 있습니다. 창 위쪽 탭으로 <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong> 을 오갑니다.</p>
 <blockquote><strong>회의마다 바뀌는 것</strong>(입력·출력 언어, 회의 모드, 화자 수)은 설정이 아니라 <strong>첫 화면의 회의 정보</strong>에 있습니다. (<strong>녹음과 전사</strong> 참고.)</blockquote>
-<blockquote><strong>참고:</strong> <strong>녹음</strong> 탭의 설정은 녹음 중·일시정지 중에는 잠깁니다. 바꾸려면 녹음을 멈춘 뒤 조정하세요.</blockquote>
+<blockquote><strong>참고:</strong> <strong>녹음</strong> 탭의 설정은 녹음을 시작하기 전에 정해 두십시오.</blockquote>
 <hr>
 <h2 id="녹음">녹음</h2>
 <p>음원 캡처 방식과 실시간 동작, 화면 표시를 정합니다.</p>
@@ -504,7 +532,7 @@
 <h3 id="화자">화자</h3>
 <ul>
 <li><strong>화자 분리</strong> — 누가 말했는지 화자별로 구분합니다.</li>
-<li><strong>중첩 발화 감지</strong> — 두 사람이 동시에 말하는 구간을 감지합니다(상세 보기의 겹침 표시).</li>
+<li><strong>중첩 발화 감지</strong> — 두 사람이 동시에 말하는 구간을 감지해, 저장된 Markdown에 표시합니다. (<strong>화자</strong> 참고.)</li>
 </ul>
 <h3 id="실시간">실시간</h3>
 <ul>
@@ -539,6 +567,10 @@
 <li><strong>폴더 / 변경…</strong> — 저장 폴더를 지정합니다. 이 폴더가 작업 폴더 탐색기에 보이는 작업 공간입니다.</li>
 </ul>
 <blockquote>같은 설정이 작업 폴더 탐색기 아래쪽에도 있습니다.</blockquote>
+<h3 id="진단">진단</h3>
+<ul>
+<li><strong>디버그 캡처 (세션 번들 기록)</strong> — 스위치는 있지만 이 버전에서는 아무것도 기록하지 않습니다.</li>
+</ul>
 <h3 id="음성-인식">음성 인식</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong> — 이 신뢰도(기본 0.55) 미만으로 인식된 단어를 <strong>검토 필요</strong>로 표시합니다. 범위 0.35–0.9. 값을 올리면 더 많은 단어가 검토 대상이 됩니다. (<strong>검토와 교정</strong> 참고.)</li>
@@ -582,11 +614,10 @@
 <li><strong>모델 재다운로드</strong> — 모델을 다시 받습니다.</li>
 <li><strong>Finder에서 보기</strong> — 모델 파일 위치를 엽니다.</li>
 </ul>
-<blockquote>선택된 DNA3.0 번역 모델은 <strong>번역</strong> 탭에서 관리합니다.</blockquote>
-<blockquote><strong>시스템 받아쓰기</strong>는 추후 제공 예정이라, 현재 베타에는 <strong>받아쓰기 탭이 없습니다.</strong> (<strong>시스템 받아쓰기 (추후 제공)</strong> 참고.)</blockquote></section>
+<blockquote>선택된 DNA3.0 번역 모델은 <strong>번역</strong> 탭에서 관리합니다.</blockquote></section>
 <section id="ko-10-open-source" class="doc"><div class="doc-num">10</div><h1 class="doc-title">오픈소스 라이선스</h1><p>Madi의 코드는 대부분 자체 개발이지만, 다섯 개의 서드파티 머신러닝 모델을 사용하고, 앱 자동 업데이트에는 Sparkle 프레임워크를 사용합니다. 각 라이선스가 요구하는 저작권 고지·귀속(attribution)·변경 사실 고지를 아래에 모두 싣습니다. 라이선스 원문은 법적 효력을 갖는 문서이므로 번역하지 않고 영문 그대로 둡니다.</p>
 <h2 id="madi의-라이선스">Madi의 라이선스</h2>
-<p>Madi 자체 코드는 <strong>Apache License 2.0</strong>(Apache-2.0)으로 공개된 오픈소스입니다. 이 라이선스는 Madi 1.0.0과 그 이후 모든 버전에 적용되며, 0.4.0과 0.4.1은 AGPL-3.0-only로 배포됐습니다. 상업적 목적을 포함해 누구나 사용·연구·수정·재배포할 수 있고, 재배포할 때는 라이선스와 고지를 유지하고 바꾼 내용을 밝혀야 합니다. 소스 코드는 <code>github.com/companyjupiter/madi</code>에 있으며, 라이선스 전문은 앱에 포함된 <code>LICENSE</code> 파일에 있습니다. 일반 앱에 포함된 번역 엔진 실행 파일(<code>translate-engine-2b</code>, <code>translate-engine-4b</code>)은 자체 바이너리 라이선스로 제공되는 별도 소스 미공개 프로그램이며 이 라이선스의 대상이 아닙니다. 따라서 일반 DMG는 전체가 오픈소스인 결과물이 아니라 혼합 라이선스 집합입니다. <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code>으로 소스 전용 번들을 만들 수 있으며, 이 변형에서는 번역·요약·질의응답을 사용할 수 없습니다.</p>
+<p>Madi 자체 코드는 <strong>Apache License 2.0</strong>(Apache-2.0)으로 공개된 오픈소스입니다. 이 라이선스는 Madi 1.0.0과 그 이후 모든 버전에 적용되며, 0.4.0과 0.4.1은 AGPL-3.0-only로 배포됐습니다. 상업적 목적을 포함해 누구나 사용·연구·수정·재배포할 수 있고, 재배포할 때는 라이선스와 고지를 유지하고 바꾼 내용을 밝혀야 합니다. 소스 코드는 <code>github.com/companyjupiter/madi</code>에 있으며, 라이선스 전문은 앱에 포함된 <code>LICENSE</code> 파일에 있습니다. 일반 앱에 포함된 번역 엔진 실행 파일(<code>translate-engine-2b</code>, <code>translate-engine-4b</code>)은 자체 바이너리 라이선스로 제공되는 별도 소스 미공개 프로그램이며 이 라이선스의 대상이 아닙니다. 따라서 일반 DMG는 전체가 오픈소스인 결과물이 아니라 혼합 라이선스 집합입니다. <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code>으로 소스 전용 번들을 만들 수 있으며, 이 변형에서는 번역과 요약을 사용할 수 없습니다.</p>
 <h2 id="구성요소-한눈에">구성요소 한눈에</h2>
 <table><thead><tr><th>구성요소</th><th>Madi에서의 용도</th><th>배포 형태</th><th>라이선스</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>음성 전사</td><td>첫 실행 시 다운로드</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>화자 분리(음성 임베딩)</td><td>앱에 포함</td><td>툴킷 Apache-2.0 · 가중치 CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>말한 구간과 침묵 구간 판정</td><td>앱에 포함</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>겹쳐 말한 구간 검출</td><td>앱에 포함</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong> (dnotitia · Qwen3.5 기반)</td><td>온디바이스 번역·AI 교정·요약</td><td>사용 시 다운로드</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>앱 자동 업데이트</td><td>앱에 포함</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-구성요소">MIT License 구성요소</h2>
@@ -630,7 +661,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <p>Sparkle에 포함된 외부 코드(bsdiff, sais-lite, ed25519, SUSignatureVerifier)의 라이선스 원문은 <code>THIRD_PARTY_LICENSES.md</code> §F에 있습니다.</p>
 <h2 id="apache-license-2-0-구성요소">Apache License 2.0 구성요소</h2>
 <ul>
-<li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · 베이스 모델 Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code>(베이스 <code>Qwen/Qwen3.5-4B</code>), <code>dnotitia/DNA3.0-2B</code>(베이스 <code>Qwen/Qwen3.5-2B</code>). 디노티시아가 Qwen3.5를 한국어 중심으로 후처리 학습한 온디바이스 LLM으로, 실시간 번역과 회의 요약·질의응답에 사용합니다.</li>
+<li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · 베이스 모델 Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code>(베이스 <code>Qwen/Qwen3.5-4B</code>), <code>dnotitia/DNA3.0-2B</code>(베이스 <code>Qwen/Qwen3.5-2B</code>). 디노티시아가 Qwen3.5를 한국어 중심으로 후처리 학습한 온디바이스 LLM으로, 실시간 번역과 회의 요약에 사용합니다.</li>
 <li><strong>WeSpeaker</strong> 툴킷 및 모델 아키텍처 — Copyright (c) the WeSpeaker authors — <code>wenet-e2e/wespeaker</code>. 사전학습 가중치는 아래 CC BY 4.0 항목을 보십시오.</li>
 </ul>
 <p>Apache License 2.0 전문: <a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>
@@ -674,7 +705,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="무엇을-기대하면-되나요">무엇을 기대하면 되나요?</h2>
 <ul>
 <li><strong>전사와 화자 분리만 사용</strong>하면 번역 모델을 내려받거나 실행하지 않습니다.</li>
-<li><strong>번역·요약·AI 교정</strong>을 처음 켤 때 8GB용 2B 모델을 한 번 내려받습니다.</li>
+<li><strong>번역·요약·AI 교정</strong>에는 8GB용 2B 모델이 필요합니다. 처음 준비할 때나 <strong>설정(⌘,) → 번역</strong>에서 한 번 내려받습니다.</li>
 <li>실시간 번역 중 오래된 확정 줄이 화면에서 늦어질 수 있지만, 녹음을 끝내면 저장할 기록을 위해 다시 번역합니다.</li>
 <li>메모리 압박이 심하면 macOS의 swap 때문에 전사와 번역이 함께 느려질 수 있습니다. 이때는 출력 언어 수와 다른 앱의 메모리 사용량부터 줄이세요.</li>
 </ul>
@@ -684,7 +715,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>모델을 아직 받지 않았다면 같은 화면의 <strong>번역 모델 다운로드</strong>를 누릅니다.</li>
 <li>번역 없이도 전사·화자 분리는 정상 동작해야 합니다.</li>
 <li>설치된 버전은 <strong>Madi → About Madi</strong>에서 확인하고, 업데이트는 <strong>Madi → Check for Updates…</strong>에서 합니다.</li>
-</ul></section><footer class="foot">모든 처리는 이 Mac에서 — 전사·번역·요약이 기기를 떠나지 않습니다.<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>변경 사실을 포함한 전체 고지는 <b>10 · 오픈소스 라이선스</b>를 보십시오.</footer></main></div>
+</ul></section><footer class="foot">모든 처리는 내 컴퓨터에서 — 전사·번역·요약이 기기를 떠나지 않습니다.<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>변경 사실을 포함한 전체 고지는 <b>10 · 오픈소스 라이선스</b>를 보십시오.</footer></main></div>
 <div class="lang-pane" data-lang="en" hidden><nav class="toc"><div class="toc-h">Contents</div><a class="nav-link" data-target="en-01-getting-started"><span class="nav-num">01</span>Getting started</a>
 <a class="nav-link" data-target="en-02-recording"><span class="nav-num">02</span>Recording and transcription</a>
 <a class="nav-link" data-target="en-03-speakers"><span class="nav-num">03</span>Speakers</a>
@@ -692,7 +723,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <a class="nav-link" data-target="en-05-summary"><span class="nav-num">05</span>AI summary</a>
 <a class="nav-link" data-target="en-06-review"><span class="nav-num">06</span>Review and correction</a>
 <a class="nav-link" data-target="en-07-workspace"><span class="nav-num">07</span>Workspace and export</a>
-<a class="nav-link" data-target="en-08-dictation"><span class="nav-num">08</span>System dictation (coming later)</a>
+<a class="nav-link" data-target="en-08-windows"><span class="nav-num">08</span>Madi on Windows</a>
 <a class="nav-link" data-target="en-09-settings"><span class="nav-num">09</span>Settings</a>
 <a class="nav-link" data-target="en-10-open-source"><span class="nav-num">10</span>Open-Source Licenses</a>
 <a class="nav-link" data-target="en-11-eight-gb-guide"><span class="nav-num">11</span>8 GB Mac guide</a></nav><main class="content"><section id="en-01-getting-started" class="doc"><div class="doc-num">01</div><h1 class="doc-title">Getting started</h1><p>Welcome to Madi. Madi transcribes and translates your meetings <strong>entirely on this Mac</strong>. Live transcription, audio and video file transcription, speaker separation, on-device translation — every step happens inside your own machine.</p>
@@ -704,13 +735,12 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>On-device translation</strong> — renders Korean, English, Japanese and Chinese in real time, and can float them as captions over any window.</li>
 <li><strong>AI summary</strong> — once a transcript is done, condenses it into short points for every 5 or 10 minutes.</li>
 <li><strong>Review and correction</strong> — finds words it wasn't sure about, lets you fix them, and remembers your fixes for next time.</li>
-<li><strong>System-wide dictation</strong> <em>(coming later)</em> — a planned feature: hold a key in any app, speak, and your words land in the text field.</li>
 </ul>
 <h3 id="100-on-device-your-data-never-leaves-this-mac">100% on-device — your data never leaves this Mac</h3>
 <p>Madi's core promise is <strong>sovereignty</strong>. No audio, no transcript, no translation is ever sent to the cloud. Once the models are downloaded it works with the internet unplugged. Your meetings exist only on your device.</p>
 <h2 id="system-requirements">System requirements</h2>
 <table><thead><tr><th>Item</th><th>Minimum</th><th>Notes</th></tr></thead><tbody><tr><td>Mac</td><td><strong>Apple Silicon (M1 or later)</strong></td><td>Intel Macs are not supported (arm64 only)</td></tr><tr><td>macOS</td><td><strong>14.0 (Sonoma) or later</strong></td><td></td></tr><tr><td>Memory</td><td><strong>8 GB or more</strong></td><td>The baseline machine is an M1 MacBook Air with 8 GB</td></tr><tr><td>Disk</td><td><strong>~1 GB</strong> (transcription only)</td><td>Add 1.31 GB on an 8 GB Mac, or 2.78 GB on 16 GB+, if you use translation</td></tr><tr><td>Internet</td><td>Only for the first model download</td><td>It runs offline afterwards</td></tr></tbody></table>
-<p>This manual covers the Mac app. On Windows x64, Madi transcribes WAV files only, and you build it from source because there is no published download yet. See the <a href="https://github.com/companyjupiter/madi#platforms">README</a>.</p>
+<p>Most of this manual covers the Mac app. On Windows x64, Madi transcribes WAV files; see <strong>Madi on Windows</strong>.</p>
 <p>8 GB Macs are fully supported — Madi applies a low-memory profile automatically. See the <strong>8 GB Mac guide</strong> chapter.</p>
 <h2 id="about-the-models">About the models</h2>
 <p>Madi uses two kinds of AI model.</p>
@@ -734,9 +764,14 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ul>
 <li><strong>Microphone</strong> — to record. Asked when you first start a recording.</li>
 <li><strong>Screen Recording</strong> — only to capture system audio (sound playing on your Mac, e.g. Zoom, Teams, YouTube). macOS bundles audio capture into the Screen Recording permission; <strong>Madi never records your screen.</strong></li>
-<p>(The <strong>Accessibility</strong> permission is only for <strong>system-wide dictation</strong> (coming later), and the current beta doesn't request it.)</p>
 </ul>
 <p>If you deny a permission and want it later, open <strong>System Settings → Privacy &amp; Security</strong>, find the item (Microphone / Screen Recording) and enable Madi.</p>
+<h2 id="install">Install</h2>
+<ul>
+<li><strong>Download:</strong> open the DMG from <a href="https://github.com/companyjupiter/madi/releases/latest">GitHub Releases</a> and drag <strong>Madi</strong> into Applications.</li>
+<li><strong>Homebrew:</strong> run <code>brew install --cask companyjupiter/tap/madi</code> in Terminal. To remove the app later, run <code>brew uninstall --cask madi</code>; your transcripts and models stay.</li>
+</ul>
+<p>Madi is signed with a Developer ID and notarized by Apple. If you have version 0.4.1 or earlier, install the current version once this way. After that, Madi updates itself.</p>
 <h2 id="first-run-quick-start">First-run quick start</h2>
 <ol>
 <li>Open Madi. <strong>Set up Madi for this Mac</strong> appears before any download begins.</li>
@@ -746,22 +781,21 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>Once ready, set the input language, meeting mode, and speaker count under <strong>Meeting info</strong>, then press <strong>Start recording now</strong> or drop in an audio/video file.</li>
 <li>Press <strong>Stop</strong> to wrap up. If auto-save is on, the transcript is written to a file.</li>
 </ol>
-<blockquote>Existing users with Whisper Q8 installed bypass this onboarding after an update. On an 8 GB Mac, the detailed guide opens once on a later launch so it does not cover the model setup screen.</blockquote>
 <h2 id="the-window">The window</h2>
 <p>Once recording starts, the window splits into three columns.</p>
 <ul>
-<li><strong>Left — session panel</strong>: transport buttons (pause / stop), total time and the speaker bar. The Settings gear lives here too.</li>
+<li><strong>Left — session panel</strong>: pause and stop buttons, the input mic and total time. The Settings gear is here too.</li>
 <li><strong>Center — transcript</strong>: what was said. You read and edit here.</li>
-<li><strong>Right — workspace explorer</strong>: past meetings, the auto-save switch, save folder, and export.</li>
+<li><strong>Right — workspace explorer</strong>: past meetings, statistics, the auto-save switch, save folder and export. It is hidden while recording.</li>
 </ul>
 <h2 id="keyboard-shortcuts">Keyboard shortcuts</h2>
-<table><thead><tr><th>Shortcut</th><th>What it does</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>Open Settings</td></tr><tr><td><strong>⌘R</strong></td><td>Start / stop recording</td></tr><tr><td><strong>⌘P</strong></td><td>Pause / resume</td></tr></tbody></table>
+<table><thead><tr><th>Shortcut</th><th>What it does</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>Open Settings</td></tr><tr><td><strong>⌘R</strong></td><td>Start / stop recording</td></tr><tr><td><strong>⌘P</strong></td><td>Pause / resume</td></tr><tr><td><strong>Esc</strong></td><td>Cancel the countdown before recording</td></tr></tbody></table>
 <h2 id="updates-and-version">Updates and version</h2>
 <ul>
 <li><strong>Madi → Check for Updates…</strong> — checks for and installs a new version.</li>
 <li><strong>Madi → About Madi</strong> — shows the version.</li>
 </ul>
-<p>You're ready. See the other pages for recording, speakers, translation, dictation and settings.</p></section>
+<p>You're ready. The other chapters cover recording, speakers, translation, summaries, review and settings.</p></section>
 <section id="en-02-recording" class="doc"><div class="doc-num">02</div><h1 class="doc-title">Recording and transcription</h1><p>Madi transcribes meetings live as people speak, and it can also transcribe audio and video files you already have. Everything runs on this Mac — your transcript never leaves the device.</p>
 <blockquote>Madi's interface can be switched between 한국어 / English / 日本語 under <strong>설정 (⌘,) → 표시 → 언어 / Language</strong>. This manual writes the Korean label first, with the English UI label in parentheses.</blockquote>
 <h2 id="the-first-screen-meeting-info-and-getting-started">The first screen — meeting info and getting started</h2>
@@ -798,8 +832,8 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="system-audio-capture-zoom-teams-video">System audio capture (Zoom / Teams / video)</h2>
 <p>You can transcribe whatever is playing through your Mac — online meetings, videos, and so on.</p>
 <ol>
-<li>Go to <strong>설정 → 녹음 → 입력</strong> (Settings → Recording → Input).</li>
-<li>Under <strong>음원</strong> (Audio source), pick how to capture sound:</li>
+<li>On the first screen, open the microphone menu next to <strong>지금 녹음 시작</strong> (Start recording now). The same choice is in <strong>설정 → 녹음 → 입력</strong> (Settings → Recording → Input).</li>
+<li>Pick how to capture sound:</li>
 <ul>
 <li><strong>마이크</strong> (Microphone) — only the sound in front of you</li>
 <li><strong>시스템 오디오</strong> (System audio) — what's playing on the Mac: Zoom, Teams, Slack, YouTube, etc.</li>
@@ -820,13 +854,13 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ol>
 <p><strong>Note</strong></p>
 <ul>
-<li>Dropping a file does <strong>not</strong> start transcription by itself — you must press <strong>파일로 시작하기</strong>. That gap is your chance to adjust the meeting info first.</li>
-<li>Audio is extracted from video (mp4, mov, m4v, mkv, webm, avi …) automatically. No conversion needed.</li>
+<li>On the first screen, dropping a file does <strong>not</strong> start transcription — you must press <strong>파일로 시작하기</strong>. That gap is your chance to adjust the meeting info first. If a transcript is already open, dropping a file starts transcribing it right away.</li>
+<li>Audio is extracted from video (mp4, mov, m4v …) automatically. Madi opens the formats macOS itself can decode; for mkv or webm, convert the file first.</li>
 <li>Two features work <strong>only</strong> on file transcriptions: per-line <strong>audio playback</strong> and <strong>review by ear</strong>. See <strong>Review and correction</strong> and <strong>Workspace and export</strong>.</li>
 </ul>
 <h2 id="회의-모드-meeting-mode">회의 모드 (Meeting mode)</h2>
-<p>A preset that tunes speaker count and emphasis to the shape of the meeting. Pick it on the first screen under <strong>회의 정보 → 회의 모드</strong>.</p>
-<table><thead><tr><th>Mode</th><th>What it tunes</th></tr></thead><tbody><tr><td><strong>일반</strong> (General)</td><td>Default · auto-detect speakers</td></tr><tr><td><strong>1:1</strong></td><td>2 speakers · emphasize decisions and follow-ups</td></tr><tr><td><strong>스탠드업</strong> (Standup)</td><td>Auto speakers · emphasize actions and blockers</td></tr><tr><td><strong>인터뷰</strong> (Interview)</td><td>2 speakers · preserve question–answer flow</td></tr><tr><td><strong>강의</strong> (Lecture)</td><td>Speaker separation off · key takeaways — for a single presenter</td></tr></tbody></table>
+<p>A preset that sets speaker separation and the speaker count to suit the meeting. Pick it on the first screen under <strong>회의 정보 → 회의 모드</strong>; you can still change either one afterwards.</p>
+<table><thead><tr><th>Mode</th><th>What it tunes</th></tr></thead><tbody><tr><td><strong>일반</strong> (General)</td><td>Speaker separation on, count automatic</td></tr><tr><td><strong>1:1</strong></td><td>Speaker separation on, 2 people</td></tr><tr><td><strong>스탠드업</strong> (Standup)</td><td>Speaker separation on, count automatic</td></tr><tr><td><strong>인터뷰</strong> (Interview)</td><td>Speaker separation on, 2 people</td></tr><tr><td><strong>강의</strong> (Lecture)</td><td>Speaker separation off — for a single presenter</td></tr></tbody></table>
 <p><strong>Note</strong></p>
 <ul>
 <li>Choose the meeting mode <strong>before</strong> you start recording. It locks while recording.</li>
@@ -838,7 +872,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>The toggle at the top of the window switches between two views.</p>
 <ul>
 <li><strong>내용</strong> (Content) — a clean, readable transcript. The default; best for reading.</li>
-<li><strong>상세</strong> (Detail) — adds timecodes, low-confidence words (highlighted amber), and speaker-overlap markers. Best for reviewing and fixing.</li>
+<li><strong>상세</strong> (Detail) — adds timecodes and low-confidence words (highlighted amber). Best for reviewing and fixing.</li>
 </ul>
 <p>Adjust text size with the <strong>A− / A+</strong> buttons at the top.</p>
 <h2 id="privacy">Privacy</h2>
@@ -848,8 +882,8 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="automatic-speaker-separation">Automatic speaker separation</h2>
 <p>While recording and transcribing, Madi splits speech by speaker automatically.</p>
 <ul>
-<li>Each speaker gets a distinct <strong>color</strong> and a <strong>화자 N</strong> (Speaker N) label.</li>
-<li>The <strong>speaker bar</strong> in the left panel shows, in one line, who spoke when across the meeting.</li>
+<li>Each speaker gets a distinct <strong>color</strong> and a <strong>Speaker N</strong> label.</li>
+<li>Until Madi has heard enough to number a voice, the label reads <strong>화자분리중…</strong> (Separating speakers…).</li>
 </ul>
 <p><strong>Note</strong></p>
 <ul>
@@ -874,7 +908,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ul>
 <h2 id="naming-speakers">Naming speakers</h2>
 <ol>
-<li>In the transcript, click a speaker label (e.g. <strong>화자 1</strong> / Speaker 1) or the speaker chip.</li>
+<li>In the transcript, click a speaker label (e.g. <strong>Speaker 1</strong>).</li>
 <li>Type the real name into the <strong>이름 (예: 김부장)</strong> (Name, e.g. Manager Kim) field.</li>
 <li>Press <strong>저장</strong> (Save). The name applies to <strong>all of that speaker's lines and to exports</strong>.</li>
 </ol>
@@ -891,10 +925,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>Requires the hardware-selected DNA3.0 translation model.</li>
 </ul>
 <h2 id="overlap-markers">Overlap markers</h2>
-<p>When two people talk at once, the <strong>상세</strong> (Detail) view shows a <strong>⟨+name 겹침⟩</strong> (overlap) marker naming the second speaker who cut in.</p>
+<p>When two people talk at once, the saved <strong>Markdown</strong> transcript marks the line with <strong>⟨+name 겹침⟩</strong> (overlap), naming the second speaker who cut in.</p>
 <p><strong>Note</strong></p>
 <ul>
-<li>Overlap markers appear <strong>only</strong> in the <strong>상세</strong> (Detail) view. Switch from <strong>내용 → 상세</strong> at the top of the window.</li>
+<li>The marker is not shown in the app window.</li>
 <li>Requires <strong>중첩 발화 감지</strong> (Overlapping speech detection) in <strong>설정 (⌘,) → 녹음 → 화자</strong>.</li>
 </ul></section>
 <section id="en-04-translation" class="doc"><div class="doc-num">04</div><h1 class="doc-title">Live translation and interpreting</h1><p>Madi's translation runs 100% on your device — no cloud, no account. While a meeting is in progress, each spoken line is translated into Korean, English, Japanese and/or Chinese and shown right beneath the original. Madi automatically uses DNA3.0-2B on an 8 GB Mac and DNA3.0-4B on 16 GB or more.</p>
@@ -914,15 +948,15 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>First screen → 회의 정보 → 출력 언어</strong> (Meeting info → Output language) — as you start a meeting.</li>
 <li><strong>설정 (⌘,) → 번역 → 실시간 번역 (다중 대상)</strong> (Settings → Translation → Live translation, multi-target) — toggles for 한국어 / English / 日本語 / 中文.</li>
 </ul>
-<p>Every line is translated into all the languages you pick and shown directly under the original, each tagged with its language. The source language is excluded automatically.</p>
+<p>Every line is translated into all the languages you pick and shown directly under the original. The source language is excluded automatically.</p>
 <p><strong>Note</strong></p>
 <ul>
 <li>You can pick <strong>up to 3</strong> output languages.</li>
 <li>Without the translation model you can't pick output languages at all.</li>
 </ul>
-<h2 id="translations-type-themselves-out">Translations type themselves out</h2>
-<p>Madi doesn't wait for a translation to be finished. Words fill in on screen as they're generated. A cursor <strong>▍</strong> blinks at the end of a line still being written, so you know it's continuing rather than truncated.</p>
-<p>While someone is still speaking, an interim translation appears first, marked <strong>진행 중</strong> (in progress). When the line is finalized the interim smoothly becomes the final translation — and the interim stays on screen until the final arrives, so translations never blink out.</p>
+<h2 id="when-translations-appear">When translations appear</h2>
+<p>In the transcript, a line's translation appears once that line is settled. If you edit the line, the old translation stays dimmed until the new one is ready.</p>
+<p>The <strong>caption overlay</strong> is quicker: while someone is still speaking it shows an interim translation marked <strong>진행 중</strong> (in progress), and keeps it on screen until the final one arrives.</p>
 <h2 id="face-to-face-interpreting-bidirectional">Face-to-face interpreting — bidirectional</h2>
 <p>Madi is designed for two people speaking different languages in the same room (for example, a Korean staff member and a Japanese or Chinese visitor).</p>
 <p>Turn on <strong>only <code>한국어</code> plus one other language</strong> (e.g. 한국어 + 일본어) and it becomes a bidirectional interpreting mode.</p>
@@ -991,21 +1025,20 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>The toggle at the top of the window switches between two views.</p>
 <ul>
 <li><strong>내용</strong> (Content) — a clean read, no timecodes or markers.</li>
-<li><strong>상세</strong> (Detail) — adds timecodes, low-confidence words (amber), and speaker-overlap markers (<strong>⟨+name 겹침⟩</strong>).</li>
+<li><strong>상세</strong> (Detail) — adds timecodes and low-confidence words (amber).</li>
 </ul>
 <p>Reviewing and editing happen in the <strong>상세</strong> (Detail) view.</p>
 <h2 id="editing-a-line">Editing a line</h2>
 <ol>
-<li><strong>Double-click</strong> the line you want to fix (or press the pencil button in <strong>상세</strong> view, tooltip <strong>"이 문장 편집"</strong> / Edit this line).</li>
-<li>Double-clicking from <strong>내용</strong> view switches to <strong>상세</strong> automatically and opens the editor.</li>
+<li>In <strong>상세</strong> view, <strong>double-click</strong> the line you want to fix, or press its pencil button (tooltip <strong>"이 문장 편집"</strong> / Edit this line).</li>
+<li>Double-clicking in <strong>내용</strong> view only switches to <strong>상세</strong>. Double-click the line again there to edit it.</li>
 <li>Fix the text and press <strong>저장</strong> (Save, ⌘↩). To back out, press <strong>취소</strong> (Cancel, Esc).</li>
 <li>Edited lines are marked <strong>편집됨</strong> (Edited).</li>
 </ol>
 <p>When you edit the source, any translation still being generated from the old text is discarded and re-run against your corrected text. Late-arriving AI results never overwrite your correction.</p>
-<h2 id="correcting-translations">Correcting translations</h2>
-<p><strong>Double-click</strong> a finalized translation to open a <strong>번역 교정</strong> (Translation correction) field and fix that language's translation directly.</p>
+<h2 id="translations-and-exports">Translations and exports</h2>
+<p>You cannot edit a translation directly in this version. Correct the source line and Madi translates it again.</p>
 <ul>
-<li>Saved translations get a pencil mark, and the other languages in a multi-target translation are left alone.</li>
 <li>Corrected source text, translations and speaker names are saved into Markdown and JSON, and translations survive reopening a Markdown transcript.</li>
 <li>SRT/VTT always use the final corrected source text.</li>
 </ul>
@@ -1014,7 +1047,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ol>
 <li>The bar at the top shows <strong>검토 필요 N개</strong> (N words need review) and your position (<strong>N/total</strong>).</li>
 <li>Use <strong>∧</strong> (previous flagged word) and <strong>∨</strong> (next flagged word) to jump between them.</li>
-<li>Check each one and fix it in place if needed.</li>
+<li>Click an amber word to open a small box, type the right word and press <strong>적용 후 다음</strong> (Apply &amp; next). The box moves on to the next word.</li>
 </ol>
 <p>Adjust the threshold under <strong>설정 (⌘,) → 저장 → 음성 인식</strong> (Settings → Save → Speech recognition), <strong>저신뢰 표시 기준 (VAD)</strong>. Raising it flags more words.</p>
 <h2 id="review-by-ear">Review by ear</h2>
@@ -1053,16 +1086,17 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <section id="en-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">Workspace and export</h1><p>Madi shows your entire save folder as a single workspace. The <strong>workspace explorer</strong> on the right of the window lets you reopen past meetings, change where things are saved, and export in the format you need.</p>
 <blockquote>Madi's interface can be switched between 한국어 / English / 日本語 under <strong>설정 (⌘,) → 표시 → 언어 / Language</strong>. This manual writes the Korean label first, with the English UI label in parentheses.</blockquote>
 <h2 id="the-workspace-explorer">The workspace explorer</h2>
-<p>The explorer is <strong>always visible</strong> on the right side of the window. The top is your meeting list; the bottom holds the auto-save, folder and export controls.</p>
+<p>The explorer is on the right side of the window whenever a transcript is open. It is hidden on the first screen and while recording. The top is your meeting list; the bottom holds the auto-save, folder and export controls.</p>
 <h3 id="meeting-list">Meeting list</h3>
 <ul>
 <li>The <strong>파일</strong> (Files) tab stacks the transcripts in your save folder, most recent first.</li>
 <li>Click a transcript to reopen that meeting.</li>
+<li>The <strong>통계</strong> (Stats) tab adds up your saved meetings: how many, total time, average length, total words, average speakers and the trend of recent weeks.</li>
 </ul>
 <h2 id="auto-save">Auto-save</h2>
 <ul>
 <li>With the <strong>자동저장</strong> (Auto-save) switch on, a transcript is saved as <strong>Markdown (.md)</strong> when transcription finishes.</li>
-<li>The <strong>폴더</strong> (Folder) row shows the current save location. Press <strong>변경</strong> (Change) to pick another.</li>
+<li>The <strong>폴더</strong> (Folder) row shows the current save location. Click the folder name to pick another.</li>
 <li>The folder you pick is the default location for both <strong>saving</strong> and <strong>exporting</strong>.</li>
 </ul>
 <blockquote>The same setting also lives in <strong>설정 (⌘,) → 저장</strong> (Settings → Save). Use whichever is handier.</blockquote>
@@ -1075,27 +1109,52 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>SRT/VTT always use the final corrected source text. See <strong>Review and correction</strong>.</li>
 </ul>
 <h2 id="click-to-hear-that-moment">Click to hear that moment</h2>
-<p>On sessions transcribed <strong>from an audio or video file</strong> (where the original file is still on disk), each line gets a play button.</p>
+<p>On sessions transcribed <strong>from an audio or video file</strong> (where the original file is still on disk), the <strong>상세</strong> (Detail) view has a play button where each speaker's turn starts.</p>
 <ol>
 <li>Press the play button on the line you want to hear (tooltip <strong>"이 구간 오디오 재생"</strong> / Play this segment's audio).</li>
 <li>The original media plays from the exact moment that line was spoken.</li>
 </ol>
 <blockquote><strong>Note:</strong> Live mic sessions have no source file, so per-line play buttons don't appear.</blockquote></section>
-<section id="en-08-dictation" class="doc"><div class="doc-num">08</div><h1 class="doc-title">System dictation (coming later)</h1><blockquote><strong>In the works — not included in the current beta.</strong> The following describes a planned feature. In this version there is <strong>no 받아쓰기 (Dictation) tab</strong> in Settings and the hotkey does nothing.</blockquote>
-<p>System dictation is a planned voice-input feature for anywhere in macOS. The goal: hold a global hotkey, speak, release — and what you said is turned into text <strong>on-device</strong> and inserted into whatever app is frontmost (Notes, Mail, Slack, your code editor). Like meeting transcription and translation, it's designed to run 100% on-device.</p>
-<h2 id="planned-behavior">Planned behavior</h2>
+<section id="en-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Madi on Windows</h1><p>On Windows x64, Madi transcribes WAV files on your PC, with the start and end time of every word. Your audio and transcripts are not uploaded.</p>
+<h2 id="what-works-today">What works today</h2>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>Transcribe a WAV file (PCM or float)</td><td>✓</td></tr><tr><td>Word timestamps, automatic language detection</td><td>✓</td></tr><tr><td>Runs on the CPU, or on an Intel or AMD GPU when it is faster</td><td>✓</td></tr><tr><td>Live transcription, speaker labels</td><td>—</td></tr><tr><td>Translation, AI summary</td><td>—</td></tr><tr><td>Export and automatic saving</td><td>— (copy line by line)</td></tr><tr><td>Updates inside the app</td><td>—</td></tr></tbody></table>
+<p>The other chapters describe the Mac app. The Windows version is tested automatically, but it has not been checked on a range of real PCs yet.</p>
+<h2 id="getting-it">Getting it</h2>
+<p>There is no published Windows download yet. You build the ZIP or the installer yourself by following the <a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">build guide</a>.</p>
 <ul>
-<li><strong>Push-to-talk</strong> — records only while the global hotkey is held; releasing inserts the text.</li>
-<li><strong>Light and fast</strong> — no large language model; a short dictation-only recognition pass that shuts down when done, so it stays light even on low-memory Macs.</li>
-<li><strong>Clipboard preserved</strong> — saves your clipboard before inserting and restores it right after.</li>
-<li><strong>Disabled while recording a meeting</strong> — dictation and meeting recording share the mic, so it's off during recording to avoid conflicts.</li>
+<li><strong>ZIP:</strong> extract the whole folder, then open <strong>Madi.exe</strong>. It needs the Microsoft WebView2 Runtime.</li>
+<li><strong>Installer:</strong> installs Madi for the current user, and adds WebView2 if it is missing.</li>
 </ul>
-<h2 id="for-now">For now</h2>
-<p>What you can use today is <strong>meeting transcription, speaker separation, on-device translation, review &amp; correction, and AI summary</strong>. System dictation is planned for a later update. Check for updates via <strong>Madi menu → 업데이트 설치… (Install update…)</strong>.</p></section>
-<section id="en-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">Settings</h1><p>Open Settings with <strong>⌘, (Command + comma)</strong> — the gear button in the left panel does the same. This is where the <strong>"set it once"</strong> options live, rather than the things you touch every meeting. The tabs across the top are <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong> (Recording · Save · Translation · Glossary · Model).</p>
+<p>The build is not code-signed, so Windows may show a warning when you open it.</p>
+<h2 id="first-run">First run</h2>
+<ol>
+<li>Open Madi. <strong>Set up the speech model</strong> appears.</li>
+<li>Press <strong>Download model</strong> (~867 MB). Madi downloads it once and verifies it.</li>
+<li>When it finishes, the file screen opens. After this Madi works without the internet.</li>
+</ol>
+<h2 id="transcribing-a-file">Transcribing a file</h2>
+<ol>
+<li>Choose the <strong>Audio language</strong>, or leave it on <strong>Detect automatically</strong>. You can pick Korean, English, Japanese or Chinese.</li>
+<li>Press <strong>Open WAV file</strong> and choose a file.</li>
+<li>Press <strong>Start transcription</strong>.</li>
+<li>When it finishes, select <strong>Detail</strong> to see the start and end of each word, in seconds.</li>
+<li>In <strong>Detail</strong>, use the copy button on a line to copy its text.</li>
+</ol>
+<p><strong>Note</strong></p>
+<ul>
+<li>Madi does not save the transcript on Windows. Copy what you need before you close it.</li>
+<li>For MP3, M4A or video, convert the file to WAV first.</li>
+</ul>
+<h2 id="files-on-your-pc">Files on your PC</h2>
+<ul>
+<li><strong>Speech model:</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>Graphics report:</strong> after a transcription, open <strong>Madi Graphics Report</strong> from the Start menu (installer version), or open <code>%LOCALAPPDATA%\Madi\graphics.txt</code>. It shows whether the CPU or a GPU was used. It contains no audio, file name or transcript.</li>
+</ul>
+<p>Remove the installer version in Windows Settings. The downloaded model stays; delete the <code>%APPDATA%\Madi</code> folder to remove it too.</p></section>
+<section id="en-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">Settings</h1><p>Open Settings with <strong>⌘, (Command + comma)</strong>, or with the gear button in the left panel when a transcript is open. This is where the <strong>"set it once"</strong> options live, rather than the things you touch every meeting. The tabs across the top are <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong> (Recording · Save · Translation · Glossary · Model).</p>
 <blockquote>Madi's interface can be switched between 한국어 / English / 日本語 under <strong>설정 (⌘,) → 표시 → 언어 / Language</strong>. This manual writes the Korean label first, with the English UI label in parentheses.</blockquote>
 <blockquote><strong>Per-meeting choices</strong> (input/output language, meeting mode, speaker count) are <strong>not</strong> in Settings — they're on the first screen under <strong>회의 정보</strong> (Meeting info). See <strong>Recording and transcription</strong>.</blockquote>
-<blockquote><strong>Note:</strong> The <strong>녹음</strong> (Recording) tab is locked while recording or paused. Stop the recording to change it.</blockquote>
+<blockquote><strong>Note:</strong> Set the options on the <strong>녹음</strong> (Recording) tab before you start recording.</blockquote>
 <hr>
 <h2 id="녹음-recording">녹음 (Recording)</h2>
 <p>How audio is captured, how live transcription behaves, and how things look.</p>
@@ -1113,7 +1172,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h3 id="화자-speakers">화자 (Speakers)</h3>
 <ul>
 <li><strong>화자 분리</strong> (Speaker separation) — tell apart who spoke.</li>
-<li><strong>중첩 발화 감지</strong> (Overlapping speech detection) — detect where two people talk at once (the overlap markers in Detail view).</li>
+<li><strong>중첩 발화 감지</strong> (Overlapping speech detection) — detect where two people talk at once. The saved Markdown marks those lines; see <strong>Speakers</strong>.</li>
 </ul>
 <h3 id="실시간-live">실시간 (Live)</h3>
 <ul>
@@ -1148,6 +1207,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>폴더 / 변경…</strong> (Folder / Change…) — pick the save folder. This folder is the workspace shown in the explorer.</li>
 </ul>
 <blockquote>The same setting also lives at the bottom of the workspace explorer.</blockquote>
+<h3 id="진단-diagnostics">진단 (Diagnostics)</h3>
+<ul>
+<li><strong>디버그 캡처 (세션 번들 기록)</strong> (Debug capture) — the switch is there, but it records nothing in this version.</li>
+</ul>
 <h3 id="음성-인식-speech-recognition">음성 인식 (Speech recognition)</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong> (Low-confidence threshold) — words recognized below this confidence (default 0.55) are flagged as <strong>검토 필요</strong> (needs review). Range 0.35–0.9; raising it flags more words. See <strong>Review and correction</strong>.</li>
@@ -1191,11 +1254,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>모델 재다운로드</strong> (Re-download model) — fetch it again.</li>
 <li><strong>Finder에서 보기</strong> (Show in Finder) — open the model's location.</li>
 </ul>
-<blockquote>The selected DNA3.0 translation model is managed on the <strong>번역</strong> (Translation) tab.</blockquote>
-<blockquote><strong>System dictation</strong> is coming later, so the current beta has <strong>no 받아쓰기 (Dictation) tab.</strong> (See <strong>System dictation (coming later)</strong>.)</blockquote></section>
+<blockquote>The selected DNA3.0 translation model is managed on the <strong>번역</strong> (Translation) tab.</blockquote></section>
 <section id="en-10-open-source" class="doc"><div class="doc-num">10</div><h1 class="doc-title">Open-Source Licenses</h1><p>Madi is almost entirely original code, but it uses five third-party machine-learning models, and the Sparkle framework for in-app updates. Every copyright, attribution and change notice those licenses require is reproduced below. License texts are legal documents, so they are kept in their original English rather than translated.</p>
 <h2 id="madi-s-license">Madi's license</h2>
-<p>Madi's own code is open source under the <strong>Apache License 2.0</strong> (Apache-2.0). The license applies to Madi 1.0.0 and every later version; 0.4.0 and 0.4.1 were released under AGPL-3.0-only. Anyone may use, study, modify and redistribute it, including commercially; a redistributed copy must keep the license and notices and state what was changed. The source code is at <code>github.com/companyjupiter/madi</code>, and the full license text is the <code>LICENSE</code> file inside the app. The translate engine executables in the standard app (<code>translate-engine-2b</code>, <code>translate-engine-4b</code>) are separate, source-unavailable programs under their own binary license; they are not covered by that license. The standard DMG is therefore a mixed-license aggregate, not a wholly open-source artifact. A source-only bundle can be built with <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code>; translation, summaries and Q&amp;A are unavailable in that variant.</p>
+<p>Madi's own code is open source under the <strong>Apache License 2.0</strong> (Apache-2.0). The license applies to Madi 1.0.0 and every later version; 0.4.0 and 0.4.1 were released under AGPL-3.0-only. Anyone may use, study, modify and redistribute it, including commercially; a redistributed copy must keep the license and notices and state what was changed. The source code is at <code>github.com/companyjupiter/madi</code>, and the full license text is the <code>LICENSE</code> file inside the app. The translate engine executables in the standard app (<code>translate-engine-2b</code>, <code>translate-engine-4b</code>) are separate, source-unavailable programs under their own binary license; they are not covered by that license. The standard DMG is therefore a mixed-license aggregate, not a wholly open-source artifact. A source-only bundle can be built with <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code>; translation and summaries are unavailable in that variant.</p>
 <h2 id="components-at-a-glance">Components at a glance</h2>
 <table><thead><tr><th>Component</th><th>Use in Madi</th><th>How it ships</th><th>License</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>Speech transcription</td><td>Downloaded on first run</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>Speaker diarization (voice embedding)</td><td>Bundled in the app</td><td>Toolkit Apache-2.0 · weights CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>Telling speech from silence</td><td>Bundled in the app</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>Overlapped-speech detection</td><td>Bundled in the app</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong> (dnotitia · Qwen3.5 base)</td><td>On-device translation, AI correction and summaries</td><td>Downloaded when you enable it</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>In-app updates</td><td>Bundled in the app</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-components">MIT License components</h2>
@@ -1283,7 +1345,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="what-to-expect">What to expect</h2>
 <ul>
 <li><strong>Transcription and speaker separation alone</strong> never download or launch the translation model.</li>
-<li>The first use of <strong>translation, summary, or AI correction</strong> downloads the 8 GB 2B model once.</li>
+<li><strong>Translation, summary and AI correction</strong> need the 8 GB 2B model. You download it once, during first setup or in <strong>Settings (⌘,) → Translation</strong>.</li>
 <li>An older finalized line can appear late during live translation, but Madi retries deferred durable lines after recording stops.</li>
 <li>Under severe memory pressure, macOS swap can slow transcription and translation together. Reduce output languages and other apps' memory use first.</li>
 </ul>
@@ -1293,7 +1355,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>If it is not installed, use <strong>Download translation model</strong> on that screen.</li>
 <li>Transcription and speaker separation should continue to work without translation.</li>
 <li>To see the installed version, open <strong>Madi → About Madi</strong>. To update, use <strong>Madi → Check for Updates…</strong>.</li>
-</ul></section><footer class="foot">Everything runs on this Mac — transcripts, translation and summaries never leave the device.<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>Full notices, including the change notice, are in <b>10 · Open-Source Licenses</b>.</footer></main></div>
+</ul></section><footer class="foot">Everything runs on your computer — transcripts, translation and summaries never leave the device.<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>Full notices, including the change notice, are in <b>10 · Open-Source Licenses</b>.</footer></main></div>
 <div class="lang-pane" data-lang="ja" hidden><nav class="toc"><div class="toc-h">目次</div><a class="nav-link" data-target="ja-01-getting-started"><span class="nav-num">01</span>はじめに</a>
 <a class="nav-link" data-target="ja-02-recording"><span class="nav-num">02</span>録音と文字起こし</a>
 <a class="nav-link" data-target="ja-03-speakers"><span class="nav-num">03</span>話者</a>
@@ -1301,7 +1363,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <a class="nav-link" data-target="ja-05-summary"><span class="nav-num">05</span>AI 要約</a>
 <a class="nav-link" data-target="ja-06-review"><span class="nav-num">06</span>確認と修正</a>
 <a class="nav-link" data-target="ja-07-workspace"><span class="nav-num">07</span>ワークスペースとエクスポート</a>
-<a class="nav-link" data-target="ja-08-dictation"><span class="nav-num">08</span>システムディクテーション（音声入力・今後提供予定）</a>
+<a class="nav-link" data-target="ja-08-windows"><span class="nav-num">08</span>Windows で使う</a>
 <a class="nav-link" data-target="ja-09-settings"><span class="nav-num">09</span>設定</a>
 <a class="nav-link" data-target="ja-10-open-source"><span class="nav-num">10</span>オープンソースライセンス</a>
 <a class="nav-link" data-target="ja-11-eight-gb-guide"><span class="nav-num">11</span>8 GB Mac 利用ガイド</a></nav><main class="content"><section id="ja-01-getting-started" class="doc"><div class="doc-num">01</div><h1 class="doc-title">はじめに</h1><p>Madi へようこそ。Madi は会議を<strong>すべてこの Mac の中で</strong>文字起こしし、翻訳するアプリです。リアルタイムの文字起こし、音声・動画ファイルの文字起こし、話者分離、オンデバイス翻訳まで — すべての処理があなた自身の Mac の中で行われます。</p>
@@ -1313,13 +1375,12 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>オンデバイス翻訳</strong> — 韓国語・英語・日本語・中国語をリアルタイムで翻訳し、任意のウィンドウの上に字幕として重ねて表示できます。</li>
 <li><strong>AI 要約</strong> — 文字起こしが終わると、5 分または 10 分ごとに要点を短くまとめます。</li>
 <li><strong>レビューと修正</strong> — 聞き取りに自信のない単語を見つけて修正でき、修正した内容を記憶して次回に活かします。</li>
-<li><strong>システムディクテーション（音声入力）</strong> <em>(今後提供予定)</em> — どのアプリでもキーを押しながら話すと、その言葉がテキスト欄に入力される機能を準備中です。</li>
 </ul>
 <h3 id="100-オンデバイス-データがこの-mac-を離れることはありません">100% オンデバイス — データがこの Mac を離れることはありません</h3>
 <p>Madi の中心的な約束は<strong>主権（sovereignty）</strong>です。音声も、文字起こしも、翻訳も、クラウドへ送信されることは一切ありません。モデルをダウンロードした後は、インターネットに接続していなくても動作します。会議の内容はあなたのデバイスの中だけに存在します。</p>
 <h2 id="システム要件">システム要件</h2>
 <table><thead><tr><th>項目</th><th>最小</th><th>備考</th></tr></thead><tbody><tr><td>Mac</td><td><strong>Apple Silicon（M1 以降）</strong></td><td>Intel Mac は非対応です（arm64 専用）</td></tr><tr><td>macOS</td><td><strong>14.0（Sonoma）以降</strong></td><td></td></tr><tr><td>メモリ</td><td><strong>8 GB 以上</strong></td><td>基準機は M1 MacBook Air 8 GB です</td></tr><tr><td>ディスク</td><td><strong>約 1 GB</strong>（文字起こしのみ）</td><td>翻訳も使う場合、8 GB Mac は +1.31 GB、16 GB 以上は +2.78 GB</td></tr><tr><td>インターネット</td><td>初回のモデルダウンロード時のみ</td><td>以降はオフラインで動作します</td></tr></tbody></table>
-<p>このマニュアルは Mac 版を説明しています。Windows x64 では WAV ファイルの文字起こしのみに対応し、公開された配布ファイルはまだないため、ソースからビルドします。詳しくは <a href="https://github.com/companyjupiter/madi#platforms">README</a> をご覧ください。</p>
+<p>このマニュアルの大部分は Mac 版を説明しています。Windows x64 では WAV ファイルを文字起こしできます。<strong>Windows で使う</strong>の章をご覧ください。</p>
 <p>8 GB Mac は正式サポート対象で、Madi が低メモリプロファイルを自動で適用します — <strong>8 GB Mac ガイド</strong>の章をご覧ください。</p>
 <h2 id="モデルについて">モデルについて</h2>
 <p>Madi は 2 種類の AI モデルを使用します。</p>
@@ -1343,9 +1404,14 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ul>
 <li><strong>マイク</strong> — 録音のため。初めて録音を開始するときに要求します。</li>
 <li><strong>画面収録の許可</strong> — システム音声（Mac で再生される音、例: Zoom・Teams・YouTube）を取り込むときのみ。macOS が音声キャプチャを画面収録の許可に含めているためであり、<strong>Madi が画面を記録することはありません。</strong></li>
-<p>（<strong>アクセシビリティ</strong>の権限は<strong>システムディクテーション（音声入力）</strong>（今後提供予定）にのみ必要で、現在のベータ版では要求しません。）</p>
 </ul>
 <p>権限を拒否した後で有効にしたい場合は、<strong>システム設定 → プライバシーとセキュリティ</strong>を開き、該当項目（マイク / 画面収録）で Madi をオンにしてください。</p>
+<h2 id="インストール">インストール</h2>
+<ul>
+<li><strong>ダウンロード:</strong> <a href="https://github.com/companyjupiter/madi/releases/latest">GitHub Releases</a> から DMG を入手して開き、<strong>Madi</strong> をアプリケーションフォルダにドラッグします。</li>
+<li><strong>Homebrew:</strong> ターミナルで <code>brew install --cask companyjupiter/tap/madi</code> を実行します。削除するときは <code>brew uninstall --cask madi</code> を実行します。文字起こしとモデルは残ります。</li>
+</ul>
+<p>Madi は Developer ID で署名され、Apple の公証を受けています。0.4.1 以前を使っている場合は、上の方法で現在のバージョンを一度インストールしてください。その後はアプリ内で更新できます。</p>
 <h2 id="初回起動クイックスタート">初回起動クイックスタート</h2>
 <ol>
 <li>Madi を開くと、ダウンロード開始前に<strong>この Mac に合わせて Madi を準備</strong>が表示されます。</li>
@@ -1355,22 +1421,21 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>準備完了後、<strong>会議情報</strong>で入力言語・会議モード・話者数を設定し、<strong>今すぐ録音を開始</strong>を押すか音声・動画ファイルをドロップします。</li>
 <li><strong>停止</strong>を押して終了します。自動保存がオンの場合、文字起こしはファイルに保存されます。</li>
 </ol>
-<blockquote>Whisper Q8 がすでにインストールされている場合、アップデート後にこのオンボーディングが再表示されることはありません。8 GB Mac の詳細ガイドはモデル設定画面と重ならないよう、後の起動時に一度だけ開きます。</blockquote>
 <h2 id="ウィンドウの構成">ウィンドウの構成</h2>
 <p>録音を開始すると、ウィンドウは 3 つの列に分かれます。</p>
 <ul>
-<li><strong>左 — セッションパネル</strong>: 録音ボタン（一時停止・停止）、合計時間、話者バー。設定（歯車）もここにあります。</li>
+<li><strong>左 — セッションパネル</strong>: 一時停止・停止ボタン、入力マイク、合計時間。設定（歯車）もここにあります。</li>
 <li><strong>中央 — 文字起こし</strong>: 話された内容。ここで読んだり編集したりします。</li>
-<li><strong>右 — ワークスペースエクスプローラー</strong>: 過去の会議、自動保存スイッチ、保存フォルダ、エクスポート。</li>
+<li><strong>右 — ワークスペースエクスプローラー</strong>: 過去の会議、統計、自動保存スイッチ、保存フォルダ、エクスポート。録音中は表示されません。</li>
 </ul>
 <h2 id="キーボードショートカット">キーボードショートカット</h2>
-<table><thead><tr><th>ショートカット</th><th>機能</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>設定を開く</td></tr><tr><td><strong>⌘R</strong></td><td>録音の開始 / 停止</td></tr><tr><td><strong>⌘P</strong></td><td>一時停止 / 再開</td></tr></tbody></table>
+<table><thead><tr><th>ショートカット</th><th>機能</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>設定を開く</td></tr><tr><td><strong>⌘R</strong></td><td>録音の開始 / 停止</td></tr><tr><td><strong>⌘P</strong></td><td>一時停止 / 再開</td></tr><tr><td><strong>Esc</strong></td><td>録音前のカウントダウンを取り消す</td></tr></tbody></table>
 <h2 id="アップデートとバージョン">アップデートとバージョン</h2>
 <ul>
 <li><strong>Madi → Check for Updates…</strong> — 新しいバージョンを確認してインストールします。</li>
 <li><strong>Madi → About Madi</strong> — バージョンを表示します。</li>
 </ul>
-<p>これで準備完了です。録音、話者、翻訳、ディクテーション、設定については、他のページをご覧ください。</p></section>
+<p>これで準備完了です。録音、話者、翻訳、要約、修正、設定については各章をご覧ください。</p></section>
 <section id="ja-02-recording" class="doc"><div class="doc-num">02</div><h1 class="doc-title">録音と文字起こし</h1><p>Madi は会議の音声を人が話すそばからリアルタイムで文字起こしし、すでにお持ちの音声・動画ファイルも文字起こしできます。すべての処理はこの Mac の中で行われ、文字起こしの内容がデバイスを離れることはありません。</p>
 <blockquote>Madi のインターフェースは <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> で 한국어 / English / 日本語 を切り替えられます。本マニュアルは韓国語のラベルを先に示し、括弧内に日本語 UI での表記を添えています。</blockquote>
 <h2 id="最初の画面-会議情報とはじめる">最初の画面 — 会議情報とはじめる</h2>
@@ -1407,8 +1472,8 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="システム音声のキャプチャ-zoom・teams・動画">システム音声のキャプチャ（Zoom・Teams・動画）</h2>
 <p>Mac で再生されている音声（オンライン会議、動画など）をそのまま文字起こしできます。</p>
 <ol>
-<li><strong>설정 → 녹음 → 입력</strong>（設定 → 録音 → 入力）へ進みます。</li>
-<li><strong>음원</strong>（音源）で、音声の取り込み方法を選びます。</li>
+<li>最初の画面で <strong>지금 녹음 시작</strong>（今すぐ録音を開始）の横にあるマイクのメニューを開きます。<strong>설정 → 녹음 → 입력</strong>（設定 → 録音 → 入力）でも選べます。</li>
+<li>音声の取り込み方法を選びます。</li>
 <ul>
 <li><strong>마이크</strong>（マイク）— 目の前の音だけ</li>
 <li><strong>시스템 오디오</strong>（システム音声）— Mac で再生されている音: Zoom・Teams・Slack・YouTube など</li>
@@ -1429,13 +1494,13 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ol>
 <p><strong>参考</strong></p>
 <ul>
-<li>ファイルを置いただけでは文字起こしは<strong>始まりません</strong> — <strong>파일로 시작하기</strong> を押す必要があります。その間に会議情報を先に調整できます。</li>
-<li>動画（mp4・mov・m4v・mkv・webm・avi など）から音声は自動的に抽出されます。別途の変換は不要です。</li>
+<li>最初の画面では、ファイルを置いただけでは文字起こしは<strong>始まりません</strong>。<strong>파일로 시작하기</strong> を押す必要があります。その間に会議情報を調整できます。文字起こしが開いているときにファイルを置くと、すぐに文字起こしが始まります。</li>
+<li>動画（mp4・mov・m4v など）から音声は自動的に抽出されます。開けるのは macOS がデコードできる形式です。mkv と webm は先に変換してください。</li>
 <li>ファイルの文字起こしで<strong>のみ</strong>使える機能が 2 つあります — 行単位の<strong>音声再生</strong>と<strong>耳で確認</strong>です。<strong>レビューと修正</strong>および<strong>ワークスペースとエクスポート</strong>を参照してください。</li>
 </ul>
 <h2 id="회의-모드-会議モード">회의 모드（会議モード）</h2>
-<p>会議の性格に合わせて、話者数と強調する項目を一括で調整するプリセットです。最初の画面の <strong>회의 정보 → 회의 모드</strong>（会議情報 → 会議モード）で選びます。</p>
-<table><thead><tr><th>モード</th><th>調整される項目</th></tr></thead><tbody><tr><td><strong>일반</strong>（一般）</td><td>標準設定 · 話者を自動検出</td></tr><tr><td><strong>1:1</strong></td><td>話者 2 名 · 決定事項とフォローアップを強調</td></tr><tr><td><strong>스탠드업</strong>（スタンドアップ）</td><td>話者は自動 · アクションとブロッカーを強調</td></tr><tr><td><strong>인터뷰</strong>（面談）</td><td>話者 2 名 · 質問と回答の流れを保持</td></tr><tr><td><strong>강의</strong>（講義）</td><td>話者分離オフ · 要点中心にまとめる — 単独発表向け</td></tr></tbody></table>
+<p>会議に合わせて、話者分離と話者数をまとめて設定するプリセットです。最初の画面の <strong>회의 정보 → 회의 모드</strong>（会議情報 → 会議モード）で選びます。選んだ後でも個別に変更できます。</p>
+<table><thead><tr><th>モード</th><th>調整される項目</th></tr></thead><tbody><tr><td><strong>일반</strong>（一般）</td><td>話者分離オン · 話者数は自動</td></tr><tr><td><strong>1:1</strong></td><td>話者分離オン · 2 名</td></tr><tr><td><strong>스탠드업</strong>（スタンドアップ）</td><td>話者分離オン · 話者数は自動</td></tr><tr><td><strong>인터뷰</strong>（面談）</td><td>話者分離オン · 2 名</td></tr><tr><td><strong>강의</strong>（講義）</td><td>話者分離オフ — 単独発表向け</td></tr></tbody></table>
 <p><strong>参考</strong></p>
 <ul>
 <li>会議モードは録音を<strong>始める前に</strong>選んでください。録音中はロックされます。</li>
@@ -1447,7 +1512,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>ウィンドウ上部のトグルで、2 つの表示を切り替えます。</p>
 <ul>
 <li><strong>내용</strong>（内容）— すっきり読みやすい文字起こし。初期設定で、読むのに最適です。</li>
-<li><strong>상세</strong>（詳細）— タイムコード、信頼度の低い単語（琥珀色でハイライト）、話者の重なり表示が加わります。確認・修正に最適です。</li>
+<li><strong>상세</strong>（詳細）— タイムコードと信頼度の低い単語（琥珀色でハイライト）が加わります。確認・修正に最適です。</li>
 </ul>
 <p>文字サイズは上部の <strong>A− / A+</strong> ボタンで調整します。</p>
 <h2 id="プライバシー">プライバシー</h2>
@@ -1457,8 +1522,8 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="自動話者分離">自動話者分離</h2>
 <p>録音と文字起こしを行っている間、Madi は発言を話者ごとに自動的に分けます。</p>
 <ul>
-<li>各話者には固有の<strong>色</strong>と <strong>화자 N</strong>（話者 N）ラベルが付きます。</li>
-<li>左パネルの<strong>話者バー</strong>が、会議全体で誰がいつ話したかを 1 行で示します。</li>
+<li>各話者には固有の<strong>色</strong>と <strong>Speaker N</strong> ラベルが付きます。</li>
+<li>声を十分に聞き取るまでは、番号の代わりに <strong>화자분리중…</strong>（話者分離中…）と表示されます。</li>
 </ul>
 <p><strong>参考</strong></p>
 <ul>
@@ -1483,7 +1548,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ul>
 <h2 id="話者に名前を付ける">話者に名前を付ける</h2>
 <ol>
-<li>文字起こしで、話者ラベル（例: <strong>화자 1</strong> / 話者 1）または話者チップをクリックします。</li>
+<li>文字起こしで、話者ラベル（例: <strong>Speaker 1</strong>）をクリックします。</li>
 <li><strong>이름 (예: 김부장)</strong>（名前、例: キム部長）の欄に実際の名前を入力します。</li>
 <li><strong>저장</strong>（保存）を押します。入力した名前は、<strong>その話者のすべての発言とエクスポート</strong>に適用されます。</li>
 </ol>
@@ -1500,10 +1565,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>ハードウェアに合わせて選択された DNA3.0 翻訳モデルが必要です。</li>
 </ul>
 <h2 id="発言の重なりマーカー">発言の重なりマーカー</h2>
-<p>2 人が同時に話すと、<strong>상세</strong>（詳細）表示に <strong>⟨+name 겹침⟩</strong>（重なり）マーカーが現れ、割り込んだ 2 人目の話者を示します。</p>
+<p>2 人が同時に話すと、保存された <strong>Markdown</strong> の該当行に <strong>⟨+name 겹침⟩</strong>（重なり）が付き、割り込んだ 2 人目の話者を示します。</p>
 <p><strong>参考</strong></p>
 <ul>
-<li>重なりマーカーは <strong>상세</strong>（詳細）表示で<strong>のみ</strong>表示されます。ウィンドウ上部で <strong>내용 → 상세</strong>（内容 → 詳細）に切り替えてください。</li>
+<li>アプリの画面には、このマーカーは表示されません。</li>
 <li><strong>설정 (⌘,) → 녹음 → 화자</strong>（設定 → 録音 → 話者）の <strong>중첩 발화 감지</strong>（重なり発話の検出）が有効になっている必要があります。</li>
 </ul></section>
 <section id="ja-04-translation" class="doc"><div class="doc-num">04</div><h1 class="doc-title">リアルタイム翻訳・通訳</h1><p>Madi の翻訳は 100% お使いのデバイス上で動作します — クラウドもアカウントも不要です。会議の進行中、話された各行を韓国語・英語・日本語・中国語に翻訳し、原文のすぐ下に表示します。8 GB Mac では DNA3.0-2B、16 GB 以上では DNA3.0-4B を自動的に使用します。</p>
@@ -1523,15 +1588,15 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>첫 화면 → 회의 정보 → 출력 언어</strong>（最初の画面 → 会議情報 → 出力言語）— 会議を始めるときに。</li>
 <li><strong>설정 (⌘,) → 번역 → 실시간 번역 (다중 대상)</strong>（設定 → 翻訳 → リアルタイム翻訳・複数ターゲット）— 한국어 / English / 日本語 / 中文 のトグル。</li>
 </ul>
-<p>選んだすべての言語に各行を同時に翻訳し、原文のすぐ下に表示します。それぞれに言語タグが付きます。原文と同じ言語は自動的に除外されます。</p>
+<p>選んだすべての言語に各行を同時に翻訳し、原文のすぐ下に表示します。原文と同じ言語は自動的に除外されます。</p>
 <p><strong>参考</strong></p>
 <ul>
 <li>出力言語は <strong>最大 3 つ</strong> まで選べます。</li>
 <li>翻訳モデルがないと、出力言語はまったく選べません。</li>
 </ul>
-<h2 id="翻訳はタイプされるように表示されます">翻訳はタイプされるように表示されます</h2>
-<p>Madi は翻訳が完成するまで待ちません。単語は生成されるそばから画面に表示されていきます。まだ書いている途中の行末にはカーソル <strong>▍</strong> が点滅し、途中で切れたのではなく続いていることが分かります。</p>
-<p>誰かがまだ話している間は、まず暫定的な翻訳が表示され、<strong>진행 중</strong>（進行中）と示されます。その行が確定すると、暫定訳はなめらかに確定訳へと切り替わります。確定訳が届くまで暫定訳は画面に残るため、翻訳が一瞬消える空白は生じません。</p>
+<h2 id="翻訳が表示されるタイミング">翻訳が表示されるタイミング</h2>
+<p>文字起こし画面では、行が確定するとその行の翻訳が表示されます。行を編集すると、新しい翻訳ができるまで以前の翻訳が薄く残ります。</p>
+<p><strong>字幕オーバーレイ</strong>はもっと早く表示します。話している間も暫定訳を <strong>진행 중</strong>（進行中）として示し、確定訳が届くまで画面に残します。</p>
 <h2 id="対面通訳-双方向">対面通訳 — 双方向</h2>
 <p>Madi は、同じ部屋で異なる言語を話す 2 人（例: 韓国人スタッフと日本人・中国人の来訪者）のために設計されています。</p>
 <p><strong><code>한국어</code> ともう 1 つの言語だけ</strong> を有効にすると（例: 한국어 + 일본어）、双方向通訳モードになります。</p>
@@ -1600,21 +1665,20 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>ウィンドウ上部の切り替えスイッチで、2 つの表示を行き来します。</p>
 <ul>
 <li><strong>내용</strong>（内容）— タイムコードやマーカーのない、すっきりした表示。</li>
-<li><strong>상세</strong>（詳細）— タイムコード、低信頼度の単語（琥珀色）、話者の重なりマーカー（<strong>⟨+name 겹침⟩</strong>）を追加します。</li>
+<li><strong>상세</strong>（詳細）— タイムコードと低信頼度の単語（琥珀色）を追加します。</li>
 </ul>
 <p>確認と編集は <strong>상세</strong>（詳細）表示で行います。</p>
 <h2 id="行を編集する">行を編集する</h2>
 <ol>
-<li>修正したい行を <strong>ダブルクリック</strong> します（または <strong>상세</strong>（詳細）表示で鉛筆ボタン。ツールチップは <strong>「이 문장 편집」</strong>（この文を編集））。</li>
-<li><strong>내용</strong>（内容）表示からダブルクリックすると、自動的に <strong>상세</strong>（詳細）表示に切り替わり、エディターが開きます。</li>
+<li><strong>상세</strong>（詳細）表示で、修正したい行を<strong>ダブルクリック</strong>するか、鉛筆ボタン（ツールチップ <strong>「이 문장 편집」</strong>（この文を編集））を押します。</li>
+<li><strong>내용</strong>（内容）表示でダブルクリックすると、<strong>상세</strong>（詳細）表示に切り替わるだけです。そこで行をもう一度ダブルクリックして編集します。</li>
 <li>テキストを修正して <strong>저장</strong>（保存、⌘↩）を押します。取り消すには <strong>취소</strong>（キャンセル、Esc）。</li>
 <li>編集した行には <strong>편집됨</strong>（編集済み）マークが付きます。</li>
 </ol>
 <p>原文を編集すると、古いテキストから生成中だった翻訳は破棄され、修正後のテキストで再実行されます。遅れて届いた AI の結果が、あなたの修正を上書きすることはありません。</p>
-<h2 id="翻訳文を修正する">翻訳文を修正する</h2>
-<p>確定した翻訳を <strong>ダブルクリック</strong> すると、<strong>번역 교정</strong>（翻訳の修正）欄が開き、その言語の翻訳を直接修正できます。</p>
+<h2 id="翻訳とエクスポート">翻訳とエクスポート</h2>
+<p>このバージョンでは翻訳文を直接編集できません。原文の行を修正すると、Madi が翻訳し直します。</p>
 <ul>
-<li>保存した翻訳には鉛筆マークが付き、複数ターゲット翻訳の他の言語はそのまま保たれます。</li>
 <li>修正した原文・翻訳・話者名は Markdown と JSON に保存され、Markdown の文字起こしを開き直しても翻訳は保持されます。</li>
 <li>SRT/VTT は常に、最終的に修正された原文を使います。</li>
 </ul>
@@ -1623,7 +1687,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ol>
 <li>上部のバーに <strong>검토 필요 N개</strong>（要確認 N 件）と、現在位置（<strong>N/全体</strong>）が表示されます。</li>
 <li><strong>∧</strong>（前の要確認単語）と <strong>∨</strong>（次の要確認単語）で、単語間を移動します。</li>
-<li>一つずつ確認し、必要ならその場で修正します。</li>
+<li>琥珀色の単語をクリックすると小さな入力欄が開きます。正しい単語を入力して <strong>적용 후 다음</strong>（適用して次へ）を押すと、次の単語に移ります。</li>
 </ol>
 <p>しきい値は <strong>설정 (⌘,) → 저장 → 음성 인식</strong>（設定 → 保存 → 音声認識）の <strong>저신뢰 표시 기준 (VAD)</strong>（低信頼度のしきい値（VAD））で調整します。値を上げると、より多くの単語が要確認になります。</p>
 <h2 id="耳で確認する">耳で確認する</h2>
@@ -1662,16 +1726,17 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <section id="ja-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">ワークスペースとエクスポート</h1><p>Madi は保存フォルダ全体を 1 つのワークスペースとして表示します。ウィンドウ右側の<strong>ワークスペースエクスプローラー</strong>では、過去の会議を開き直したり、保存先を変更したり、必要な形式でエクスポートしたりできます。</p>
 <blockquote>Madi のインターフェースは <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> で 한국어 / English / 日本語 を切り替えられます。本マニュアルは韓国語のラベルを先に示し、括弧内に日本語 UI での表記を添えています。</blockquote>
 <h2 id="ワークスペースエクスプローラー">ワークスペースエクスプローラー</h2>
-<p>エクスプローラーはウィンドウの右側に<strong>常に表示</strong>されます。上部は会議の一覧、下部は自動保存・フォルダ・エクスポートの操作部です。</p>
+<p>エクスプローラーは、文字起こしが開いているときにウィンドウの右側に表示されます。最初の画面と録音中は表示されません。上部は会議の一覧、下部は自動保存・フォルダ・エクスポートの操作部です。</p>
 <h3 id="会議一覧">会議一覧</h3>
 <ul>
 <li><strong>파일</strong>（ファイル）タブには、保存フォルダ内の会議記録が新しい順に積み重なって表示されます。</li>
 <li>会議記録をクリックすると、その会議が画面に再び開きます。</li>
+<li><strong>통계</strong>（統計）タブは、保存した会議をまとめて表示します: 会議数、合計時間、平均の長さ、総単語数、平均話者数、直近数週間の推移。</li>
 </ul>
 <h2 id="自動保存">自動保存</h2>
 <ul>
 <li><strong>자동저장</strong>（自動保存）スイッチをオンにしておくと、文字起こしが終わったときに会議記録が <strong>Markdown（.md）</strong> として保存されます。</li>
-<li><strong>폴더</strong>（フォルダ）の行に現在の保存先が表示されます。<strong>변경</strong>（変更）を押すと別のフォルダを選べます。</li>
+<li><strong>폴더</strong>（フォルダ）の行に現在の保存先が表示されます。フォルダ名をクリックすると別のフォルダを選べます。</li>
 <li>選んだフォルダは、<strong>保存</strong>と<strong>エクスポート</strong>の両方の初期設定の保存先になります。</li>
 </ul>
 <blockquote>同じ設定は <strong>설정 (⌘,) → 저장</strong>（設定 → 保存）タブにもあります。使いやすい方で変更してください。</blockquote>
@@ -1684,27 +1749,52 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>SRT/VTT は常に、最終的に修正された原文を使用します。<strong>レビューと修正</strong>を参照してください。</li>
 </ul>
 <h2 id="クリックしてその瞬間を聞く">クリックしてその瞬間を聞く</h2>
-<p>オーディオ・動画<strong>ファイルを読み込んで文字起こししたセッション</strong>（元のファイルがディスク上に残っている場合）では、各行に再生ボタンが表示されます。</p>
+<p>オーディオ・動画<strong>ファイルを読み込んで文字起こししたセッション</strong>（元のファイルがディスク上に残っている場合）では、<strong>상세</strong>（詳細）表示で、話者の発言が始まる行に再生ボタンが表示されます。</p>
 <ol>
 <li>聞きたい行の再生ボタン（ツールチップ <strong>「이 구간 오디오 재생」</strong>（この区間の音声を再生））を押します。</li>
 <li>その行が話された正確な瞬間から、元のメディアが再生されます。</li>
 </ol>
 <blockquote><strong>参考：</strong> リアルタイムのマイク録音セッションには元のファイルがないため、行ごとの再生ボタンは表示されません。</blockquote></section>
-<section id="ja-08-dictation" class="doc"><div class="doc-num">08</div><h1 class="doc-title">システムディクテーション（音声入力・今後提供予定）</h1><blockquote><strong>準備中 — 現在のベータには含まれていません。</strong> 以下は今後提供予定の機能の紹介です。このバージョンでは設定に <strong>받아쓰기（ディクテーション）タブがなく</strong>、ショートカットキーも動作しません。</blockquote>
-<p>システムディクテーション（音声入力）は、macOS のどこでも使える音声入力機能として準備を進めています。グローバルショートカットキーを押したまま話し、離すと、話した内容が<strong>デバイス上で</strong>文字に変換され、そのとき最前面にあるアプリ（メモ、メール、Slack、コードエディタなど）の入力欄にそのまま入力される — これが目標です。会議の文字起こし・翻訳と同様に、100% オンデバイスで動作するように設計しています。</p>
-<h2 id="予定している動作">予定している動作</h2>
+<section id="ja-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Windows で使う</h1><p>Windows x64 では、Madi が PC の中で WAV ファイルを文字起こしし、単語ごとに開始と終了の時刻を表示します。音声と文字起こしはアップロードされません。</p>
+<h2 id="現在できること">現在できること</h2>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>WAV ファイルの文字起こし（PCM、float）</td><td>✓</td></tr><tr><td>単語のタイムスタンプ、言語の自動検出</td><td>✓</td></tr><tr><td>CPU で実行。Intel・AMD の GPU のほうが速ければ GPU で実行</td><td>✓</td></tr><tr><td>リアルタイム文字起こし、話者の区別</td><td>—</td></tr><tr><td>翻訳、AI 要約</td><td>—</td></tr><tr><td>エクスポート、自動保存</td><td>—（行ごとにコピー）</td></tr><tr><td>アプリ内アップデート</td><td>—</td></tr></tbody></table>
+<p>ほかの章はすべて Mac 版の説明です。Windows 版は自動テストを行っていますが、さまざまな実機の PC ではまだ確認していません。</p>
+<h2 id="入手方法">入手方法</h2>
+<p>公開された Windows 版の配布ファイルはまだありません。<a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">ビルド手順</a>に従って、ZIP またはインストーラーを自分でビルドします。</p>
 <ul>
-<li><strong>プッシュトゥトーク</strong> — グローバルショートカットキーを押している間だけ録音し、離した瞬間に書き取ったテキストが入力されます。</li>
-<li><strong>軽快で高速</strong> — 大規模言語モデルを読み込まず、ディクテーション専用の音声認識だけを短時間実行して終了する方式のため、メモリの少ない Mac でも負担が少なくて済みます。</li>
-<li><strong>クリップボードの保持</strong> — テキストを入力する際に既存のクリップボードを保存し、直後に元へ戻します。</li>
-<li><strong>会議の録音中は無効</strong> — ディクテーションと会議の録音は同じマイクを使うため、競合を防ぐために録音中はオフになります。</li>
+<li><strong>ZIP:</strong> フォルダ全体を展開し、<strong>Madi.exe</strong> を開きます。Microsoft WebView2 Runtime が必要です。</li>
+<li><strong>インストーラー:</strong> 現在のユーザーに Madi をインストールし、WebView2 がなければ一緒に入れます。</li>
 </ul>
-<h2 id="現時点では">現時点では</h2>
-<p>現在のバージョンで使える機能は、<strong>会議の文字起こし・話者分離・オンデバイス翻訳・レビューと修正・AI 要約</strong>です。システムディクテーションは今後のアップデートで提供予定です。アップデートの確認は <strong>Madi メニュー → 업데이트 설치…</strong>（アップデートをインストール…）から行えます。</p></section>
-<section id="ja-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">設定</h1><p>設定は <strong>⌘,（Command + カンマ）</strong> で開きます（左パネルの歯車ボタンでも同じです）。ここには、会議のたびに操作するものではなく、<strong>「一度だけ決めておく」</strong> 項目がまとまっています。ウィンドウ上部のタブで <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong>（録音 · 保存 · 翻訳 · 用語集 · モデル）を切り替えます。</p>
+<p>コード署名がないため、開くときに Windows の警告が出ることがあります。</p>
+<h2 id="初回起動">初回起動</h2>
+<ol>
+<li>Madi を開くと <strong>音声モデルの設定</strong> が表示されます。</li>
+<li><strong>モデルをダウンロード</strong> を押します（約 867 MB）。ダウンロードは一度だけで、ファイルは検証されます。</li>
+<li>完了するとファイル画面が開きます。以後はインターネットなしで動作します。</li>
+</ol>
+<h2 id="ファイルを文字起こしする">ファイルを文字起こしする</h2>
+<ol>
+<li><strong>音声の言語</strong> を選ぶか、<strong>自動検出</strong> のままにします。韓国語、英語、日本語、中国語を選べます。</li>
+<li><strong>WAVファイルを開く</strong> を押してファイルを選びます。</li>
+<li><strong>文字起こしを開始</strong> を押します。</li>
+<li>終わったら <strong>詳細</strong> を選び、単語ごとの開始と終了を秒単位で確認します。</li>
+<li><strong>詳細</strong> 表示で行のコピーボタンを押すと、その行をコピーできます。</li>
+</ol>
+<p><strong>参考</strong></p>
+<ul>
+<li>Windows では文字起こしは保存されません。閉じる前に必要な内容をコピーしてください。</li>
+<li>MP3、M4A、動画は先に WAV へ変換してください。</li>
+</ul>
+<h2 id="pc-に保存されるファイル">PC に保存されるファイル</h2>
+<ul>
+<li><strong>音声モデル:</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>グラフィックスレポート:</strong> 文字起こしの後、スタートメニューの <strong>Madi Graphics Report</strong>（インストーラー版）を開くか、<code>%LOCALAPPDATA%\Madi\graphics.txt</code> を開きます。CPU と GPU のどちらを使ったかが分かります。音声、ファイル名、文字起こしは含まれません。</li>
+</ul>
+<p>インストーラー版は Windows の設定から削除します。ダウンロードしたモデルは残るため、一緒に消すには <code>%APPDATA%\Madi</code> フォルダを削除してください。</p></section>
+<section id="ja-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">設定</h1><p>設定は <strong>⌘,（Command + カンマ）</strong> で開きます。文字起こしが開いているときは、左パネルの歯車ボタンでも開けます。ここには、会議のたびに操作するものではなく、<strong>「一度だけ決めておく」</strong> 項目がまとまっています。ウィンドウ上部のタブで <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong>（録音 · 保存 · 翻訳 · 用語集 · モデル）を切り替えます。</p>
 <blockquote>Madi のインターフェースは <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> で 한국어 / English / 日本語 を切り替えられます。本マニュアルは韓国語のラベルを先に示し、括弧内に日本語 UI での表記を添えています。</blockquote>
 <blockquote><strong>会議ごとに変わる項目</strong>（入力・出力言語、会議モード、話者数）は設定ではなく、最初の画面の <strong>회의 정보</strong>（会議情報）にあります。<strong>録音と文字起こし</strong>を参照してください。</blockquote>
-<blockquote><strong>参考：</strong> <strong>녹음</strong>（録音）タブの設定は、録音中・一時停止中はロックされます。変更するには録音を停止してから操作してください。</blockquote>
+<blockquote><strong>参考：</strong> <strong>녹음</strong>（録音）タブの設定は、録音を始める前に決めておいてください。</blockquote>
 <hr>
 <h2 id="녹음-録音">녹음（録音）</h2>
 <p>音源の取り込み方法、リアルタイム動作、画面表示を設定します。</p>
@@ -1722,7 +1812,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h3 id="화자-話者">화자（話者）</h3>
 <ul>
 <li><strong>화자 분리</strong>（話者分離）— 誰が話したかを話者ごとに区別します。</li>
-<li><strong>중첩 발화 감지</strong>（重なり発話の検出）— 2 人が同時に話す区間を検出します（詳細表示の重なりマーカー）。</li>
+<li><strong>중첩 발화 감지</strong>（重なり発話の検出）— 2 人が同時に話す区間を検出し、保存された Markdown に印を付けます。<strong>話者</strong>を参照してください。</li>
 </ul>
 <h3 id="실시간-リアルタイム">실시간（リアルタイム）</h3>
 <ul>
@@ -1757,6 +1847,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>폴더 / 변경…</strong>（フォルダ / 変更…）— 保存フォルダを指定します。このフォルダが、ワークスペースエクスプローラーに表示されるワークスペースです。</li>
 </ul>
 <blockquote>同じ設定は、ワークスペースエクスプローラーの下部にもあります。</blockquote>
+<h3 id="진단-診断">진단（診断）</h3>
+<ul>
+<li><strong>디버그 캡처 (세션 번들 기록)</strong>（デバッグキャプチャ）— スイッチはありますが、このバージョンでは何も記録しません。</li>
+</ul>
 <h3 id="음성-인식-音声認識">음성 인식（音声認識）</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong>（低信頼度のしきい値（VAD））— この信頼度（初期設定は 0.55）未満で認識された単語を <strong>검토 필요</strong>（要確認）として表示します。範囲は 0.35–0.9 で、値を上げるとより多くの単語が対象になります。<strong>レビューと修正</strong>を参照してください。</li>
@@ -1800,11 +1894,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>모델 재다운로드</strong>（モデルを再ダウンロード）— モデルをもう一度取得します。</li>
 <li><strong>Finder에서 보기</strong>（Finder で表示）— モデルファイルの場所を開きます。</li>
 </ul>
-<blockquote>選択された DNA3.0 翻訳モデルは <strong>번역</strong>（翻訳）タブで管理します。</blockquote>
-<blockquote><strong>システムディクテーション</strong>は今後提供予定のため、現在のベータには <strong>받아쓰기（ディクテーション）タブがありません。</strong>（<strong>システムディクテーション（音声入力・今後提供予定）</strong> を参照。）</blockquote></section>
+<blockquote>選択された DNA3.0 翻訳モデルは <strong>번역</strong>（翻訳）タブで管理します。</blockquote></section>
 <section id="ja-10-open-source" class="doc"><div class="doc-num">10</div><h1 class="doc-title">オープンソースライセンス</h1><p>Madi のコードはほぼすべて自社開発ですが、5 つのサードパーティ機械学習モデルを利用しており、アプリの自動アップデートには Sparkle フレームワークを利用しています。各ライセンスが求める著作権表示・帰属（attribution）表示・変更の告知をすべて以下に記載します。ライセンス原文は法的効力を持つ文書のため、翻訳せず英語のまま掲載します。</p>
 <h2 id="madi-のライセンス">Madi のライセンス</h2>
-<p>Madi 自体のコードは <strong>Apache License 2.0</strong>（Apache-2.0）で公開されているオープンソースです。このライセンスは Madi 1.0.0 以降のすべてのバージョンに適用され、0.4.0 と 0.4.1 は AGPL-3.0-only で配布されました。商用利用を含め、誰でも使用・調査・改変・再配布できます。再配布する場合は、ライセンスと告知を残し、変更した内容を明記する必要があります。ソースコードは <code>github.com/companyjupiter/madi</code> にあり、ライセンス全文はアプリに同梱の <code>LICENSE</code> ファイルにあります。標準アプリに含まれる翻訳エンジン（<code>translate-engine-2b</code>、<code>translate-engine-4b</code>）は、独自のバイナリライセンスで提供されるソース非公開の別プログラムで、このライセンスの対象外です。そのため標準 DMG は全体がオープンソースの成果物ではなく、複数ライセンスの集合です。<code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code> でソースのみのバンドルをビルドできますが、その構成では翻訳・要約・質疑応答は利用できません。</p>
+<p>Madi 自体のコードは <strong>Apache License 2.0</strong>（Apache-2.0）で公開されているオープンソースです。このライセンスは Madi 1.0.0 以降のすべてのバージョンに適用され、0.4.0 と 0.4.1 は AGPL-3.0-only で配布されました。商用利用を含め、誰でも使用・調査・改変・再配布できます。再配布する場合は、ライセンスと告知を残し、変更した内容を明記する必要があります。ソースコードは <code>github.com/companyjupiter/madi</code> にあり、ライセンス全文はアプリに同梱の <code>LICENSE</code> ファイルにあります。標準アプリに含まれる翻訳エンジン（<code>translate-engine-2b</code>、<code>translate-engine-4b</code>）は、独自のバイナリライセンスで提供されるソース非公開の別プログラムで、このライセンスの対象外です。そのため標準 DMG は全体がオープンソースの成果物ではなく、複数ライセンスの集合です。<code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code> でソースのみのバンドルをビルドできますが、その構成では翻訳と要約は利用できません。</p>
 <h2 id="コンポーネント一覧">コンポーネント一覧</h2>
 <table><thead><tr><th>コンポーネント</th><th>Madi での用途</th><th>提供形態</th><th>ライセンス</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>音声の文字起こし</td><td>初回起動時にダウンロード</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>話者分離（音声エンベディング）</td><td>アプリに同梱</td><td>ツールキット Apache-2.0 · 重み CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>発話区間と無音区間の判定</td><td>アプリに同梱</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>発話が重なった区間の検出</td><td>アプリに同梱</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong>（dnotitia・Qwen3.5 ベース）</td><td>オンデバイス翻訳・AI 修正・要約</td><td>利用時にダウンロード</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>アプリの自動アップデート</td><td>アプリに同梱</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-のコンポーネント">MIT License のコンポーネント</h2>
@@ -1848,7 +1941,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <p>Sparkle に含まれる外部コード（bsdiff、sais-lite、ed25519、SUSignatureVerifier）のライセンス原文は <code>THIRD_PARTY_LICENSES.md</code> の §F にあります。</p>
 <h2 id="apache-license-2-0-のコンポーネント">Apache License 2.0 のコンポーネント</h2>
 <ul>
-<li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · ベースモデル Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code>（ベース <code>Qwen/Qwen3.5-4B</code>）、<code>dnotitia/DNA3.0-2B</code>（ベース <code>Qwen/Qwen3.5-2B</code>）。dnotitia が Qwen3.5 を韓国語中心にポストトレーニングしたオンデバイス LLM で、リアルタイム翻訳と会議の要約・質疑応答に使用します。</li>
+<li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · ベースモデル Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code>（ベース <code>Qwen/Qwen3.5-4B</code>）、<code>dnotitia/DNA3.0-2B</code>（ベース <code>Qwen/Qwen3.5-2B</code>）。dnotitia が Qwen3.5 を韓国語中心にポストトレーニングしたオンデバイス LLM で、リアルタイム翻訳と会議の要約に使用します。</li>
 <li><strong>WeSpeaker</strong> ツールキットおよびモデルアーキテクチャ — Copyright (c) the WeSpeaker authors — <code>wenet-e2e/wespeaker</code>。事前学習済みの重みについては下の CC BY 4.0 の項をご覧ください。</li>
 </ul>
 <p>Apache License 2.0 の全文: <a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>
@@ -1892,7 +1985,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="期待される動作">期待される動作</h2>
 <ul>
 <li><strong>文字起こしと話者分離だけ</strong>なら、翻訳モデルのダウンロードも起動も行いません。</li>
-<li><strong>翻訳・要約・AI 修正</strong>を初めて使うとき、8 GB 用の 2B モデルを一度ダウンロードします。</li>
+<li><strong>翻訳・要約・AI 修正</strong>には 8 GB 用の 2B モデルが必要です。初回の準備時、または<strong>設定（⌘,）→ 翻訳</strong>で一度ダウンロードします。</li>
 <li>ライブ中に古い確定行の翻訳が遅れる場合がありますが、録音終了後に保存用の行を再翻訳します。</li>
 <li>メモリ圧迫が強いと macOS の swap により文字起こしと翻訳が同時に遅くなります。まず出力言語数と他アプリのメモリ使用量を減らしてください。</li>
 </ul>
@@ -1902,7 +1995,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>未インストールなら、同じ画面の <strong>翻訳モデルをダウンロード</strong>を押します。</li>
 <li>翻訳を使わなくても、文字起こしと話者分離は正常に動作するはずです。</li>
 <li>インストール済みのバージョンは <strong>Madi → About Madi</strong> で確認し、アップデートは <strong>Madi → Check for Updates…</strong> で行います。</li>
-</ul></section><footer class="foot">すべての処理はこの Mac 内で — 文字起こし・翻訳・要約はデバイスから外に出ません。<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>変更の告知を含む全文は <b>10 · オープンソースライセンス</b> をご覧ください。</footer></main></div>
+</ul></section><footer class="foot">すべての処理はお使いのコンピューター内で — 文字起こし・翻訳・要約はデバイスから外に出ません。<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>変更の告知を含む全文は <b>10 · オープンソースライセンス</b> をご覧ください。</footer></main></div>
 <div class="lang-pane" data-lang="zh" hidden><nav class="toc"><div class="toc-h">目录</div><a class="nav-link" data-target="zh-01-getting-started"><span class="nav-num">01</span>入门</a>
 <a class="nav-link" data-target="zh-02-recording"><span class="nav-num">02</span>录音与转写</a>
 <a class="nav-link" data-target="zh-03-speakers"><span class="nav-num">03</span>说话人</a>
@@ -1910,7 +2003,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <a class="nav-link" data-target="zh-05-summary"><span class="nav-num">05</span>AI 摘要</a>
 <a class="nav-link" data-target="zh-06-review"><span class="nav-num">06</span>复核与校正</a>
 <a class="nav-link" data-target="zh-07-workspace"><span class="nav-num">07</span>工作区与导出</a>
-<a class="nav-link" data-target="zh-08-dictation"><span class="nav-num">08</span>系统听写（后续提供）</a>
+<a class="nav-link" data-target="zh-08-windows"><span class="nav-num">08</span>在 Windows 上使用</a>
 <a class="nav-link" data-target="zh-09-settings"><span class="nav-num">09</span>设置</a>
 <a class="nav-link" data-target="zh-10-open-source"><span class="nav-num">10</span>开源许可</a>
 <a class="nav-link" data-target="zh-11-eight-gb-guide"><span class="nav-num">11</span>8 GB Mac 指南</a></nav><main class="content"><section id="zh-01-getting-started" class="doc"><div class="doc-num">01</div><h1 class="doc-title">入门</h1><p>欢迎使用 Madi。Madi <strong>完全在这台 Mac 上</strong>完成会议的转写与翻译。实时转写、音视频文件转写、说话人分离、设备端翻译 —— 每一步都在你自己的机器里进行。</p>
@@ -1922,13 +2015,12 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>设备端翻译</strong> —— 实时输出韩语、英语、日语和中文，还能以字幕形式浮在任意窗口之上。</li>
 <li><strong>AI 摘要</strong> —— 转写完成后，按每 5 分钟或 10 分钟整理出简短要点。</li>
 <li><strong>复核与校正</strong> —— 找出识别把握不足的词，让你修改，并记住你的修改以便下次沿用。</li>
-<li><strong>系统级听写</strong> <em>(后续提供)</em> —— 计划中的功能：在任意 App 中按住快捷键说话，文字直接落到输入框里。</li>
 </ul>
 <h3 id="100-设备端-你的数据不会离开这台-mac">100% 设备端 —— 你的数据不会离开这台 Mac</h3>
 <p>Madi 的核心承诺是<strong>主权（sovereignty）</strong>。音频、转写稿、译文都不会被发送到云端。模型下载完成后，即使拔掉网线也能工作。你的会议只存在于你的设备上。</p>
 <h2 id="系统要求">系统要求</h2>
 <table><thead><tr><th>项目</th><th>最低</th><th>备注</th></tr></thead><tbody><tr><td>Mac</td><td><strong>Apple Silicon（M1 及以上）</strong></td><td>不支持 Intel Mac（仅 arm64）</td></tr><tr><td>macOS</td><td><strong>14.0（Sonoma）及以上</strong></td><td></td></tr><tr><td>内存</td><td><strong>8 GB 及以上</strong></td><td>基准机型为 8 GB 的 M1 MacBook Air</td></tr><tr><td>磁盘</td><td><strong>约 1 GB</strong>（仅转写）</td><td>若使用翻译，8 GB Mac 需再加 1.31 GB，16 GB 以上需再加 2.78 GB</td></tr><tr><td>网络</td><td>仅首次下载模型时需要</td><td>之后可离线运行</td></tr></tbody></table>
-<p>本手册介绍 Mac 版。在 Windows x64 上，Madi 目前只能转写 WAV 文件，并且尚未发布安装包，需要从源代码构建。详情请参见 <a href="https://github.com/companyjupiter/madi#platforms">README</a>。</p>
+<p>本手册主要介绍 Mac 版。在 Windows x64 上，Madi 可以转写 WAV 文件，请参见<strong>在 Windows 上使用</strong>一章。</p>
 <p>8 GB 的 Mac 属于正式支持范围，Madi 会自动套用低内存配置 —— 请参见 <strong>8 GB Mac 指南</strong>一章。</p>
 <h2 id="关于模型">关于模型</h2>
 <p>Madi 使用两类 AI 模型。</p>
@@ -1952,9 +2044,14 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ul>
 <li><strong>麦克风</strong> —— 用于录音。第一次开始录音时请求。</li>
 <li><strong>屏幕录制</strong> —— 仅用于采集系统音频（Mac 上正在播放的声音，例如 Zoom、Teams、YouTube）。macOS 把音频采集归入屏幕录制权限；<strong>Madi 从不录制你的屏幕。</strong></li>
-<p>（<strong>辅助功能</strong>权限只用于<strong>系统级听写</strong>（后续提供），当前测试版不会请求。）</p>
 </ul>
 <p>如果你先拒绝了某项权限而之后想开启，请打开<strong>系统设置 → 隐私与安全性</strong>，找到对应项目（麦克风 / 屏幕录制）并启用 Madi。</p>
+<h2 id="安装">安装</h2>
+<ul>
+<li><strong>下载：</strong> 从 <a href="https://github.com/companyjupiter/madi/releases/latest">GitHub Releases</a> 获取 DMG，打开后把 <strong>Madi</strong> 拖入“应用程序”文件夹。</li>
+<li><strong>Homebrew：</strong> 在终端运行 <code>brew install --cask companyjupiter/tap/madi</code>。以后要删除时运行 <code>brew uninstall --cask madi</code>，转写稿和模型会保留。</li>
+</ul>
+<p>Madi 使用 Developer ID 签名，并已通过 Apple 公证。如果你使用的是 0.4.1 或更早版本，请用上述方式安装一次当前版本。之后即可在 App 内更新。</p>
 <h2 id="首次启动快速上手">首次启动快速上手</h2>
 <ol>
 <li>打开 Madi，在任何下载开始之前会先出现<strong>为这台 Mac 配置 Madi</strong>。</li>
@@ -1964,22 +2061,21 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>准备就绪后，在<strong>会议信息</strong>中设置输入语言、会议模式和说话人数量，然后按<strong>立即开始录音</strong>，或拖入一个音频/视频文件。</li>
 <li>按<strong>停止</strong>收尾。若已开启自动保存，转写稿会被写入文件。</li>
 </ol>
-<blockquote>已安装 Whisper Q8 的老用户在更新后会跳过这段引导。在 8 GB 的 Mac 上，详细指南会在之后的某次启动时打开一次，以免和模型配置界面重叠。</blockquote>
 <h2 id="窗口结构">窗口结构</h2>
 <p>开始录音后，窗口分为三栏。</p>
 <ul>
-<li><strong>左侧 —— 会话面板</strong>：走带按钮（暂停 / 停止）、总时长和说话人条。设置齿轮也在这里。</li>
+<li><strong>左侧 —— 会话面板</strong>：暂停和停止按钮、输入麦克风、总时长。设置齿轮也在这里。</li>
 <li><strong>中间 —— 转写稿</strong>：说了什么。你在这里阅读和编辑。</li>
-<li><strong>右侧 —— 工作区浏览器</strong>：过往会议、自动保存开关、保存文件夹和导出。</li>
+<li><strong>右侧 —— 工作区浏览器</strong>：过往会议、统计、自动保存开关、保存文件夹和导出。录音期间不显示。</li>
 </ul>
 <h2 id="键盘快捷键">键盘快捷键</h2>
-<table><thead><tr><th>快捷键</th><th>功能</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>打开设置</td></tr><tr><td><strong>⌘R</strong></td><td>开始 / 停止录音</td></tr><tr><td><strong>⌘P</strong></td><td>暂停 / 继续</td></tr></tbody></table>
+<table><thead><tr><th>快捷键</th><th>功能</th></tr></thead><tbody><tr><td><strong>⌘,</strong></td><td>打开设置</td></tr><tr><td><strong>⌘R</strong></td><td>开始 / 停止录音</td></tr><tr><td><strong>⌘P</strong></td><td>暂停 / 继续</td></tr><tr><td><strong>Esc</strong></td><td>取消录音前的倒计时</td></tr></tbody></table>
 <h2 id="更新与版本">更新与版本</h2>
 <ul>
 <li><strong>Madi → Check for Updates…</strong> —— 检查并安装新版本。</li>
 <li><strong>Madi → About Madi</strong> —— 显示版本。</li>
 </ul>
-<p>准备就绪。录音、说话人、翻译、听写与设置请参见其他章节。</p></section>
+<p>准备就绪。录音、说话人、翻译、摘要、校正与设置请参见各章节。</p></section>
 <section id="zh-02-recording" class="doc"><div class="doc-num">02</div><h1 class="doc-title">录音与转写</h1><p>Madi 会在人们说话的同时实时转写会议，也能转写你已有的音频和视频文件。所有处理都在这台 Mac 上完成 —— 你的转写稿不会离开设备。</p>
 <blockquote>Madi 的界面可在 <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> 中于 한국어 / English / 日本語 之间切换（暂无中文界面）。下文以韩语标签为准，括号内为中文说明。</blockquote>
 <h2 id="第一个界面-会议信息与开始">第一个界面 —— 会议信息与开始</h2>
@@ -2016,8 +2112,8 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="系统音频采集-zoom-teams-视频">系统音频采集（Zoom / Teams / 视频）</h2>
 <p>你可以转写 Mac 上正在播放的任何声音 —— 线上会议、视频等等。</p>
 <ol>
-<li>进入 <strong>설정 → 녹음 → 입력</strong>（设置 → 录音 → 输入）。</li>
-<li>在 <strong>음원</strong>（音源）下选择采集方式：</li>
+<li>在第一个界面打开 <strong>지금 녹음 시작</strong>（立即开始录音）旁边的麦克风菜单。也可以在 <strong>설정 → 녹음 → 입력</strong>（设置 → 录音 → 输入）中选择。</li>
+<li>选择采集方式：</li>
 <ul>
 <li><strong>마이크</strong>（麦克风）—— 只采集你面前的声音</li>
 <li><strong>시스템 오디오</strong>（系统音频）—— Mac 上正在播放的声音：Zoom、Teams、Slack、YouTube 等</li>
@@ -2038,13 +2134,13 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ol>
 <p><strong>说明</strong></p>
 <ul>
-<li>拖入文件本身<strong>不会</strong>自动开始转写 —— 必须按 <strong>파일로 시작하기</strong>。这个间隔正是你先调整会议信息的机会。</li>
-<li>视频（mp4、mov、m4v、mkv、webm、avi 等）中的音频会被自动提取，无需事先转换。</li>
+<li>在第一个界面，拖入文件本身<strong>不会</strong>开始转写 —— 必须按 <strong>파일로 시작하기</strong>。你可以趁此先调整会议信息。如果已经打开了一份转写稿，拖入文件会立即开始转写。</li>
+<li>视频（mp4、mov、m4v 等）中的音频会被自动提取。Madi 能打开 macOS 本身可以解码的格式；mkv 和 webm 请先转换。</li>
 <li>有两项功能<strong>只</strong>对文件转写生效：逐行<strong>音频回放</strong>和<strong>听音复核</strong>。参见<strong>复核与校正</strong>以及<strong>工作区与导出</strong>。</li>
 </ul>
 <h2 id="회의-모드-会议模式">회의 모드（会议模式）</h2>
-<p>一组预设，按会议的性质调整说话人数量与侧重点。在第一个界面的 <strong>회의 정보 → 회의 모드</strong> 中选择。</p>
-<table><thead><tr><th>模式</th><th>调整内容</th></tr></thead><tbody><tr><td><strong>일반</strong>（通用）</td><td>默认 · 自动检测说话人</td></tr><tr><td><strong>1:1</strong></td><td>2 位说话人 · 侧重决定事项与后续跟进</td></tr><tr><td><strong>스탠드업</strong>（站会）</td><td>自动检测说话人 · 侧重待办与阻塞项</td></tr><tr><td><strong>인터뷰</strong>（访谈）</td><td>2 位说话人 · 保留一问一答的结构</td></tr><tr><td><strong>강의</strong>（讲座）</td><td>关闭说话人分离 · 围绕要点组织内容 —— 适合单人主讲</td></tr></tbody></table>
+<p>一组预设，按会议的性质设置说话人分离和说话人数量。在第一个界面的 <strong>회의 정보 → 회의 모드</strong> 中选择，之后仍可单独修改。</p>
+<table><thead><tr><th>模式</th><th>调整内容</th></tr></thead><tbody><tr><td><strong>일반</strong>（通用）</td><td>开启说话人分离 · 人数自动</td></tr><tr><td><strong>1:1</strong></td><td>开启说话人分离 · 2 人</td></tr><tr><td><strong>스탠드업</strong>（站会）</td><td>开启说话人分离 · 人数自动</td></tr><tr><td><strong>인터뷰</strong>（访谈）</td><td>开启说话人分离 · 2 人</td></tr><tr><td><strong>강의</strong>（讲座）</td><td>关闭说话人分离 —— 适合单人主讲</td></tr></tbody></table>
 <p><strong>说明</strong></p>
 <ul>
 <li>请在开始录音<strong>之前</strong>选择会议模式。录音期间会被锁定。</li>
@@ -2056,7 +2152,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>窗口顶部的切换开关可在两种视图之间切换。</p>
 <ul>
 <li><strong>내용</strong>（内容）—— 干净易读的转写稿。默认视图，最适合阅读。</li>
-<li><strong>상세</strong>（详细）—— 额外显示时间码、把握不足的词（以琥珀色高亮）以及说话人重叠标记。最适合复核与修改。</li>
+<li><strong>상세</strong>（详细）—— 额外显示时间码和把握不足的词（以琥珀色高亮）。最适合复核与修改。</li>
 </ul>
 <p>用顶部的 <strong>A− / A+</strong> 按钮调整文字大小。</p>
 <h2 id="隐私">隐私</h2>
@@ -2066,8 +2162,8 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="自动说话人分离">自动说话人分离</h2>
 <p>在录音与转写的过程中，Madi 会自动按说话人切分发言。</p>
 <ul>
-<li>每位说话人会获得各自的<strong>颜色</strong>和 <strong>화자 N</strong>（说话人 N）标签。</li>
-<li>左侧面板的<strong>说话人条</strong>用一行呈现整场会议中谁在什么时候说话。</li>
+<li>每位说话人会获得各自的<strong>颜色</strong>和 <strong>Speaker N</strong> 标签。</li>
+<li>在听到足够的声音之前，标签会显示 <strong>화자분리중…</strong>（正在分离说话人…），而不是编号。</li>
 </ul>
 <p><strong>说明</strong></p>
 <ul>
@@ -2092,7 +2188,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ul>
 <h2 id="为说话人命名">为说话人命名</h2>
 <ol>
-<li>在转写稿中点击说话人标签（例如 <strong>화자 1</strong> / 说话人 1）或说话人标记。</li>
+<li>在转写稿中点击说话人标签（例如 <strong>Speaker 1</strong>）。</li>
 <li>在 <strong>이름 (예: 김부장)</strong>（姓名，例如 金部长）输入框中填入真实姓名。</li>
 <li>按 <strong>저장</strong>（保存）。该姓名会应用到<strong>这位说话人的所有行以及导出内容</strong>。</li>
 </ol>
@@ -2109,10 +2205,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>需要按硬件自动选定的 DNA3.0 翻译模型。</li>
 </ul>
 <h2 id="重叠标记">重叠标记</h2>
-<p>当两个人同时说话时，<strong>상세</strong>（详细）视图会显示 <strong>⟨+姓名 겹침⟩</strong>（重叠）标记，指出插话进来的第二位说话人。</p>
+<p>当两个人同时说话时，保存的 <strong>Markdown</strong> 转写稿会在该行标注 <strong>⟨+姓名 겹침⟩</strong>（重叠），指出插话进来的第二位说话人。</p>
 <p><strong>说明</strong></p>
 <ul>
-<li>重叠标记<strong>只</strong>在 <strong>상세</strong>（详细）视图中出现。请在窗口顶部从 <strong>내용 → 상세</strong> 切换。</li>
+<li>App 窗口中不会显示该标记。</li>
 <li>需要在 <strong>설정 (⌘,) → 녹음 → 화자</strong> 中开启 <strong>중첩 발화 감지</strong>（重叠发言检测）。</li>
 </ul></section>
 <section id="zh-04-translation" class="doc"><div class="doc-num">04</div><h1 class="doc-title">实时翻译与口译</h1><p>Madi 的翻译 100% 在你的设备上运行 —— 不经过云端，也不需要账号。会议进行期间，每一行发言都会被翻译成韩语、英语、日语和/或中文，并显示在原文正下方。Madi 会在 8 GB 的 Mac 上自动使用 DNA3.0-2B，在 16 GB 及以上使用 DNA3.0-4B。</p>
@@ -2132,15 +2228,15 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>第一个界面 → 회의 정보 → 출력 언어</strong>（会议信息 → 输出语言）—— 在开始一场会议时设置。</li>
 <li><strong>설정 (⌘,) → 번역 → 실시간 번역 (다중 대상)</strong>（设置 → 翻译 → 实时翻译（多目标））—— 한국어 / English / 日本語 / 中文 的各个开关。</li>
 </ul>
-<p>每一行都会被翻译成你选中的所有语言，并直接显示在原文下方，各自标注语种。源语言会被自动排除。</p>
+<p>每一行都会被翻译成你选中的所有语言，并直接显示在原文下方。源语言会被自动排除。</p>
 <p><strong>说明</strong></p>
 <ul>
 <li>最多可以选择 <strong>3 种</strong>输出语言。</li>
 <li>没有翻译模型时，完全无法选择输出语言。</li>
 </ul>
-<h2 id="译文会自己一个字一个字打出来">译文会自己一个字一个字打出来</h2>
-<p>Madi 不会等到整句翻译完成才显示。文字会随着生成过程逐步填入屏幕。仍在书写中的行末会有一个 <strong>▍</strong> 光标闪烁，让你知道它还在继续，而不是被截断了。</p>
-<p>当某人还在说话时，会先出现一版临时译文，标记为 <strong>진행 중</strong>（进行中）。当该行最终确定后，临时译文会平滑地替换为最终译文 —— 而且临时译文会一直留在屏幕上直到最终版到达，因此译文绝不会中途消失。</p>
+<h2 id="译文何时出现">译文何时出现</h2>
+<p>在转写界面中，一行确定后就会出现该行的译文。修改该行后，旧译文会以淡色保留，直到新译文完成。</p>
+<p><strong>字幕悬浮窗</strong>更快：对方还在说话时就会显示标记为 <strong>진행 중</strong>（进行中）的临时译文，并保留到最终译文到达。</p>
 <h2 id="面对面口译-双向模式">面对面口译 —— 双向模式</h2>
 <p>Madi 专为同一个房间里使用不同语言的两个人而设计（例如一位韩国工作人员和一位日本或中国来访者）。</p>
 <p>只开启 <strong><code>한국어</code> 加上另外一种语言</strong>（例如 한국어 + 일본어），它就会变成双向口译模式。</p>
@@ -2209,21 +2305,20 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>窗口顶部的切换开关可在两种视图之间切换。</p>
 <ul>
 <li><strong>내용</strong>（内容）—— 干净的阅读视图，没有时间码和各类标记。</li>
-<li><strong>상세</strong>（详细）—— 额外显示时间码、把握不足的词（琥珀色）以及说话人重叠标记（<strong>⟨+姓名 겹침⟩</strong>）。</li>
+<li><strong>상세</strong>（详细）—— 额外显示时间码和把握不足的词（琥珀色）。</li>
 </ul>
 <p>复核和编辑都在 <strong>상세</strong>（详细）视图中进行。</p>
 <h2 id="编辑某一行">编辑某一行</h2>
 <ol>
-<li><strong>双击</strong>你想修改的那一行（或在 <strong>상세</strong> 视图中按铅笔按钮，提示文字为 <strong>“이 문장 편집”</strong> / 编辑这一句）。</li>
-<li>从 <strong>내용</strong> 视图双击会自动切换到 <strong>상세</strong> 并打开编辑器。</li>
+<li>在 <strong>상세</strong> 视图中<strong>双击</strong>你想修改的那一行，或按铅笔按钮（提示文字为 <strong>“이 문장 편집”</strong> / 编辑这一句）。</li>
+<li>在 <strong>내용</strong> 视图中双击只会切换到 <strong>상세</strong>。请在那里再次双击该行进行编辑。</li>
 <li>修改文字后按 <strong>저장</strong>（保存，⌘↩）。想放弃则按 <strong>취소</strong>（取消，Esc）。</li>
 <li>编辑过的行会被标记为 <strong>편집됨</strong>（已编辑）。</li>
 </ol>
 <p>当你修改原文时，仍在基于旧文本生成的译文会被丢弃，并针对你更正后的文本重新翻译。迟到的 AI 结果绝不会覆盖你的更正。</p>
-<h2 id="校正译文">校正译文</h2>
-<p><strong>双击</strong>已完成的译文，会打开 <strong>번역 교정</strong>（译文校正）输入框，可直接修改该语种的译文。</p>
+<h2 id="译文与导出">译文与导出</h2>
+<p>此版本不能直接修改译文。修改原文所在行后，Madi 会重新翻译。</p>
 <ul>
-<li>保存后的译文会带上铅笔标记，多目标翻译中的其他语言不受影响。</li>
 <li>更正后的原文、译文和说话人姓名都会保存进 Markdown 和 JSON，重新打开 Markdown 转写稿时译文依然保留。</li>
 <li>SRT/VTT 始终使用最终更正后的原文。</li>
 </ul>
@@ -2232,7 +2327,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ol>
 <li>顶部的横条显示 <strong>검토 필요 N개</strong>（N 个词需复核）以及你当前的位置（<strong>N/总数</strong>）。</li>
 <li>用 <strong>∧</strong>（上一个标记词）和 <strong>∨</strong>（下一个标记词）在它们之间跳转。</li>
-<li>逐个确认，必要时就地修改。</li>
+<li>点击琥珀色的词会打开一个小窗口。输入正确的词并按 <strong>적용 후 다음</strong>（应用并继续），即可转到下一个词。</li>
 </ol>
 <p>阈值可在 <strong>설정 (⌘,) → 저장 → 음성 인식</strong>（设置 → 保存 → 语音识别）中的 <strong>저신뢰 표시 기준 (VAD)</strong> 调整。调高会标记出更多词。</p>
 <h2 id="听音复核">听音复核</h2>
@@ -2271,16 +2366,17 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <section id="zh-07-workspace" class="doc"><div class="doc-num">07</div><h1 class="doc-title">工作区与导出</h1><p>Madi 把你的整个保存文件夹当作一个工作区来呈现。窗口右侧的<strong>工作区浏览器</strong>可以让你重新打开过往会议、更改保存位置，并按需要的格式导出。</p>
 <blockquote>Madi 的界面可在 <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> 中于 한국어 / English / 日本語 之间切换（暂无中文界面）。下文以韩语标签为准，括号内为中文说明。</blockquote>
 <h2 id="工作区浏览器">工作区浏览器</h2>
-<p>浏览器<strong>始终显示</strong>在窗口右侧。上半部分是会议列表，下半部分是自动保存、文件夹和导出的控件。</p>
+<p>打开转写稿时，浏览器显示在窗口右侧；在第一个界面和录音期间不显示。上半部分是会议列表，下半部分是自动保存、文件夹和导出的控件。</p>
 <h3 id="会议列表">会议列表</h3>
 <ul>
 <li><strong>파일</strong>（文件）标签页按时间倒序列出保存文件夹中的转写稿。</li>
 <li>点击某份转写稿即可重新打开那场会议。</li>
+<li><strong>통계</strong>（统计）标签页汇总已保存的会议：会议数、总时长、平均时长、总词数、平均说话人数以及最近几周的趋势。</li>
 </ul>
 <h2 id="自动保存">自动保存</h2>
 <ul>
 <li>开启 <strong>자동저장</strong>（自动保存）开关后，转写完成时会把转写稿保存为 <strong>Markdown (.md)</strong>。</li>
-<li><strong>폴더</strong>（文件夹）一行显示当前的保存位置。按 <strong>변경</strong>（更改）可以另选一个。</li>
+<li><strong>폴더</strong>（文件夹）一行显示当前的保存位置。点击文件夹名称可以另选一个。</li>
 <li>你选定的文件夹同时是<strong>保存</strong>和<strong>导出</strong>的默认位置。</li>
 </ul>
 <blockquote>同样的设置也在 <strong>설정 (⌘,) → 저장</strong>（设置 → 保存）中。哪个顺手用哪个。</blockquote>
@@ -2293,27 +2389,53 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>SRT/VTT 始终使用最终更正后的原文。参见<strong>复核与校正</strong>。</li>
 </ul>
 <h2 id="点击即可听到那一刻">点击即可听到那一刻</h2>
-<p>对于<strong>由音频或视频文件</strong>转写而来的会话（原始文件仍在磁盘上），每一行都会有一个播放按钮。</p>
+<p>对于<strong>由音频或视频文件</strong>转写而来的会话（原始文件仍在磁盘上），在 <strong>상세</strong>（详细）视图中，每位说话人开始发言的那一行会有播放按钮。</p>
 <ol>
 <li>按你想听的那一行上的播放按钮（提示文字为 <strong>“이 구간 오디오 재생”</strong> / 播放这一段的音频）。</li>
 <li>原始媒体会从这一行被说出的那一刻开始播放。</li>
 </ol>
 <blockquote><strong>说明：</strong> 实时麦克风会话没有源文件，因此不会出现逐行播放按钮。</blockquote></section>
-<section id="zh-08-dictation" class="doc"><div class="doc-num">08</div><h1 class="doc-title">系统听写（后续提供）</h1><blockquote><strong>正在开发中 —— 当前测试版并不包含。</strong> 以下描述的是一项计划中的功能。在本版本中，设置里<strong>没有 받아쓰기（听写）标签页</strong>，快捷键也不会有任何反应。</blockquote>
-<p>系统听写是一项计划中的功能，可在 macOS 的任何地方进行语音输入。目标是：按住全局快捷键说话，松开后，你说的内容会<strong>在设备端</strong>转成文字并插入到当前最前面的 App 中（备忘录、邮件、Slack、你的代码编辑器）。与会议转写和翻译一样，它被设计为 100% 在设备端运行。</p>
-<h2 id="计划中的行为">计划中的行为</h2>
-<ul>
-<li><strong>按住说话</strong> —— 仅在按住全局快捷键期间录音，松开即插入文字。</li>
-<li><strong>轻量而快速</strong> —— 不使用大语言模型；只做一次简短的、专用于听写的识别，完成后即关闭，因此在内存较小的 Mac 上也很轻。</li>
-<li><strong>保留剪贴板</strong> —— 插入前保存你的剪贴板内容，插入后立即恢复。</li>
-<li><strong>会议录音期间禁用</strong> —— 听写与会议录音共用麦克风，因此录音期间会关闭以避免冲突。</li>
-</ul>
+<section id="zh-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">在 Windows 上使用</h1><p>在 Windows x64 上，Madi 在你的电脑中转写 WAV 文件，并显示每个词的开始和结束时间。音频和转写稿不会上传。</p>
+<p>App 界面没有中文，下面以英文界面为准。</p>
 <h2 id="目前可用的功能">目前可用的功能</h2>
-<p>现在可以使用的是<strong>会议转写、说话人分离、设备端翻译、复核与校正，以及 AI 摘要</strong>。系统听写计划在之后的更新中提供。可通过 <strong>Madi 菜单 → 업데이트 설치…（安装更新…）</strong> 检查更新。</p></section>
-<section id="zh-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">设置</h1><p>用 <strong>⌘,（Command + 逗号）</strong>打开设置 —— 左侧面板的齿轮按钮效果相同。这里放的是<strong>“设一次就好”</strong>的选项，而不是每场会议都要动的东西。顶部的标签页依次是 <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong>（录音 · 保存 · 翻译 · 词汇表 · 模型）。</p>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>转写 WAV 文件（PCM、float）</td><td>✓</td></tr><tr><td>词级时间戳、语言自动检测</td><td>✓</td></tr><tr><td>使用 CPU 运行；Intel 或 AMD GPU 更快时使用 GPU</td><td>✓</td></tr><tr><td>实时转写、说话人区分</td><td>—</td></tr><tr><td>翻译、AI 摘要</td><td>—</td></tr><tr><td>导出、自动保存</td><td>—（可逐行复制）</td></tr><tr><td>App 内更新</td><td>—</td></tr></tbody></table>
+<p>其他章节介绍的都是 Mac 版。Windows 版经过自动测试，但尚未在多种真实电脑上验证。</p>
+<h2 id="获取方式">获取方式</h2>
+<p>目前还没有公开发布的 Windows 安装包。请按照<a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">构建说明</a>自行构建 ZIP 或安装程序。</p>
+<ul>
+<li><strong>ZIP：</strong> 解压整个文件夹，然后打开 <strong>Madi.exe</strong>。需要 Microsoft WebView2 Runtime。</li>
+<li><strong>安装程序：</strong> 为当前用户安装 Madi；如果缺少 WebView2，会一并安装。</li>
+</ul>
+<p>构建结果没有代码签名，打开时 Windows 可能会显示警告。</p>
+<h2 id="首次运行">首次运行</h2>
+<ol>
+<li>打开 Madi，会出现 <strong>Set up the speech model</strong>（设置语音模型）。</li>
+<li>按 <strong>Download model</strong>（下载模型，约 867 MB）。只需下载一次，文件会经过校验。</li>
+<li>完成后会打开文件界面。此后无需联网即可使用。</li>
+</ol>
+<h2 id="转写文件">转写文件</h2>
+<ol>
+<li>选择 <strong>Audio language</strong>（音频语言），或保留 <strong>Detect automatically</strong>（自动检测）。可选韩语、英语、日语和中文。</li>
+<li>按 <strong>Open WAV file</strong>（打开 WAV 文件）并选择文件。</li>
+<li>按 <strong>Start transcription</strong>（开始转写）。</li>
+<li>完成后选择 <strong>Detail</strong>（详细），以秒为单位查看每个词的开始和结束时间。</li>
+<li>在 <strong>Detail</strong> 视图中，按某一行的复制按钮即可复制该行。</li>
+</ol>
+<p><strong>说明</strong></p>
+<ul>
+<li>在 Windows 上不会保存转写稿。关闭前请复制你需要的内容。</li>
+<li>MP3、M4A 或视频请先转换为 WAV。</li>
+</ul>
+<h2 id="保存在电脑上的文件">保存在电脑上的文件</h2>
+<ul>
+<li><strong>语音模型：</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>图形报告：</strong> 转写完成后，从开始菜单打开 <strong>Madi Graphics Report</strong>（安装程序版本），或打开 <code>%LOCALAPPDATA%\Madi\graphics.txt</code>。它显示使用的是 CPU 还是 GPU，不包含音频、文件名或转写稿。</li>
+</ul>
+<p>安装程序版本可在 Windows 设置中卸载。已下载的模型会保留；如需一并删除，请删除 <code>%APPDATA%\Madi</code> 文件夹。</p></section>
+<section id="zh-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">设置</h1><p>用 <strong>⌘,（Command + 逗号）</strong>打开设置；打开转写稿时，也可以按左侧面板的齿轮按钮。这里放的是<strong>“设一次就好”</strong>的选项，而不是每场会议都要动的东西。顶部的标签页依次是 <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong>（录音 · 保存 · 翻译 · 词汇表 · 模型）。</p>
 <blockquote>Madi 的界面可在 <strong>설정 (⌘,) → 표시 → 언어 / Language</strong> 中于 한국어 / English / 日本語 之间切换（暂无中文界面）。下文以韩语标签为准，括号内为中文说明。</blockquote>
 <blockquote><strong>每场会议单独选择的项目</strong>（输入/输出语言、会议模式、说话人数量）<strong>不在</strong>设置里 —— 它们在第一个界面的 <strong>회의 정보</strong>（会议信息）中。参见<strong>录音与转写</strong>。</blockquote>
-<blockquote><strong>说明：</strong> 录音中或暂停时 <strong>녹음</strong>（录音）标签页会被锁定。停止录音后才能修改。</blockquote>
+<blockquote><strong>说明：</strong> 请在开始录音前设置好 <strong>녹음</strong>（录音）标签页中的选项。</blockquote>
 <hr>
 <h2 id="녹음-录音">녹음（录音）</h2>
 <p>音频如何采集、实时转写如何表现，以及外观。</p>
@@ -2331,7 +2453,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h3 id="화자-说话人">화자（说话人）</h3>
 <ul>
 <li><strong>화자 분리</strong>（说话人分离）—— 区分是谁在说话。</li>
-<li><strong>중첩 발화 감지</strong>（重叠发言检测）—— 检测两个人同时说话的位置（详细视图中的重叠标记）。</li>
+<li><strong>중첩 발화 감지</strong>（重叠发言检测）—— 检测两个人同时说话的位置，并在保存的 Markdown 中标注。参见<strong>说话人</strong>。</li>
 </ul>
 <h3 id="실시간-实时">실시간（实时）</h3>
 <ul>
@@ -2366,6 +2488,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>폴더 / 변경…</strong>（文件夹 / 更改…）—— 选择保存文件夹。该文件夹就是浏览器中显示的工作区。</li>
 </ul>
 <blockquote>同样的设置也在工作区浏览器底部。</blockquote>
+<h3 id="진단-诊断">진단（诊断）</h3>
+<ul>
+<li><strong>디버그 캡처 (세션 번들 기록)</strong>（调试采集）—— 开关虽在，但此版本不会记录任何内容。</li>
+</ul>
 <h3 id="음성-인식-语音识别">음성 인식（语音识别）</h3>
 <ul>
 <li><strong>저신뢰 표시 기준 (VAD)</strong>（低置信标记阈值）—— 识别置信度低于此值（默认 0.55）的词会被标记为 <strong>검토 필요</strong>（需复核）。范围 0.35–0.9；调高会标记出更多词。参见<strong>复核与校正</strong>。</li>
@@ -2409,11 +2535,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>모델 재다운로드</strong>（重新下载模型）—— 再取一次。</li>
 <li><strong>Finder에서 보기</strong>（在访达中显示）—— 打开模型所在位置。</li>
 </ul>
-<blockquote>选定的 DNA3.0 翻译模型在 <strong>번역</strong>（翻译）标签页中管理。</blockquote>
-<blockquote><strong>系统听写</strong>将在之后提供，因此当前测试版<strong>没有 받아쓰기（听写）标签页。</strong>（参见<strong>系统听写（后续提供）</strong>。）</blockquote></section>
+<blockquote>选定的 DNA3.0 翻译模型在 <strong>번역</strong>（翻译）标签页中管理。</blockquote></section>
 <section id="zh-10-open-source" class="doc"><div class="doc-num">10</div><h1 class="doc-title">开源许可</h1><p>Madi 的代码几乎全部为自研，但使用了五个第三方机器学习模型，并使用 Sparkle 框架实现 App 自动更新。这些许可所要求的著作权声明、署名（attribution）与变更告知，下面全部予以载明。许可原文具有法律效力，因此保留英文原文而不作翻译。</p>
 <h2 id="madi-的许可">Madi 的许可</h2>
-<p>Madi 自身的代码以 <strong>Apache License 2.0</strong>（Apache-2.0）开源。本许可适用于 Madi 1.0.0 及之后的所有版本；0.4.0 和 0.4.1 以 AGPL-3.0-only 发布。任何人都可以使用、研究、修改和再分发，包括商业用途；再分发时必须保留许可和声明，并注明所做的修改。源代码位于 <code>github.com/companyjupiter/madi</code>，许可全文见 App 内附带的 <code>LICENSE</code> 文件。标准 App 中的翻译引擎（<code>translate-engine-2b</code>、<code>translate-engine-4b</code>）是按独立二进制许可提供、不开源的独立程序，不受该许可约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code> 构建仅含源码组件的版本，但该版本不提供翻译、摘要和问答功能。</p>
+<p>Madi 自身的代码以 <strong>Apache License 2.0</strong>（Apache-2.0）开源。本许可适用于 Madi 1.0.0 及之后的所有版本；0.4.0 和 0.4.1 以 AGPL-3.0-only 发布。任何人都可以使用、研究、修改和再分发，包括商业用途；再分发时必须保留许可和声明，并注明所做的修改。源代码位于 <code>github.com/companyjupiter/madi</code>，许可全文见 App 内附带的 <code>LICENSE</code> 文件。标准 App 中的翻译引擎（<code>translate-engine-2b</code>、<code>translate-engine-4b</code>）是按独立二进制许可提供、不开源的独立程序，不受该许可约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code> 构建仅含源码组件的版本，但该版本不提供翻译和摘要功能。</p>
 <h2 id="组件一览">组件一览</h2>
 <table><thead><tr><th>组件</th><th>在 Madi 中的用途</th><th>分发方式</th><th>许可</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>语音转写</td><td>首次启动时下载</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>说话人分离（声纹嵌入）</td><td>随 App 打包</td><td>工具包 Apache-2.0 · 权重 CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>判定发言段与静音段</td><td>随 App 打包</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>检测重叠发言段</td><td>随 App 打包</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong>（dnotitia · 基于 Qwen3.5）</td><td>设备端翻译、AI 校正与摘要</td><td>使用时下载</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>App 自动更新</td><td>随 App 打包</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-组件">MIT License 组件</h2>
@@ -2457,7 +2582,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <p>Sparkle 所含外部代码（bsdiff、sais-lite、ed25519、SUSignatureVerifier）的许可原文见 <code>THIRD_PARTY_LICENSES.md</code> 的 §F。</p>
 <h2 id="apache-license-2-0-组件">Apache License 2.0 组件</h2>
 <ul>
-<li><strong>DNA3.0-2B / 4B</strong> —— Copyright (c) Dnotitia Inc. · 基础模型 Copyright (c) Alibaba Cloud (Qwen) —— <code>dnotitia/DNA3.0-4B</code>（基础模型 <code>Qwen/Qwen3.5-4B</code>）、<code>dnotitia/DNA3.0-2B</code>（基础模型 <code>Qwen/Qwen3.5-2B</code>）。dnotitia 以韩语为重点对 Qwen3.5 进行后训练得到的设备端 LLM，用于实时翻译与会议摘要 / 问答。</li>
+<li><strong>DNA3.0-2B / 4B</strong> —— Copyright (c) Dnotitia Inc. · 基础模型 Copyright (c) Alibaba Cloud (Qwen) —— <code>dnotitia/DNA3.0-4B</code>（基础模型 <code>Qwen/Qwen3.5-4B</code>）、<code>dnotitia/DNA3.0-2B</code>（基础模型 <code>Qwen/Qwen3.5-2B</code>）。dnotitia 以韩语为重点对 Qwen3.5 进行后训练得到的设备端 LLM，用于实时翻译与会议摘要。</li>
 <li><strong>WeSpeaker</strong> 工具包与模型架构 —— Copyright (c) the WeSpeaker authors —— <code>wenet-e2e/wespeaker</code>。关于预训练权重，请见下面的 CC BY 4.0 一节。</li>
 </ul>
 <p>Apache License 2.0 全文：<a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>
@@ -2501,7 +2626,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="可以预期的表现">可以预期的表现</h2>
 <ul>
 <li><strong>只使用转写和说话人分离</strong>时，永远不会下载或启动翻译模型。</li>
-<li>第一次使用<strong>翻译、摘要或 AI 校正</strong>时，会下载一次 8 GB 配置对应的 2B 模型。</li>
+<li><strong>翻译、摘要和 AI 校正</strong>需要 8 GB 配置对应的 2B 模型。首次配置时或在<strong>设置（⌘,）→ 翻译</strong>中下载一次即可。</li>
 <li>实时翻译期间，较早的某一行有可能迟到出现，但 Madi 会在录音停止后重试这些被延后的持久化行。</li>
 <li>在严重的内存压力下，macOS 的交换会同时拖慢转写和翻译。请先减少输出语言数量以及其他 App 的内存占用。</li>
 </ul>
@@ -2511,7 +2636,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>如果尚未安装，请在该界面使用<strong>下载翻译模型</strong>。</li>
 <li>即使没有翻译，转写和说话人分离也应当继续正常工作。</li>
 <li>在 <strong>Madi → About Madi</strong> 中查看已安装的版本，在 <strong>Madi → Check for Updates…</strong> 中更新。</li>
-</ul></section><footer class="foot">所有处理都在这台 Mac 上 — 转写、翻译与摘要不会离开设备。<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>包含变更告知的完整声明请见 <b>10 · 开源许可</b>。</footer></main></div></div>
+</ul></section><footer class="foot">所有处理都在你的电脑上 — 转写、翻译与摘要不会离开设备。<br><br>Whisper large-v3-turbo (MIT, (c) 2022 OpenAI) · WeSpeaker ResNet34 (toolkit Apache-2.0 · weights CC BY 4.0, (c) the WeSpeaker authors) · Silero VAD (MIT, (c) 2020-present Silero Team) · pyannote segmentation-3.0 (MIT, (c) 2020 CNRS) · DNA3.0-2B/4B (Apache-2.0, (c) Dnotitia Inc.; base Qwen (c) Alibaba Cloud)<br>包含变更告知的完整声明请见 <b>10 · 开源许可</b>。</footer></main></div></div>
 </div>
 <script>
   var TAG={ko:'온디바이스 회의 인텔리전스',en:'On-device meeting intelligence',ja:'オンデバイス会議インテリジェンス',zh:'设备端会议智能'};
