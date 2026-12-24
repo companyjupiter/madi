@@ -101,5 +101,5 @@ Expected artifacts from a full run:
 - Transcript, speaker labels, and timestamps are produced **on-device** — the
   fixtures are plain local files, not a cloud transcript export.
 - Mixed KO/EN is handled by the same engine (`devops_ko` vs `jfk3`).
-- Optional intelligence (translate/summary/Q&A) is a **separate** on-device model,
+- Optional intelligence (translation and summaries) is a **separate** on-device model,
   so the core path has zero account/API/cloud dependency.

@@ -8,7 +8,7 @@ Welcome to Madi. Madi transcribes and translates your meetings **entirely on thi
 - **File and video transcription** — drop in a recording and Madi writes out the whole conversation.
 - **Speaker separation** — tells apart who spoke when, and lets you name them.
 - **On-device translation** — renders Korean, English, Japanese and Chinese in real time, and can float them as captions over any window.
-- **AI summary and Q&A** — distills the summary, decisions and actions when the meeting ends, and lets you ask about it in natural language.
+- **AI summary** — once a transcript is done, condenses it into short points for every 5 or 10 minutes.
 - **Review and correction** — finds words it wasn't sure about, lets you fix them, and remembers your fixes for next time.
 - **System-wide dictation** *(coming later)* — a planned feature: hold a key in any app, speak, and your words land in the text field.
 
@@ -26,6 +26,8 @@ Madi's core promise is **sovereignty**. No audio, no transcript, no translation 
 | Disk | **~1 GB** (transcription only) | Add 1.31 GB on an 8 GB Mac, or 2.78 GB on 16 GB+, if you use translation |
 | Internet | Only for the first model download | It runs offline afterwards |
 
+This manual covers the Mac app. On Windows x64, Madi transcribes WAV files only, and you build it from source because there is no published download yet. See the [README](https://github.com/companyjupiter/madi#platforms).
+
 8 GB Macs are fully supported — Madi applies a low-memory profile automatically. See the **8 GB Mac guide** chapter.
 
 ## About the models
@@ -33,11 +35,11 @@ Madi's core promise is **sovereignty**. No audio, no transcript, no translation 
 Madi uses two kinds of AI model.
 
 - **Whisper large-v3 Turbo Q8 (~867 MB, required)** — runs transcription, speaker separation, and live preview in Madi's native Zig/Metal engine. The standard DMG downloads it once on first launch.
-- **DNA3.0 language model (optional)** — powers **translation**, **AI correction**, and **summary / Q&A**. Madi recommends 2B (~1.31 GB) on an 8 GB Mac and quality-first 4B (~2.78 GB) on 16 GB or more.
+- **DNA3.0 language model (optional)** — powers **translation**, **AI correction**, and **summaries**. Madi recommends 2B (~1.31 GB) on an 8 GB Mac and quality-first 4B (~2.78 GB) on 16 GB or more.
   - Where: **Settings (⌘,) → Translation**, the "Download translation model" button.
   - Only the selected model is downloaded, using the same amount of disk space.
 
-If you don't use translation, summary or Q&A you never need this model. Transcription and speaker separation run entirely on the installed Whisper model.
+If you don't use translation, AI correction or summaries you never need this model. Transcription and speaker separation run entirely on the installed Whisper model.
 
 ## About memory (honestly)
 
@@ -70,7 +72,7 @@ If you deny a permission and want it later, open **System Settings → Privacy &
 
 Once recording starts, the window splits into three columns.
 
-- **Left — session panel**: transport buttons (pause / stop), total time, the speaker bar, and the energy-flow graph. The Settings gear lives here too.
+- **Left — session panel**: transport buttons (pause / stop), total time and the speaker bar. The Settings gear lives here too.
 - **Center — transcript**: what was said. You read and edit here.
 - **Right — workspace explorer**: past meetings, the auto-save switch, save folder, and export.
 
@@ -79,27 +81,12 @@ Once recording starts, the window splits into three columns.
 | Shortcut | What it does |
 |---|---|
 | **⌘,** | Open Settings |
-| **⌘K** | Command palette (see below) |
-| **⌘F** | Find in transcript |
 | **⌘R** | Start / stop recording |
 | **⌘P** | Pause / resume |
-| **⌘?** | Open this user manual |
 
-### Command palette (⌘K)
+## Updates and version
 
-Press **⌘K** for a search box. Run things by name instead of hunting through menus. (It's also in the View menu as **명령 팔레트**.)
-
-- **Generate summary / by-speaker summary** — open the meeting-summary sheet (when a transcript exists).
-- **New session** — clear the current transcript.
-- **Change workspace folder** — pick where files are saved.
-- **A speaker's name** — jump straight to that speaker in this meeting.
-- **A past meeting's name** — reopen that saved transcript.
-
-## Help menu
-
-- **Madi User Manual (⌘?)** — opens this document. Works offline.
-- **8 GB Mac Guide** — appears only on 8 GB-class Macs.
-- **Install update…** — checks for and installs a new version.
-- **About** — version and licenses.
+- **Madi → Check for Updates…** — checks for and installs a new version.
+- **Madi → About Madi** — shows the version.
 
 You're ready. See the other pages for recording, speakers, translation, dictation and settings.

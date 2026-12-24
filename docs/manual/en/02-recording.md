@@ -33,13 +33,6 @@ Setting these before you record improves the result. **They lock while recording
 - Stopping wraps up everything captured so far. If auto-save is on, it's written to a file.
 - If auto-save is off, Madi warns you before you leave — you can save first with **내보내기** (Export).
 
-### 에너지 흐름 (Energy flow)
-
-The **에너지 흐름** graph at the bottom of the left panel shows the meeting's texture in a single line — a composite of **speaking pace, overlap and silence**.
-
-- **Click a point on the graph to jump to that moment.** Handy for finding the liveliest stretch of a meeting.
-- Before enough speech accumulates it says "발언이 쌓이면 흐름이 표시됩니다" (the flow appears once speech accumulates).
-
 ### Swapping mics mid-recording
 
 During a live recording, the **입력 마이크** (Input mic) row in the left panel lets you switch microphones **without interrupting the recording** — handy when you plug in a headset mid-meeting.

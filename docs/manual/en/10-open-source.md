@@ -14,7 +14,7 @@ Madi's own code is open source under the **Apache License 2.0** (Apache-2.0). Th
 | **WeSpeaker** ResNet34 | Speaker diarization (voice embedding) | Bundled in the app | Toolkit Apache-2.0 · weights CC BY 4.0 |
 | **Silero VAD** | Telling speech from silence | Bundled in the app | MIT |
 | **pyannote** segmentation-3.0 | Overlapped-speech detection | Bundled in the app | MIT |
-| **DNA3.0-2B / 4B** (dnotitia · Qwen3.5 base) | On-device translation, summary and Q&A | Downloaded when you enable it | Apache-2.0 |
+| **DNA3.0-2B / 4B** (dnotitia · Qwen3.5 base) | On-device translation, AI correction and summaries | Downloaded when you enable it | Apache-2.0 |
 | **Sparkle** | In-app updates | Bundled in the app | MIT |
 
 ## MIT License components
@@ -67,7 +67,7 @@ The license texts of the external code Sparkle bundles (bsdiff, sais-lite, ed255
 
 ## Apache License 2.0 components
 
-- **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · base model Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B` (base `Qwen/Qwen3.5-4B`), `dnotitia/DNA3.0-2B` (base `Qwen/Qwen3.5-2B`). On-device LLMs from dnotitia, post-trained from Qwen3.5 with a focus on Korean; they power live translation and meeting summary / Q&A.
+- **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · base model Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B` (base `Qwen/Qwen3.5-4B`), `dnotitia/DNA3.0-2B` (base `Qwen/Qwen3.5-2B`). On-device LLMs from dnotitia, post-trained from Qwen3.5 with a focus on Korean; they power live translation and summaries.
 - **WeSpeaker** toolkit and model architecture — Copyright (c) the WeSpeaker authors — `wenet-e2e/wespeaker`. For the pretrained weights, see the CC BY 4.0 section below.
 
 Full Apache License 2.0 text: [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)

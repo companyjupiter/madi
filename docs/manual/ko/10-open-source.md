@@ -14,7 +14,7 @@ Madi 자체 코드는 **Apache License 2.0**(Apache-2.0)으로 공개된 오픈�
 | **WeSpeaker** ResNet34 | 화자 분리(음성 임베딩) | 앱에 포함 | 툴킷 Apache-2.0 · 가중치 CC BY 4.0 |
 | **Silero VAD** | 말한 구간과 침묵 구간 판정 | 앱에 포함 | MIT |
 | **pyannote** segmentation-3.0 | 겹쳐 말한 구간 검출 | 앱에 포함 | MIT |
-| **DNA3.0-2B / 4B** (dnotitia · Qwen3.5 기반) | 온디바이스 번역·요약·질의응답 | 사용 시 다운로드 | Apache-2.0 |
+| **DNA3.0-2B / 4B** (dnotitia · Qwen3.5 기반) | 온디바이스 번역·AI 교정·요약 | 사용 시 다운로드 | Apache-2.0 |
 | **Sparkle** | 앱 자동 업데이트 | 앱에 포함 | MIT |
 
 ## MIT License 구성요소

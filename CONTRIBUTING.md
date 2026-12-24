@@ -1,7 +1,7 @@
 # Contributing to Madi
 
-Thanks for wanting to help. Madi is a local-first macOS app: the whole inference
-path runs on the user's Mac with no account, no API key and no cloud processing. Contributions that
+Thanks for wanting to help. Madi is a local-first app for macOS and Windows: the whole
+inference path runs on the user's computer with no account, no API key and no cloud processing. Contributions that
 keep it that way are welcome. 한국어로 이슈와 PR을 작성하셔도 됩니다.
 
 ## Before you start
@@ -13,6 +13,9 @@ keep it that way are welcome. 한국어로 이슈와 PR을 작성하셔도 됩�
   because the project plans paid features on top of the open code.
 
 ## Build and test
+For Windows, follow [Windows x64 file transcription](apps/desktop/README.md#windows-x64-file-transcription).
+The rest of this section is for macOS.
+
 Requirements: an Apple Silicon Mac, macOS 14 or later, Xcode command-line tools
 (`xcode-select --install`) and [Zig](https://ziglang.org) 0.17.1 (`brew install zig`).
 The build accepts only the version in `.zigversion`. If yours differs, set `ZIG`

@@ -5,16 +5,17 @@
 <h1 align="center">Madi</h1>
 
 <p align="center">
-  <b>On-device meeting transcription for Apple Silicon.</b><br>
-  Live, speaker-attributed transcripts with word timestamps — plus translation
-  and summaries that also run on your Mac.<br>
-  No account or API key. No cloud processing: audio and transcripts stay on your Mac.
+  <b>On-device transcription for macOS and Windows.</b><br>
+  On a Mac: live, speaker-attributed transcripts with word timestamps, plus local
+  translation and summaries. On Windows: WAV files to text with word timestamps.<br>
+  No account or API key. No cloud processing: audio and transcripts stay on your computer.
 </p>
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><b>⬇&nbsp; Download Madi for macOS</b></a>
   &nbsp;·&nbsp; <a href="https://madi-apple-silicon.jupitersong47.chatgpt.site/"><b>Website</b></a><br>
-  <sub>Apple Silicon · macOS 14+ · ~43 MB · Apache-2.0 app source</sub>
+  <sub>Apple Silicon · macOS 14+ · ~43 MB · Apache-2.0 app source</sub><br>
+  <sub>Windows x64: <a href="#windows">build from source</a>, no download yet</sub>
 </p>
 
 <p align="center">
@@ -23,7 +24,27 @@
   <a href="LICENSE"><img alt="license Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
+## Platforms
+
+| | macOS | Windows |
+|---|---|---|
+| Computer | Apple Silicon (M1 or newer), macOS 14+ | x64 |
+| How to get it | signed and notarized [download](https://github.com/companyjupiter/madi/releases/latest), Homebrew | [build from source](#windows); no published download |
+| Transcribe files | audio and video | WAV (PCM or float) |
+| Word timestamps, language detection | ✓ | ✓ |
+| Live transcription (microphone, system audio) | ✓ | — |
+| Speaker labels | ✓ | — |
+| Export and automatic saving | ✓ | — (copy line by line) |
+| Translation and summaries | ✓ | — |
+| In-app updates | ✓ | — |
+| Runs on | Metal GPU | CPU, or an Intel or AMD GPU when it is faster |
+
+The Windows version is tested in CI. It has not been verified on a range of real
+Windows PCs yet.
+
 ## Install
+
+### macOS
 
 With Homebrew:
 
@@ -43,6 +64,17 @@ enough. Translation and summaries pull a separate model (1.3 GB on 8 GB Macs,
 **Madi → Check for Updates…**. Versions up to 0.4.1 cannot update in place: install
 the current DMG once by hand.
 
+### Windows
+
+There is no Windows download yet. Build the portable ZIP or the installer on an
+x64 PC by following [Windows x64 file transcription](apps/desktop/README.md#windows-x64-file-transcription).
+The build is not code-signed, so Windows may show a warning when you open it.
+
+1. Extract the whole ZIP and open **Madi.exe**. It needs the Microsoft WebView2 Runtime;
+   the installer adds it if it is missing.
+2. Madi downloads the speech model (~830 MB, SHA-256 verified) once.
+3. Choose a WAV file and start. Select **Detail** to see the start and end of each word.
+
 [Getting started](docs/manual/en/01-getting-started.md) ·
 [한국어 README](README_KR.md) ·
 [Contributing](CONTRIBUTING.md) ·
@@ -52,16 +84,22 @@ the current DMG once by hand.
 [Version history](#version-history)
 
 ## What it does
+This list describes the Mac app. [Platforms](#platforms) shows what Windows has.
+
 - Live transcription from the microphone, from system audio (Teams, Zoom, a browser
   tab), or both, and transcription of imported audio and video files.
 - Speaker diarization, word timestamps, language auto-detection, speaker names,
   inline editing.
-- Export to Markdown, SRT, VTT, JSON and CSV.
+- Export to Markdown, SRT, VTT, plain text and JSON.
 - On-device translation, and summaries in 5- or 10-minute sections, run by a
   local DNA3.0 language model.
 - App UI in Korean, English and Japanese; the manual also in Chinese.
 
 ## Build from source
+For Windows, see [apps/desktop/README.md](apps/desktop/README.md#windows-x64-file-transcription).
+The commands below are for macOS. `make_app.sh` builds the retired SwiftUI app; the
+published Tauri app is built by `madi_release.sh` ([docs/RELEASE.md](docs/RELEASE.md#local-s3-release-canonical-path)).
+
 ```sh
 brew install zig                              # 0.17.1; also: xcode-select --install
 git clone https://github.com/companyjupiter/madi.git && cd madi
@@ -77,8 +115,8 @@ application without those binaries:
 MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh
 ```
 
-That source-only bundle supports transcription and export; translation, summaries,
-Q&amp;A and AI titles require the omitted runners. See
+That source-only bundle supports transcription and export; translation and
+summaries require the omitted runners. See
 [source and licensing provenance](docs/PROVENANCE.md) for the exact boundary.
 
 ## Where things are
@@ -96,6 +134,10 @@ Q&amp;A and AI titles require the omitted runners. See
 
 ## The engine
 
+This section describes the Mac engine. The Windows engine in
+[`engine/cpu/`](engine/cpu) runs the same model and word alignment on the CPU, or on
+an Intel or AMD GPU through DirectCompute.
+
 Self-contained Whisper **large-v3-turbo** speech-to-text for Apple Silicon, with
 **word timestamps**, **speaker diarization** (who-said-what), **language
 auto-detection**, long-audio chunking, and a **near-real-time live meeting mode**
@@ -109,10 +151,12 @@ Python/PyTorch/onnxruntime at runtime**. Korean guide: [README_KR.md](README_KR.
 > Full status: [`engine/metal/STATUS.md`](engine/metal/STATUS.md).
 > Everything the project has built so far, with where it lives and how it was measured: [Assets](#assets--what-exists-where-it-lives-how-it-is-verified).
 
-## The primary flow: a local-first macOS app
+## The primary flow: a local-first app
+
+The steps below are for macOS, where the full product runs.
 
 Madi's wedge is a **native on-device meeting engine** — not another configurable
-AI-provider wrapper. The whole inference path runs on your Mac with **no account,
+AI-provider wrapper. The whole inference path runs on your computer with **no account,
 no API key, and no cloud processing**. Network access is limited to model and
 software-update delivery:
 
@@ -124,17 +168,16 @@ software-update delivery:
 3. **Record or replay** a meeting → a **live, speaker-attributed transcript** with
    word timestamps.
 4. **Export** to Markdown (speaker labels + timecodes) or `.srt` subtitles.
-5. **Optionally** enable on-device **translation / summaries / Q&A / titles** — a
+5. **Optionally** enable on-device **translation and summaries** — a
    separate ~2.6 GB local LLM, downloaded on demand from Settings. Transcription
    never depends on it; only those features are gated until it's installed.
 
 See [docs/DEMO.md](docs/DEMO.md) for a reproducible transcript/export proof from a
-clean checkout. Differentiators: speaker diarization, word timestamps, voiceprints,
-dictation, and fully local translation/summary/Q&A.
+clean checkout. Differentiators: speaker diarization, word timestamps, and fully
+local translation and summaries.
 
 The rest of this README documents the underlying **Zig + Metal engine** (built and
-run from `engine/metal/`), which the app embeds. Cross-platform (Windows/Linux)
-support is tracked but **not** part of the current wedge — see
+run from `engine/metal/`), which the Mac app embeds. Windows and Linux plans are in
 [docs/CROSS_PLATFORM.md](docs/CROSS_PLATFORM.md).
 
 ## Requirements
@@ -371,7 +414,10 @@ Refuted and recorded: previous-text conditioning (S3), decode-occupancy levers (
 int8 prefill, engine-side speaker-id cap (D1), fine-tuned third-party weights as a
 drop-in, madvise on the weight mapping, an engine centroid merge is still a candidate.
 
-### macOS app (`apps/macos/Sovereign`, SwiftUI; headless core in `Package.swift`)
+### SwiftUI app before 1.0.0 (`apps/macos/Sovereign`; headless core in `Package.swift`)
+
+The published app is now `apps/desktop`. Not everything below was carried over: Q&A,
+action items, voiceprints and dictation, for example, are not in 1.0.
 
 | asset | what it does | canon |
 |---|---|---|
@@ -468,7 +514,9 @@ per PERF_LOG entry) and were never published.
 | **0.1.0** | 2026-07-19 | `v0.1.0` | First official stable release. Diarization on/off toggle (#216), S3 release channel. |
 
 ## Project layout
-- `apps/macos/` — the native macOS app (SwiftUI). `Sovereign/{Audio,Engine,Transcript,UI,Model,Dictation,AppInfo}`;
+- `apps/desktop/` — the Tauri app: the Mac app since 1.0.0, and the Windows app. Its Rust code is in `crates/`.
+- `engine/cpu/` — the Windows speech engine (CPU and DirectCompute).
+- `apps/macos/` — the retired SwiftUI app, plus the macOS release scripts. `Sovereign/{Audio,Engine,Transcript,UI,Model,Dictation,AppInfo}`;
   the pure-logic core is the `SovereignCore` target of `Package.swift`, covered by `swift test` (`Tests/SovereignCoreTests`);
   packaging and release scripts in `scripts/`; product design in `DESIGN.md`.
 - `engine/metal/transcribe.zig` — full pipeline (mel → conv → encoder → decoder → BPE, timestamps, diarization) + resident STREAM mode for live use.

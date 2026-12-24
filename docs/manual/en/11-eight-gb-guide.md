@@ -1,7 +1,5 @@
 # 8 GB Mac guide
 
-> Madi opens this document once when it detects an 8 GB-class Mac. Reopen it any time from **Help → 8 GB Mac Guide**.
-
 ## The low-memory profile Madi applies automatically
 
 No manual tuning is required.
@@ -34,4 +32,4 @@ This profile does not hide the model tradeoff. The smaller 2B model can choose l
 - In **Settings (⌘,) → Translation**, confirm that `DNA3.0-2B · ~1.3 GB` is shown.
 - If it is not installed, use **Download translation model** on that screen.
 - Transcription and speaker separation should continue to work without translation.
-- Use the Help manual and update screen to confirm the installed Madi version.
+- To see the installed version, open **Madi → About Madi**. To update, use **Madi → Check for Updates…**.

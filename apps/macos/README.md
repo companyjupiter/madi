@@ -1,4 +1,8 @@
-# Madi macOS app
+# Madi SwiftUI app (before 1.0.0)
+
+The published Mac app is now the Tauri app in [`../desktop`](../desktop/README.md).
+This directory keeps the SwiftUI app that shipped up to 0.4.1, its core tests, and the
+macOS release scripts that still build, sign and publish Madi.
 
 Native SwiftUI application for Apple Silicon, built directly with `swiftc` and
 Swift Package Manager. There is no Xcode project to generate or maintain.
