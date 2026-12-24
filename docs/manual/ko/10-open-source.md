@@ -4,7 +4,7 @@ Madi의 코드는 대부분 자체 개발이지만, 다섯 개의 서드파티 �
 
 ## Madi의 라이선스
 
-Madi 자체 코드는 **Apache License 2.0**(Apache-2.0)으로 공개된 오픈소스입니다. 이 라이선스는 Madi 1.0.0과 그 이후 모든 버전에 적용되며, 0.4.0과 0.4.1은 AGPL-3.0-only로 배포됐습니다. 상업적 목적을 포함해 누구나 사용·연구·수정·재배포할 수 있고, 재배포할 때는 라이선스와 고지를 유지하고 바꾼 내용을 밝혀야 합니다. 소스 코드는 `github.com/companyjupiter/madi`에 있으며, 라이선스 전문은 앱에 포함된 `LICENSE` 파일에 있습니다. 일반 앱에 포함된 번역 엔진 실행 파일(`translate-engine-2b`, `translate-engine-4b`)은 자체 바이너리 라이선스로 제공되는 별도 소스 미공개 프로그램이며 이 라이선스의 대상이 아닙니다. 따라서 일반 DMG는 전체가 오픈소스인 결과물이 아니라 혼합 라이선스 집합입니다. `MADI_BUNDLE_TRANSLATE_ENGINES=0`으로 소스 전용 번들을 만들 수 있으며, 이 변형에서는 번역·요약·질의응답을 사용할 수 없습니다.
+Madi 자체 코드는 **Apache License 2.0**(Apache-2.0)으로 공개된 오픈소스입니다. 이 라이선스는 Madi 1.0.0과 그 이후 모든 버전에 적용되며, 0.4.0과 0.4.1은 AGPL-3.0-only로 배포됐습니다. 상업적 목적을 포함해 누구나 사용·연구·수정·재배포할 수 있고, 재배포할 때는 라이선스와 고지를 유지하고 바꾼 내용을 밝혀야 합니다. 소스 코드는 `github.com/companyjupiter/madi`에 있으며, 라이선스 전문은 앱에 포함된 `LICENSE` 파일에 있습니다. 일반 앱에 포함된 번역 엔진 실행 파일(`translate-engine-2b`, `translate-engine-4b`)은 자체 바이너리 라이선스로 제공되는 별도 소스 미공개 프로그램이며 이 라이선스의 대상이 아닙니다. 따라서 일반 DMG는 전체가 오픈소스인 결과물이 아니라 혼합 라이선스 집합입니다. `MADI_BUNDLE_TRANSLATE_ENGINES=0`으로 소스 전용 번들을 만들 수 있으며, 이 변형에서는 번역과 요약을 사용할 수 없습니다.
 
 ## 구성요소 한눈에
 
@@ -67,7 +67,7 @@ Sparkle에 포함된 외부 코드(bsdiff, sais-lite, ed25519, SUSignatureVerifi
 
 ## Apache License 2.0 구성요소
 
-- **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · 베이스 모델 Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B`(베이스 `Qwen/Qwen3.5-4B`), `dnotitia/DNA3.0-2B`(베이스 `Qwen/Qwen3.5-2B`). 디노티시아가 Qwen3.5를 한국어 중심으로 후처리 학습한 온디바이스 LLM으로, 실시간 번역과 회의 요약·질의응답에 사용합니다.
+- **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · 베이스 모델 Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B`(베이스 `Qwen/Qwen3.5-4B`), `dnotitia/DNA3.0-2B`(베이스 `Qwen/Qwen3.5-2B`). 디노티시아가 Qwen3.5를 한국어 중심으로 후처리 학습한 온디바이스 LLM으로, 실시간 번역과 회의 요약에 사용합니다.
 - **WeSpeaker** 툴킷 및 모델 아키텍처 — Copyright (c) the WeSpeaker authors — `wenet-e2e/wespeaker`. 사전학습 가중치는 아래 CC BY 4.0 항목을 보십시오.
 
 Apache License 2.0 전문: [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)

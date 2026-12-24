@@ -23,7 +23,7 @@ This profile does not hide the model tradeoff. The smaller 2B model can choose l
 ## What to expect
 
 - **Transcription and speaker separation alone** never download or launch the translation model.
-- The first use of **translation, summary, or AI correction** downloads the 8 GB 2B model once.
+- **Translation, summary and AI correction** need the 8 GB 2B model. You download it once, during first setup or in **Settings (⌘,) → Translation**.
 - An older finalized line can appear late during live translation, but Madi retries deferred durable lines after recording stops.
 - Under severe memory pressure, macOS swap can slow transcription and translation together. Reduce output languages and other apps' memory use first.
 

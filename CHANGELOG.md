@@ -12,6 +12,11 @@ release and provenance policy.
 - The user manual now matches the current Mac app. It no longer describes the
   command palette, meeting Q&A, recap cards, live summaries and other features
   that are not in 1.0.
+- The manual has a new chapter for Windows in all four languages, and install steps
+  for the DMG and Homebrew. The dictation chapter is gone.
+- The README is rewritten around the Tauri app on both platforms. The engine guide
+  and measurements moved to [docs/ENGINE.md](docs/ENGINE.md), and older versions to
+  [docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md).
 
 ## [1.0.1] — 2026-12-23
 
@@ -72,7 +77,7 @@ release and provenance policy.
 
 The complete highlights for `0.1.0` through `0.3.21`, including publication dates,
 exact source commits, and retained artifact checksum prefixes, are maintained in
-[README.md](README.md#version-history) and
+[docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md) and
 [docs/RELEASE.md](docs/RELEASE.md#retention-binaries-may-retire-provenance-does-not).
 
 [1.0.1]: https://github.com/companyjupiter/madi/releases/tag/v1.0.1

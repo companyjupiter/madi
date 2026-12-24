@@ -10,7 +10,6 @@ Welcome to Madi. Madi transcribes and translates your meetings **entirely on thi
 - **On-device translation** — renders Korean, English, Japanese and Chinese in real time, and can float them as captions over any window.
 - **AI summary** — once a transcript is done, condenses it into short points for every 5 or 10 minutes.
 - **Review and correction** — finds words it wasn't sure about, lets you fix them, and remembers your fixes for next time.
-- **System-wide dictation** *(coming later)* — a planned feature: hold a key in any app, speak, and your words land in the text field.
 
 ### 100% on-device — your data never leaves this Mac
 
@@ -26,7 +25,7 @@ Madi's core promise is **sovereignty**. No audio, no transcript, no translation 
 | Disk | **~1 GB** (transcription only) | Add 1.31 GB on an 8 GB Mac, or 2.78 GB on 16 GB+, if you use translation |
 | Internet | Only for the first model download | It runs offline afterwards |
 
-This manual covers the Mac app. On Windows x64, Madi transcribes WAV files only, and you build it from source because there is no published download yet. See the [README](https://github.com/companyjupiter/madi#platforms).
+Most of this manual covers the Mac app. On Windows x64, Madi transcribes WAV files; see **Madi on Windows**.
 
 8 GB Macs are fully supported — Madi applies a low-memory profile automatically. See the **8 GB Mac guide** chapter.
 
@@ -53,9 +52,15 @@ Madi doesn't ask for everything up front — it requests each permission **the f
 
 - **Microphone** — to record. Asked when you first start a recording.
 - **Screen Recording** — only to capture system audio (sound playing on your Mac, e.g. Zoom, Teams, YouTube). macOS bundles audio capture into the Screen Recording permission; **Madi never records your screen.**
-(The **Accessibility** permission is only for **system-wide dictation** (coming later), and the current beta doesn't request it.)
 
 If you deny a permission and want it later, open **System Settings → Privacy & Security**, find the item (Microphone / Screen Recording) and enable Madi.
+
+## Install
+
+- **Download:** open the DMG from [GitHub Releases](https://github.com/companyjupiter/madi/releases/latest) and drag **Madi** into Applications.
+- **Homebrew:** run `brew install --cask companyjupiter/tap/madi` in Terminal. To remove the app later, run `brew uninstall --cask madi`; your transcripts and models stay.
+
+Madi is signed with a Developer ID and notarized by Apple. If you have version 0.4.1 or earlier, install the current version once this way. After that, Madi updates itself.
 
 ## First-run quick start
 
@@ -66,15 +71,13 @@ If you deny a permission and want it later, open **System Settings → Privacy &
 5. Once ready, set the input language, meeting mode, and speaker count under **Meeting info**, then press **Start recording now** or drop in an audio/video file.
 6. Press **Stop** to wrap up. If auto-save is on, the transcript is written to a file.
 
-> Existing users with Whisper Q8 installed bypass this onboarding after an update. On an 8 GB Mac, the detailed guide opens once on a later launch so it does not cover the model setup screen.
-
 ## The window
 
 Once recording starts, the window splits into three columns.
 
-- **Left — session panel**: transport buttons (pause / stop), total time and the speaker bar. The Settings gear lives here too.
+- **Left — session panel**: pause and stop buttons, the input mic and total time. The Settings gear is here too.
 - **Center — transcript**: what was said. You read and edit here.
-- **Right — workspace explorer**: past meetings, the auto-save switch, save folder, and export.
+- **Right — workspace explorer**: past meetings, statistics, the auto-save switch, save folder and export. It is hidden while recording.
 
 ## Keyboard shortcuts
 
@@ -83,10 +86,11 @@ Once recording starts, the window splits into three columns.
 | **⌘,** | Open Settings |
 | **⌘R** | Start / stop recording |
 | **⌘P** | Pause / resume |
+| **Esc** | Cancel the countdown before recording |
 
 ## Updates and version
 
 - **Madi → Check for Updates…** — checks for and installs a new version.
 - **Madi → About Madi** — shows the version.
 
-You're ready. See the other pages for recording, speakers, translation, dictation and settings.
+You're ready. The other chapters cover recording, speakers, translation, summaries, review and settings.
