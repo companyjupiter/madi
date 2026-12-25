@@ -133,7 +133,7 @@ def main():
                 hidden.rename(path)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", str(relocated)], check=True, capture_output=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    archive = OUT / "Madi-UI-Parity.app.zip"
+    archive = OUT / "Madi-UI-Dev.app.zip"
     subprocess.run(["ditto", "-c", "-k", "--keepParent", str(bundle), str(archive)], check=True)
     report = {
         "schemaVersion": 1, "status": "passed", "bundleIdentifier": info["CFBundleIdentifier"],

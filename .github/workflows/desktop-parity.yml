@@ -253,7 +253,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           npm --prefix apps/desktop run tauri build -- --debug --bundles app
-          python3 scripts/check_desktop_package_parity.py 'target/debug/bundle/macos/Madi UI Parity.app'
+          python3 scripts/check_desktop_package_parity.py 'target/debug/bundle/macos/Madi UI Dev.app'
       - name: Record build provenance
         run: python scripts/record_desktop_build.py
       - name: Preserve evidence and experimental executable
@@ -329,7 +329,7 @@ jobs:
             out/workspace-parity/report.json
             out/export-parity/report.json
             out/desktop-package/report.json
-            out/desktop-package/Madi-UI-Parity.app.zip
+            out/desktop-package/Madi-UI-Dev.app.zip
             target/debug/madi-desktop
             target/debug/madi-desktop.exe
             target/debug/madi-audio-decode
