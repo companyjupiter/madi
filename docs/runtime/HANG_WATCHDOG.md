@@ -81,8 +81,8 @@ cleanup. The capture source is scripted PCM; no microphone is opened.
 Provide explicit absolute paths; model and engine downloads are not performed:
 
 ```sh
-export MADI_PROBE_ENGINE='/absolute/path/to/Madi UI Parity.app/Contents/MacOS/transcribe'
-export MADI_PROBE_ASSETS='/absolute/path/to/Madi UI Parity.app/Contents/Resources/assets-small'
+export MADI_PROBE_ENGINE='/absolute/path/to/Madi UI Dev.app/Contents/MacOS/transcribe'
+export MADI_PROBE_ASSETS='/absolute/path/to/Madi UI Dev.app/Contents/Resources/assets-small'
 export MADI_PROBE_MODEL='/absolute/path/to/model.q8.safetensors'
 export MADI_PROBE_SOURCE='/absolute/path/to/public/jfk.wav'
 export MADI_PROBE_OUTPUT='/absolute/path/to/probe-output'
