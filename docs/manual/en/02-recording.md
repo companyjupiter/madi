@@ -45,8 +45,8 @@ Madi doesn't wait for a window to fill up. When you **pause and go quiet for a m
 
 You can transcribe whatever is playing through your Mac — online meetings, videos, and so on.
 
-1. Go to **설정 → 녹음 → 입력** (Settings → Recording → Input).
-2. Under **음원** (Audio source), pick how to capture sound:
+1. On the first screen, open the microphone menu next to **지금 녹음 시작** (Start recording now). The same choice is in **설정 → 녹음 → 입력** (Settings → Recording → Input).
+2. Pick how to capture sound:
    - **마이크** (Microphone) — only the sound in front of you
    - **시스템 오디오** (System audio) — what's playing on the Mac: Zoom, Teams, Slack, YouTube, etc.
    - **마이크+시스템** (Mic + system) — for online meetings: your voice plus the other side
@@ -63,21 +63,21 @@ You can transcribe whatever is playing through your Mac — online meetings, vid
 4. When it finishes, the result appears on screen.
 
 **Note**
-- Dropping a file does **not** start transcription by itself — you must press **파일로 시작하기**. That gap is your chance to adjust the meeting info first.
-- Audio is extracted from video (mp4, mov, m4v, mkv, webm, avi …) automatically. No conversion needed.
+- On the first screen, dropping a file does **not** start transcription — you must press **파일로 시작하기**. That gap is your chance to adjust the meeting info first. If a transcript is already open, dropping a file starts transcribing it right away.
+- Audio is extracted from video (mp4, mov, m4v …) automatically. Madi opens the formats macOS itself can decode; for mkv or webm, convert the file first.
 - Two features work **only** on file transcriptions: per-line **audio playback** and **review by ear**. See **Review and correction** and **Workspace and export**.
 
 ## 회의 모드 (Meeting mode)
 
-A preset that tunes speaker count and emphasis to the shape of the meeting. Pick it on the first screen under **회의 정보 → 회의 모드**.
+A preset that sets speaker separation and the speaker count to suit the meeting. Pick it on the first screen under **회의 정보 → 회의 모드**; you can still change either one afterwards.
 
 | Mode | What it tunes |
 |---|---|
-| **일반** (General) | Default · auto-detect speakers |
-| **1:1** | 2 speakers · emphasize decisions and follow-ups |
-| **스탠드업** (Standup) | Auto speakers · emphasize actions and blockers |
-| **인터뷰** (Interview) | 2 speakers · preserve question–answer flow |
-| **강의** (Lecture) | Speaker separation off · key takeaways — for a single presenter |
+| **일반** (General) | Speaker separation on, count automatic |
+| **1:1** | Speaker separation on, 2 people |
+| **스탠드업** (Standup) | Speaker separation on, count automatic |
+| **인터뷰** (Interview) | Speaker separation on, 2 people |
+| **강의** (Lecture) | Speaker separation off — for a single presenter |
 
 **Note**
 - Choose the meeting mode **before** you start recording. It locks while recording.
@@ -93,7 +93,7 @@ Pinning the count when you're sure gives cleaner speaker splits. If you're not s
 The toggle at the top of the window switches between two views.
 
 - **내용** (Content) — a clean, readable transcript. The default; best for reading.
-- **상세** (Detail) — adds timecodes, low-confidence words (highlighted amber), and speaker-overlap markers. Best for reviewing and fixing.
+- **상세** (Detail) — adds timecodes and low-confidence words (highlighted amber). Best for reviewing and fixing.
 
 Adjust text size with the **A− / A+** buttons at the top.
 

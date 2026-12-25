@@ -8,8 +8,8 @@ Madi automatically works out who spoke during a meeting. All of this runs on thi
 
 While recording and transcribing, Madi splits speech by speaker automatically.
 
-- Each speaker gets a distinct **color** and a **화자 N** (Speaker N) label.
-- The **speaker bar** in the left panel shows, in one line, who spoke when across the meeting.
+- Each speaker gets a distinct **color** and a **Speaker N** label.
+- Until Madi has heard enough to number a voice, the label reads **화자분리중…** (Separating speakers…).
 
 **Note**
 - You can turn this off with the **화자 분리** (Speaker separation) switch in **설정 (⌘,) → 녹음 → 화자** (Settings → Recording → Speakers).
@@ -34,7 +34,7 @@ When you **pin** the speaker count, any voice that clearly doesn't match one of 
 
 ## Naming speakers
 
-1. In the transcript, click a speaker label (e.g. **화자 1** / Speaker 1) or the speaker chip.
+1. In the transcript, click a speaker label (e.g. **Speaker 1**).
 2. Type the real name into the **이름 (예: 김부장)** (Name, e.g. Manager Kim) field.
 3. Press **저장** (Save). The name applies to **all of that speaker's lines and to exports**.
 
@@ -52,8 +52,8 @@ When recording ends, the on-device LLM reads the conversation and conservatively
 
 ## Overlap markers
 
-When two people talk at once, the **상세** (Detail) view shows a **⟨+name 겹침⟩** (overlap) marker naming the second speaker who cut in.
+When two people talk at once, the saved **Markdown** transcript marks the line with **⟨+name 겹침⟩** (overlap), naming the second speaker who cut in.
 
 **Note**
-- Overlap markers appear **only** in the **상세** (Detail) view. Switch from **내용 → 상세** at the top of the window.
+- The marker is not shown in the app window.
 - Requires **중첩 발화 감지** (Overlapping speech detection) in **설정 (⌘,) → 녹음 → 화자**.

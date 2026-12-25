@@ -4,7 +4,7 @@ Madi 的代码几乎全部为自研，但使用了五个第三方机器学习模
 
 ## Madi 的许可
 
-Madi 自身的代码以 **Apache License 2.0**（Apache-2.0）开源。本许可适用于 Madi 1.0.0 及之后的所有版本；0.4.0 和 0.4.1 以 AGPL-3.0-only 发布。任何人都可以使用、研究、修改和再分发，包括商业用途；再分发时必须保留许可和声明，并注明所做的修改。源代码位于 `github.com/companyjupiter/madi`，许可全文见 App 内附带的 `LICENSE` 文件。标准 App 中的翻译引擎（`translate-engine-2b`、`translate-engine-4b`）是按独立二进制许可提供、不开源的独立程序，不受该许可约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 `MADI_BUNDLE_TRANSLATE_ENGINES=0` 构建仅含源码组件的版本，但该版本不提供翻译、摘要和问答功能。
+Madi 自身的代码以 **Apache License 2.0**（Apache-2.0）开源。本许可适用于 Madi 1.0.0 及之后的所有版本；0.4.0 和 0.4.1 以 AGPL-3.0-only 发布。任何人都可以使用、研究、修改和再分发，包括商业用途；再分发时必须保留许可和声明，并注明所做的修改。源代码位于 `github.com/companyjupiter/madi`，许可全文见 App 内附带的 `LICENSE` 文件。标准 App 中的翻译引擎（`translate-engine-2b`、`translate-engine-4b`）是按独立二进制许可提供、不开源的独立程序，不受该许可约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 `MADI_BUNDLE_TRANSLATE_ENGINES=0` 构建仅含源码组件的版本，但该版本不提供翻译和摘要功能。
 
 ## 组件一览
 
@@ -67,7 +67,7 @@ Sparkle 所含外部代码（bsdiff、sais-lite、ed25519、SUSignatureVerifier�
 
 ## Apache License 2.0 组件
 
-- **DNA3.0-2B / 4B** —— Copyright (c) Dnotitia Inc. · 基础模型 Copyright (c) Alibaba Cloud (Qwen) —— `dnotitia/DNA3.0-4B`（基础模型 `Qwen/Qwen3.5-4B`）、`dnotitia/DNA3.0-2B`（基础模型 `Qwen/Qwen3.5-2B`）。dnotitia 以韩语为重点对 Qwen3.5 进行后训练得到的设备端 LLM，用于实时翻译与会议摘要 / 问答。
+- **DNA3.0-2B / 4B** —— Copyright (c) Dnotitia Inc. · 基础模型 Copyright (c) Alibaba Cloud (Qwen) —— `dnotitia/DNA3.0-4B`（基础模型 `Qwen/Qwen3.5-4B`）、`dnotitia/DNA3.0-2B`（基础模型 `Qwen/Qwen3.5-2B`）。dnotitia 以韩语为重点对 Qwen3.5 进行后训练得到的设备端 LLM，用于实时翻译与会议摘要。
 - **WeSpeaker** 工具包与模型架构 —— Copyright (c) the WeSpeaker authors —— `wenet-e2e/wespeaker`。关于预训练权重，请见下面的 CC BY 4.0 一节。
 
 Apache License 2.0 全文：[apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)

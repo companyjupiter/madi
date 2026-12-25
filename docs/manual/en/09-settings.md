@@ -1,12 +1,12 @@
 # Settings
 
-Open Settings with **⌘, (Command + comma)** — the gear button in the left panel does the same. This is where the **"set it once"** options live, rather than the things you touch every meeting. The tabs across the top are **녹음 · 저장 · 번역 · 단어장 · 모델** (Recording · Save · Translation · Glossary · Model).
+Open Settings with **⌘, (Command + comma)**, or with the gear button in the left panel when a transcript is open. This is where the **"set it once"** options live, rather than the things you touch every meeting. The tabs across the top are **녹음 · 저장 · 번역 · 단어장 · 모델** (Recording · Save · Translation · Glossary · Model).
 
 > Madi's interface can be switched between 한국어 / English / 日本語 under **설정 (⌘,) → 표시 → 언어 / Language**. This manual writes the Korean label first, with the English UI label in parentheses.
 
 > **Per-meeting choices** (input/output language, meeting mode, speaker count) are **not** in Settings — they're on the first screen under **회의 정보** (Meeting info). See **Recording and transcription**.
 
-> **Note:** The **녹음** (Recording) tab is locked while recording or paused. Stop the recording to change it.
+> **Note:** Set the options on the **녹음** (Recording) tab before you start recording.
 
 ---
 
@@ -26,7 +26,7 @@ How audio is captured, how live transcription behaves, and how things look.
 ### 화자 (Speakers)
 
 - **화자 분리** (Speaker separation) — tell apart who spoke.
-- **중첩 발화 감지** (Overlapping speech detection) — detect where two people talk at once (the overlap markers in Detail view).
+- **중첩 발화 감지** (Overlapping speech detection) — detect where two people talk at once. The saved Markdown marks those lines; see **Speakers**.
 
 ### 실시간 (Live)
 
@@ -61,6 +61,10 @@ File saving and recognition thresholds.
 - **폴더 / 변경…** (Folder / Change…) — pick the save folder. This folder is the workspace shown in the explorer.
 
 > The same setting also lives at the bottom of the workspace explorer.
+
+### 진단 (Diagnostics)
+
+- **디버그 캡처 (세션 번들 기록)** (Debug capture) — the switch is there, but it records nothing in this version.
 
 ### 음성 인식 (Speech recognition)
 
@@ -114,5 +118,3 @@ Status and management for the transcription (Whisper) model.
 - **Finder에서 보기** (Show in Finder) — open the model's location.
 
 > The selected DNA3.0 translation model is managed on the **번역** (Translation) tab.
-
-> **System dictation** is coming later, so the current beta has **no 받아쓰기 (Dictation) tab.** (See **System dictation (coming later)**.)
