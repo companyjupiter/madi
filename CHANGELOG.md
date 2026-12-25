@@ -13,6 +13,9 @@ release and provenance policy.
   and the other languages do not change, and the auto-saved Markdown is updated.
 - Removed the **Diagnostics** section from Settings. Its debug capture switch
   recorded nothing in the Tauri app. Saved preferences that contain it still load.
+- Fixed the Mac title bar turning dark after a meeting opened when the app was set to
+  light and macOS to dark, or the reverse.
+- Fixed the **Detail** button running past its control in the English app.
 - The documentation now covers Windows x64, which transcribes WAV files with word
   timestamps. There is no published Windows download yet; build it from source.
 - The user manual now matches the current Mac app. It no longer describes the

@@ -17,7 +17,7 @@
 .font-smaller { font-size: 11px; font-weight: 400; }
 .font-larger { font-size: 17px; font-weight: 400; }
 .font-size { font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.transcript-mode { display: flex; width: 99px; gap: 1px; margin-left: auto; padding: 3px; border-radius: 99px; background: var(--surface-sunken); }
+.transcript-mode { display: flex; min-width: 99px; gap: 1px; margin-left: auto; padding: 3px; border-radius: 99px; background: var(--surface-sunken); }
 .transcript-mode button { flex: 1; padding: 4px 10px; white-space: nowrap; font-size: 10px; font-weight: 600; border-radius: 99px; color: var(--text-secondary); }
 .transcript-mode button[aria-pressed=true] { background: var(--segment-selected); box-shadow: 0 2px 1px #0000000f; color: var(--text-primary); }
 .transcript-reader { flex: 1; min-height: 0; position: relative; display: flex; width: 100%; align-self: center; }
