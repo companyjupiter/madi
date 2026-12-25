@@ -62,10 +62,6 @@ File saving and recognition thresholds.
 
 > The same setting also lives at the bottom of the workspace explorer.
 
-### 진단 (Diagnostics)
-
-- **디버그 캡처 (세션 번들 기록)** (Debug capture) — the switch is there, but it records nothing in this version.
-
 ### 음성 인식 (Speech recognition)
 
 - **저신뢰 표시 기준 (VAD)** (Low-confidence threshold) — words recognized below this confidence (default 0.55) are flagged as **검토 필요** (needs review). Range 0.35–0.9; raising it flags more words. See **Review and correction**.

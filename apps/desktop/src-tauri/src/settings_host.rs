@@ -179,36 +179,21 @@ pub async fn settings_reveal(
     #[cfg(target_os = "macos")]
     {
         let app = window.app_handle();
-        let (path, select) = match destination.as_str() {
-            "transcription" | "translation" => {
-                let locations = settings_model_locations(window.clone())
-                    .await?
-                    .ok_or("native models unavailable")?;
-                (
-                    if destination == "translation" {
-                        locations.translation
-                    } else {
-                        locations.transcription
-                    },
-                    true,
-                )
-            }
-            "debug" => {
-                let path = app
-                    .path()
-                    .data_dir()
-                    .map_err(|error| error.to_string())?
-                    .join("Madi/debug");
-                std::fs::create_dir_all(&path).map_err(|error| error.to_string())?;
-                (path, false)
-            }
-            _ => return Err("unknown settings destination".into()),
+        if !matches!(destination.as_str(), "transcription" | "translation") {
+            return Err("unknown settings destination".into());
+        }
+        let locations = settings_model_locations(window.clone())
+            .await?
+            .ok_or("native models unavailable")?;
+        let path = if destination == "translation" {
+            locations.translation
+        } else {
+            locations.transcription
         };
         let (sender, mut receiver) = tauri::async_runtime::channel(1);
         app.run_on_main_thread(move || {
             let _ = sender.try_send(
-                madi_platform::settings_native::reveal(&path, select)
-                    .map_err(|error| error.to_string()),
+                madi_platform::settings_native::reveal(&path).map_err(|error| error.to_string()),
             );
         })
         .map_err(|error| error.to_string())?;

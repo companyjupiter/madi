@@ -130,11 +130,6 @@ export function SettingsWindow() {
           {workspace&&toggle('Auto-save .md on finish',workspace.autoSave,value=>act(()=>workspaceCommand({type:'autoSave',value})))}
           {workspace?.autoSave&&<div className="settings-row"><span className="secondary">{t('Folder')}</span><MiddleText className="settings-folder">{workspace.folderName}</MiddleText>{button('Change…',chooseWorkspaceFolder,true)}</div>}
         </Section>
-        <Section title={t('Diagnostics')}>
-          {toggle('Debug capture (session bundle)',settings.debugCapture,value=>change({type:'debugCapture',value}))}
-          {note('When on, the next session records engine I/O, audio segments, boundary decisions, translation turns and a memory trace under App Support/Madi/debug/<session>/. Contains session audio and text — keep it local.')}
-          {button('Open bundle folder',()=>revealSettings('debug'))}
-        </Section>
         <Section title={t('Speech recognition')}>
           <Range label={t('Low-confidence threshold (VAD)')} value={settings.vadConfThreshold} min={.35} max={.9} step={.001} display={value=>value.toFixed(2)} change={value=>change({type:'vadThreshold',value})}/>
           {note('Words below this confidence are flagged ‘needs review’. Default 0.55.')}

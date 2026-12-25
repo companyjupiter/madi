@@ -73,8 +73,28 @@ fn configure_macos_window(window: &tauri::WebviewWindow, setup: bool) -> tauri::
     )))?;
     window.set_size(tauri::LogicalSize::new(width, height - chrome_height))?;
     window.center()?;
-    set_macos_background(window, window.theme()?)?;
+    if let Err(error) = refresh_macos_background(window) {
+        eprintln!("failed to update window background: {error}");
+    }
     Ok(())
+}
+
+/// Repaint the titlebar for the window's own appearance. The user can pick
+/// light or dark in Settings, so the system theme alone is the wrong source.
+/// Must run on the main thread.
+#[cfg(target_os = "macos")]
+fn refresh_macos_background(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let dark = unsafe {
+        madi_platform::preferences::window_is_dark(
+            window.ns_window().map_err(|error| error.to_string())?,
+        )
+    }?;
+    let theme = if dark {
+        tauri::Theme::Dark
+    } else {
+        tauri::Theme::Light
+    };
+    set_macos_background(window, theme).map_err(|error| error.to_string())
 }
 
 #[cfg(target_os = "macos")]
@@ -220,25 +240,8 @@ fn main() {
                 let themed = window.clone();
                 window.on_window_event(move |event| {
                     if let tauri::WindowEvent::ThemeChanged(_) = event {
-                        let update = || -> Result<(), String> {
-                            // Window events run on the main thread. Respect a
-                            // saved per-window override when macOS theme changes.
-                            let dark = unsafe {
-                                madi_platform::preferences::window_is_dark(
-                                    themed.ns_window().map_err(|error| error.to_string())?,
-                                )
-                            }?;
-                            set_macos_background(
-                                &themed,
-                                if dark {
-                                    tauri::Theme::Dark
-                                } else {
-                                    tauri::Theme::Light
-                                },
-                            )
-                            .map_err(|error| error.to_string())
-                        };
-                        if let Err(error) = update() {
+                        // Window events run on the main thread.
+                        if let Err(error) = refresh_macos_background(&themed) {
                             eprintln!("failed to update window background: {error}");
                         }
                     }

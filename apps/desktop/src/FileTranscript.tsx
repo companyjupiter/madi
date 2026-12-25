@@ -5,6 +5,7 @@ import { useShownInterim } from './useShownInterim';
 import type { FileArtwork, FileEdit, FileSnapshot, LiveControl, TranscriptLine } from './files';
 import { MiddleText } from './MiddleText';
 import { hasReviewLinks, TranscriptLineText } from './TranscriptLineText';
+import { TranscriptEditor, TranscriptTranslation } from './TranscriptTranslation';
 import { useTranscriptFollow } from './useTranscriptFollow';
 import './transcript.css';
 import { usePreferences } from './preferences';
@@ -32,7 +33,8 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   const captions = useCaptionControl();
   const playback = useLinePlayback(state.generation);
   const setContent = (value: boolean) => send({ type: 'contentMode', value });
-  const [editing, setEditing] = useState<string | null>(null);
+  // A null language edits the source line.
+  const [editing, setEditing] = useState<{ id: string; language: string | null } | null>(null);
   const [draft, setDraft] = useState('');
   const editor = useRef<HTMLTextAreaElement>(null);
   const isLive = state.phase.kind === 'recording' || state.phase.kind === 'paused';
@@ -87,8 +89,20 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   useLayoutEffect(() => {
     if (editor.current) { editor.current.style.height = 'auto'; editor.current.style.height = `${editor.current.scrollHeight}px`; }
   }, [draft, editing, fontSize]);
-  function beginEdit(line: TranscriptLine) { if (line.id === lockedLine) return; setDraft(line.text); setEditing(line.id); }
-  function saveEdit() { if (editing) edit({ type: 'line', id: editing, text: draft }); setEditing(null); }
+  function beginEdit(line: TranscriptLine, translation: string | null = null) {
+    if (line.id === lockedLine) return;
+    setDraft(translation === null ? line.text : line.translations[translation]);
+    setEditing({ id: line.id, language: translation });
+  }
+  function saveEdit() {
+    if (editing) edit(editing.language === null ? { type: 'line', id: editing.id, text: draft } : { type: 'translation', id: editing.id, language: editing.language, text: draft });
+    setEditing(null);
+  }
+  const editorProps = { editor, draft, change: setDraft, save: saveEdit, cancel: () => setEditing(null), text };
+  const translationLabel = l('이 번역 편집', 'Edit this translation', 'この翻訳を編集');
+  // Markdown does not record who wrote a translation, so a reopened meeting
+  // reports every one as edited. Only this session's edits can be marked.
+  const marksEdits = state.live !== null || state.hasSourceMedia;
   const speakerHeader = (speaker: number, line?: TranscriptLine) => {
     const expired = line && (state.lines.at(-1)?.end ?? 0) - line.end >= 300;
     const label = expired && speaker !== 255 && !state.speakerNames[speaker] && !state.speakerNumbers.numbers[speaker] ? `Speaker ${speaker + 1}` : name(speaker);
@@ -164,14 +178,13 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
                   <button title={text('Edit this line')} disabled={line.id === lockedLine} onClick={() => beginEdit(line)}><Icon name="pen" /></button>
                 </div>
               </header>
-              {editing === line.id ? <><textarea autoFocus ref={editor} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => {
-                if (event.key === 'Escape') { event.preventDefault(); setEditing(null); }
-                if (event.key === 'Enter' && event.metaKey) { event.preventDefault(); saveEdit(); }
-              }} /><div className="transcript-edit-actions"><button onClick={saveEdit}>{text('Save')}</button><button onClick={() => setEditing(null)}>{text('Cancel')}</button></div></> : <p className={`transcript-body${hasReviewLinks(line, preferences.settings.vadConfThreshold ?? .55) ? ' has-review-words' : ''}`} onDoubleClick={() => beginEdit(line)}><TranscriptLineText line={line} threshold={preferences.settings.vadConfThreshold ?? .55} review={wordReview.open} />{line.overlapSpeakers.map(speaker => <span key={speaker} className="transcript-overlap" style={{ color: speakerColor(speaker) }}>{l(`  ⟨+${name(speaker)} 겹침⟩`, `  ⟨+${name(speaker)} overlap⟩`, `  ⟨+${name(speaker)} 重なり⟩`)}</span>)}{liveTail(index === state.lines.length - 1)}</p>}
+              {editing?.id === line.id && editing.language === null ? <TranscriptEditor {...editorProps} /> : <p className={`transcript-body${hasReviewLinks(line, preferences.settings.vadConfThreshold ?? .55) ? ' has-review-words' : ''}`} onDoubleClick={() => beginEdit(line)}><TranscriptLineText line={line} threshold={preferences.settings.vadConfThreshold ?? .55} review={wordReview.open} />{line.overlapSpeakers.map(speaker => <span key={speaker} className="transcript-overlap" style={{ color: speakerColor(speaker) }}>{l(`  ⟨+${name(speaker)} 겹침⟩`, `  ⟨+${name(speaker)} overlap⟩`, `  ⟨+${name(speaker)} 重なり⟩`)}</span>)}{liveTail(index === state.lines.length - 1)}</p>}
               {windowsFileRuntime && line.editedText === null && <div className="word-times" aria-label={l('단어별 시간', 'Word timestamps', '単語の時刻')}>
                 {line.words.map(word => <span key={word.id}><b>{word.text}</b><small>{word.t0.toFixed(2)}–{word.t1.toFixed(2)} s</small></span>)}
               </div>}
-              {Object.entries(line.translations).map(([lang, value]) => <p className="transcript-translation" key={lang}>{value}</p>)}
+              {Object.entries(line.translations).map(([lang, value]) => editing?.id === line.id && editing.language === lang
+                ? <TranscriptEditor key={lang} {...editorProps} label={translationLabel} className="transcript-translation" />
+                : <TranscriptTranslation key={lang} value={value} edited={marksEdits && line.editedTranslations.includes(lang)} locked={line.id === lockedLine} label={translationLabel} text={text} begin={() => beginEdit(line, lang)} />)}
               {Object.entries(line.staleTranslations).filter(([lang]) => !line.translations[lang]).map(([lang, value]) => <p className="transcript-translation stale" key={lang}>{value}</p>)}
             </article>;
           })}</div>}

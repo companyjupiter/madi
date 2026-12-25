@@ -6,7 +6,7 @@ Madi shows your entire save folder as a single workspace. The **workspace explor
 
 ## The workspace explorer
 
-The explorer is on the right side of the window whenever a transcript is open. It is hidden on the first screen and while recording. The top is your meeting list; the bottom holds the auto-save, folder and export controls.
+The explorer is on the right side of the window whenever a transcript is open. On the first screen, press **지난 회의** (Past meetings) at the top right to open it. It is hidden while recording. The top is your meeting list; the bottom holds the auto-save, folder and export controls.
 
 ### Meeting list
 

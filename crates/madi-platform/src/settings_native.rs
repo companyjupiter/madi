@@ -17,16 +17,11 @@ pub fn metadata() -> Result<Value, String> {
     Ok(json!({"artwork":crate::model_presentation::settings_artwork()?,"screens":screens}))
 }
 
-/// Only host-selected model/debug paths reach this function, never renderer paths.
-pub fn reveal(path: &Path, select: bool) -> io::Result<()> {
+/// Only host-selected model paths reach this function, never renderer paths.
+pub fn reveal(path: &Path) -> io::Result<()> {
     let _main = MainThreadMarker::new()
         .ok_or_else(|| io::Error::other("Finder requires the main thread"))?;
     let url = crate::workspace_scan::macos::url(path)?;
-    let workspace = NSWorkspace::sharedWorkspace();
-    if select {
-        workspace.activateFileViewerSelectingURLs(&NSArray::from_slice(&[&*url]));
-    } else if !workspace.openURL(&url) {
-        return Err(io::Error::other("could not open the debug folder"));
-    }
+    NSWorkspace::sharedWorkspace().activateFileViewerSelectingURLs(&NSArray::from_slice(&[&*url]));
     Ok(())
 }

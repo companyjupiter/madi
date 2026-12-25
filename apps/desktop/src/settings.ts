@@ -3,13 +3,13 @@ import type { AudioSource, Language } from './bridge';
 import type { ModelSnapshot } from './models';
 export interface SessionSettings {
   liveWindowSeconds: number; translateTailSeconds: number; livePreviewEnabled: boolean;
-  aiReconcileEnabled: boolean; debugCapture: boolean; vadConfThreshold: number;
+  aiReconcileEnabled: boolean; vadConfThreshold: number;
   caption: {staffFontSize: number; patientFontSize: number; panelWidth: number; minScaleFactor: number; patientPanelEnabled: boolean; patientScreenIndex: number | null; patientLangOverride: string | null};
 }
 export type SettingsCommand = {type: 'inputLanguage'; value: Language | null}
   | {type: 'inputDevice'; value: string | null}
   | {type: 'translationTarget'; value: {language: Language; enabled: boolean}}
-  | {type: 'overlappingSpeech' | 'livePreview' | 'aiReconcile' | 'debugCapture' | 'patientPanel'; value: boolean}
+  | {type: 'overlappingSpeech' | 'livePreview' | 'aiReconcile' | 'patientPanel'; value: boolean}
   | {type: 'liveWindowSeconds' | 'translateTailSeconds' | 'vadThreshold' | 'staffFontSize' | 'patientFontSize'; value: number}
   | {type: 'patientScreen'; value: number | null} | {type: 'patientLanguage'; value: string | null};
 export type SettingsSetupCommand = {type: 'audioSource'; value: AudioSource} | {type: 'diarize'; value: boolean};
@@ -24,4 +24,4 @@ export const glossarySnapshot = () => invoke<GlossarySnapshot>('glossary_snapsho
 export const glossaryCommand = (command: GlossaryCommand) => invoke<GlossarySnapshot>('glossary_command', {command});
 export const modelLocations = () => invoke<ModelLocations | null>('settings_model_locations');
 export const manageModels = (command: ManagementCommand) => invoke<ModelSnapshot>('settings_models_command', {command});
-export const revealSettings = (destination: 'transcription' | 'translation' | 'debug') => invoke<void>('settings_reveal', {destination});
+export const revealSettings = (destination: 'transcription' | 'translation') => invoke<void>('settings_reveal', {destination});
