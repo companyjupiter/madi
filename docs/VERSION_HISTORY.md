@@ -4,7 +4,9 @@ Released builds are published to the S3 `stable` channel and served through
 CloudFront; the in-app updater reads `channels/stable/latest.json`. Release
 mechanics and the git-tag rule are in [docs/RELEASE.md](RELEASE.md).
 
-**Current `stable`: 1.0.1** (2026-12-23, `v1.0.1`). It fixes words that could go missing from
+**Current `stable`: 1.0.2** (2026-12-27, `v1.0.2`). Past meetings open from the first screen, and a
+translation can be corrected in the Detail view. It also fixes the title bar color and the
+**Detail** button in the English app. **1.0.1** (2026-12-23, `v1.0.1`) fixes words that could go missing from
 the end of a segment while another app was using the GPU, and builds the speech engine with
 Zig 0.17.1. **1.0.0** (2026-12-23, `v1.0.0`): the Swift application is replaced by a
 new Tauri application, signed with a Developer ID and notarized. It adds summaries in 5- or
