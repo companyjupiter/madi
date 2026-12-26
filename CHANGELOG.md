@@ -7,6 +7,8 @@ release and provenance policy.
 
 ## Unreleased
 
+## [1.0.2] — 2026-12-27
+
 - Past meetings now open from the first screen on the Mac. **Past meetings** at the
   top right shows the same files, stats and folder controls as an open transcript.
 - A translation can be corrected in the Detail view, like a source line. The source
@@ -89,6 +91,7 @@ exact source commits, and retained artifact checksum prefixes, are maintained in
 [docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md) and
 [docs/RELEASE.md](docs/RELEASE.md#retention-binaries-may-retire-provenance-does-not).
 
+[1.0.2]: https://github.com/companyjupiter/madi/releases/tag/v1.0.2
 [1.0.1]: https://github.com/companyjupiter/madi/releases/tag/v1.0.1
 [1.0.0]: https://github.com/companyjupiter/madi/releases/tag/v1.0.0
 [0.4.1]: https://github.com/companyjupiter/madi/releases/tag/v0.4.1

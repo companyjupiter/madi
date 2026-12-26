@@ -117,8 +117,8 @@ enum ExpiryStatus: Equatable {
 enum AppVersion {
     /// Fallbacks used when the Info.plist keys are absent (e.g. the headless
     /// test bundle). Keep in lockstep with Info.plist.
-    static let fallbackFull = "1.0.1"
-    static let fallbackMarketing = "1.0.1"
+    static let fallbackFull = "1.0.2"
+    static let fallbackMarketing = "1.0.2"
     static let fallbackChannel = "stable"
 
     /// GitHub repository retained as the human-facing release/support page.
