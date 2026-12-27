@@ -191,7 +191,8 @@ meeting with the same settings takes it over. `diagnostics.txt` in
 audio took, and `graphics.txt` and `translation-graphics.txt` list
 the chips, the measured times and the choice. Settings → Model → **Copy diagnostics**
 copies them. None contains audio, file names, or transcripts. `madi-engine.exe --test-graphics` runs the same comparison on
-invented numbers, without a model; CI runs it on Windows' software renderer. For the
+invented numbers, without a model, for a layer of the encoder and for all layers of the
+speaker model; CI runs it on Windows' software renderer. For the
 translation, `scripts/make_tiny_translation_model.py` writes a small invented model for
 `translate-engine.exe <model> --test-graphics`.
 

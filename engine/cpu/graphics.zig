@@ -268,6 +268,17 @@ fn note(comptime format: []const u8, args: anytype) void {
     report.print(gpa, format, args) catch {};
 }
 
+/// Mean difference from the CPU, relative to the mean value.
+fn apart(expected: anytype, result: []const f32) f64 {
+    var off: f64 = 0;
+    var size: f64 = 0;
+    for (expected, result) |a, b| {
+        off += @abs(a - b);
+        size += @abs(a);
+    }
+    return off / size;
+}
+
 const Sample = struct {
     x: []f32,
     expected: []f32,
@@ -306,15 +317,8 @@ const Sample = struct {
     fn deinit(s: Sample) void {
         for ([_][]f32{ s.x, s.expected, s.result }) |v| gpa.free(v);
     }
-    /// Mean difference from the CPU, relative to the mean value.
     fn difference(s: Sample) f64 {
-        var off: f64 = 0;
-        var size: f64 = 0;
-        for (s.expected, s.result) |a, b| {
-            off += @abs(a - b);
-            size += @abs(a);
-        }
-        return off / size;
+        return apart(s.expected, s.result);
     }
     /// Nanoseconds for one layer without the transfers around the 32 layers.
     fn measure(s: Sample, e: *Encoder) !u64 {
@@ -524,16 +528,11 @@ fn encodeSpeakers(x: [*]const f32, seq: u32, y: [*]f16) bool {
     if (trial == .ran) {
         const mine = trial.ran;
         defer gpa.free(mine);
-        var off: f64 = 0;
-        var size: f64 = 0;
-        for (mine, y[0..mine.len]) |a, b| {
-            off += @abs(a - b);
-            size += @abs(b);
-        }
+        const off = apart(y[0..mine.len], mine);
         // Over all layers the 8-bit product of the CPU alone is about 1% off.
-        const agrees = off < 0.05 * size; // NaN fails this comparison too
+        const agrees = off < 0.05; // NaN fails this comparison too
         trial = if (agrees) .accepted else .rejected;
-        note("Speakers: {s}, difference {d:.4}.\n", .{ if (agrees) "graphics chip" else "CPU", off / size });
+        note("Speakers: {s}, difference {d:.4}.\n", .{ if (agrees) "graphics chip" else "CPU", off });
         save("graphics.txt", report.items);
         if (!agrees) return false;
     }
@@ -555,8 +554,38 @@ fn encodeSpeakers(x: [*]const f32, seq: u32, y: [*]f16) bool {
     return true;
 }
 
-/// Encodes one invented layer on every chip in every shape and compares it with
-/// the CPU. Needs no model, so it also runs on Windows' software renderer.
+/// Rows for the check of the speaker model: no multiple of a tile or a group.
+const SPEAKER_ROWS = 101;
+
+/// A speaker model of invented weights and its input, with the CPU's result in `y`.
+fn inventSpeakers(r: std.Random, q: []i8, values: [*]f32) !*speaker.Model {
+    const d = speaker.state.D;
+    const size = Q_SQUARES * d * d;
+    const m = try gpa.create(speaker.Model);
+    try m.reserve(SPEAKER_ROWS);
+    const scales = try gpa.alloc(f16, size / 32);
+    // Large queries and keys, so that wrong positions show in the result.
+    for (scales, 0..) |*v, i| v.* = @floatCast(0.0002 * (1 + r.float(f32)) * @as(f32, if (i < 2 * d * d / 32) 10 else 1));
+    for (&m.layers, 0..) |*l, i| {
+        const w = q[i % (q.len / size) * size ..].ptr;
+        const s = scales.ptr;
+        const v = values + i * 16;
+        l.* = .{
+            .norm1 = .{ .gamma = v, .beta = v + 16 },
+            .qkv = .{ .qs = w, .scales = s },
+            .out = .{ .qs = w + 3 * d * d, .scales = s + 3 * d * d / 32 }, .out_bias = v + 32,
+            .norm2 = .{ .gamma = v + 48, .beta = v + 64 },
+            .ff1 = .{ .qs = w + 4 * d * d, .scales = s + 4 * d * d / 32 }, .ff1_bias = v + 80,
+            .ff2 = .{ .qs = w + 8 * d * d, .scales = s + 8 * d * d / 32 }, .ff2_bias = v + 96,
+        };
+    }
+    m.final_norm = .{ .gamma = values + 7, .beta = values + 9 };
+    return m;
+}
+
+/// Encodes one invented layer and an invented speaker model on every chip in
+/// every shape and compares them with the CPU. Needs no model, so it also runs
+/// on Windows' software renderer.
 pub fn check() !void {
     var random = std.Random.DefaultPrng.init(29);
     const r = random.random();
@@ -579,6 +608,15 @@ pub fn check() !void {
         .m0_w = at(q, scales, 4), .m0_b = v, .m2_w = at(q, scales, 8), .m2_b = v + 96,
     }};
     const sample = try Sample.init(try enc.Kernels.load(), &layers, v + 128, v + 144);
+    const speakers = try inventSpeakers(r, q, v);
+    const n = SPEAKER_ROWS * speaker.state.D;
+    const voices = try gpa.alloc(f32, n);
+    for (voices) |*x| x.* = r.floatNorm(f32);
+    @memcpy(speakers.x[0..n], voices);
+    cpu.exact = true;
+    try speakers.layersOn(SPEAKER_ROWS);
+    cpu.exact = false;
+    const heard = try gpa.alloc(f32, n);
     var list: [8]Info = undefined;
     const count = madi_gfx_list(&list, list.len);
     var failures: usize = @intFromBool(count == 0);
@@ -591,6 +629,11 @@ pub fn check() !void {
         };
         defer e.close();
         try e.load(&e.words, &layers, v + 128, v + 144);
+        e.loadSpeakers(speakers) catch |failure| {
+            std.debug.print("{s} speakers: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
+            failures += 1;
+            continue;
+        };
         for (shapes, 0..) |shape, i| {
             const time = if (e.use(shape)) |_| sample.measure(&e) else |failure| failure;
             if (time) |ns| {
@@ -599,7 +642,14 @@ pub fn check() !void {
                 std.debug.print("{s} shape {d}: {s}, difference {d:.5} {s}\n", .{ name, i, @errorName(failure), sample.difference(), madi_gfx_error() });
                 // Half precision is optional; `start` skips it the same way.
                 if (!shape.half) failures += 1;
+                continue;
             }
+            var timer = host.Timer.start();
+            try e.run(&e.speakers, voices.ptr, SPEAKER_ROWS, heard.ptr);
+            const off = apart(speakers.y[0..n], heard);
+            const agrees = off < 0.001; // NaN fails this comparison too
+            std.debug.print("{s} shape {d}, speakers: {s}, difference {d:.5}, {d:.1} ms\n", .{ name, i, if (agrees) "ok" else "wrong result", off, ms(timer.read()) });
+            if (!agrees and !shape.half) failures += 1;
         }
     }
     std.debug.print("{d} chips, {d} failures\n", .{ count, failures });
