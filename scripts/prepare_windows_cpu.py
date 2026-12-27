@@ -158,6 +158,8 @@ if __name__ == "__main__":
     if args.installer and not args.package_host:
         parser.error("--installer requires --package-host")
     if args.package_host:
+        # Stale bytecode would make every user's PC compile the shaders for minutes.
+        subprocess.run([args.zig, "test", "engine/cpu/shaders.zig"], cwd=ROOT, check=True)
         package(args.package_host, args.stage.resolve(), args.zip)
         if args.installer:
             make_installer(args.zip, args.installer, args.makensis)

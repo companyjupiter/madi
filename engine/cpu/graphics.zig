@@ -18,7 +18,10 @@ const cpu = whisper.cpu;
 const D = enc.D;
 const MLP = enc.MLP;
 const gpa = std.heap.page_allocator;
-export const madi_encoder_hlsl: [*:0]const u8 = @embedFile("encoder.hlsl");
+const shaders = @import("shaders.zig");
+const Shape = shaders.Shape;
+const shapes = shaders.shapes;
+export const madi_encoder_hlsl: [*:0]const u8 = shaders.source;
 
 const Info = extern struct {
     name: [256]u8,
@@ -45,29 +48,22 @@ extern fn madi_gfx_run(device: *Device, shader: *Shader, args: *const [8]u32, in
 extern fn madi_gfx_flush(device: *Device) void;
 extern fn madi_gfx_error() [*:0]const u8;
 
-const Shape = struct { size: [4]u32, half: bool };
-/// GR, GC, RB, CB of encoder.hlsl. A tile is GR * RB rows by GC * CB * 4
-/// columns. Wide tiles read the input from memory half as often.
-const shapes = [_]Shape{
-    .{ .size = .{ 16, 8, 4, 2 }, .half = false },
-    .{ .size = .{ 16, 16, 4, 1 }, .half = false },
-    .{ .size = .{ 8, 8, 8, 2 }, .half = false },
-    .{ .size = .{ 16, 8, 4, 2 }, .half = true },
-    .{ .size = .{ 8, 8, 8, 2 }, .half = true },
-    .{ .size = .{ 8, 16, 8, 2 }, .half = false },
-    .{ .size = .{ 8, 16, 8, 2 }, .half = true },
-    .{ .size = .{ 8, 8, 8, 4 }, .half = true },
-};
 /// Long enough for the chip to reach its working clock, short enough to repeat.
 const SAMPLE_ROWS = 576;
 const GiB = 1 << 30;
 
-/// Compiling takes Windows seconds, so the bytecode is kept for the next start.
+/// What ships with the engine; the check empties it.
+var library: []align(4) const u8 = &shaders.shipped;
+var compilations: usize = 0;
+
+/// Compiling can take Windows minutes, so it is only the way out when the
+/// shipped bytecode is missing, belongs to another source, or is refused. What
+/// was compiled is kept for the next start.
 fn compiled(device: *Device, entry: [:0]const u8, shape: Shape) !*Shader {
-    var hash: std.hash.Wyhash = .init(1);
-    for ([_][]const u8{ std.mem.span(madi_encoder_hlsl), entry, std.mem.asBytes(&shape.size), &.{@intFromBool(shape.half)} }) |part| hash.update(part);
+    const id = (shaders.Shader{ .entry = entry, .shape = shape }).identity();
+    if (shaders.find(library, id)) |code| if (madi_gfx_shader(device, code.ptr, @intCast(code.len))) |shader| return shader;
     var buffer: [32]u8 = undefined;
-    const name = std.fmt.bufPrint(&buffer, "shader-{x:0>16}.bin", .{hash.final()}) catch unreachable;
+    const name = std.fmt.bufPrint(&buffer, "shader-{x:0>16}.bin", .{id}) catch unreachable;
     var path: [1024]u8 = undefined;
     if (folder(&path, name)) |file| if (host.readFile(u8, gpa, file, 1 << 22)) |code| {
         defer gpa.free(code);
@@ -77,9 +73,29 @@ fn compiled(device: *Device, entry: [:0]const u8, shape: Shape) !*Shader {
     var bytes: u32 = 0;
     const code = madi_gfx_compile(entry, &shape.size, @intFromBool(shape.half), &bytes) orelse return error.Shader;
     defer madi_gfx_free(code);
+    compilations += 1;
     note("compiled {s} {any}{s} in {d:.0} ms\n", .{ entry, shape.size, if (shape.half) " half" else "", ms(timer.read()) });
     save(name, code[0..bytes]);
     return madi_gfx_shader(device, code, bytes) orelse error.Shader;
+}
+
+/// Writes `encoder.dxbc` for the source in this executable.
+pub fn compileAll(path: []const u8) !void {
+    var made: std.ArrayList(u8) = .empty;
+    for (shaders.all) |shader| {
+        var timer = host.Timer.start();
+        var bytes: u32 = 0;
+        const code = madi_gfx_compile(shader.entry, &shader.shape.size, @intFromBool(shader.shape.half), &bytes) orelse {
+            std.debug.print("{f}: {s}\n", .{ shader, madi_gfx_error() });
+            return error.Shader;
+        };
+        defer madi_gfx_free(code);
+        std.debug.print("{f}: {d} bytes in {d:.0} ms\n", .{ shader, bytes, ms(timer.read()) });
+        try shaders.append(&made, gpa, shader.identity(), code[0..bytes]);
+    }
+    const file = try host.createFile(path);
+    defer file.close(host.process.io);
+    try file.writeStreamingAll(host.process.io, made.items);
 }
 
 const Weights = struct { q: *Buffer, scales: *Buffer, params: *Buffer };
@@ -139,7 +155,7 @@ const Encoder = struct {
     }
 
     /// Joins the projections of a layer. `gemm` finds each by its offset.
-    fn load(s: *Encoder, net: *Network, layers: []const enc.Layer, lnp_w: [*]const f32, lnp_b: [*]const f32) !void {
+    fn load(s: *Encoder, net: *Network, layers: []const enc.Layer, lnp_w: [*]const f32, lnp_b: [*]const f32, span: ?Span) !void {
         const d: usize = net.d;
         const q = try gpa.alloc(i8, Q_SQUARES * d * d);
         defer gpa.free(q);
@@ -171,6 +187,7 @@ const Encoder = struct {
             errdefer madi_gfx_buffer_free(b);
             net.layers[net.loaded] = .{ .q = a, .scales = b, .params = try s.buffer(params.len * 4, 16, params.ptr) };
             net.loaded += 1;
+            if (span) |part| part.reached(net.loaded, layers.len);
         }
     }
     /// The speaker model differs in width, positions and the lack of a bias
@@ -196,7 +213,7 @@ const Encoder = struct {
         };
         s.rope = try compiled(s.device, "rope", shapes[0]);
         s.speakers.rotary = try s.buffer(table.len * 256, 16, table.ptr);
-        try s.load(&s.speakers, &layers, model.final_norm.gamma, model.final_norm.beta);
+        try s.load(&s.speakers, &layers, model.final_norm.gamma, model.final_norm.beta, LOADING_SPEAKERS);
     }
     fn reserve(s: *Encoder) !Scratch {
         if (s.scratch) |ready| return ready;
@@ -262,10 +279,19 @@ var spent: u64 = 0; // nanoseconds in those windows
 var spent_rows: u64 = 0; // encoder rows in those windows
 var fastest_row: f64 = std.math.inf(f64); // nanoseconds a row, best and worst window
 var slowest_row: f64 = 0;
+/// Written by the meeting and by `refine`, which measures beside it.
 var report: std.ArrayList(u8) = .empty;
+var report_lock: std.Io.Mutex = .init;
 
 fn note(comptime format: []const u8, args: anytype) void {
+    report_lock.lockUncancelable(host.process.io);
+    defer report_lock.unlock(host.process.io);
     report.print(gpa, format, args) catch {};
+}
+fn saveReport() void {
+    report_lock.lockUncancelable(host.process.io);
+    defer report_lock.unlock(host.process.io);
+    save("graphics.txt", report.items);
 }
 
 /// Mean difference from the CPU, relative to the mean value.
@@ -278,6 +304,25 @@ fn apart(expected: anytype, result: []const f32) f64 {
     }
     return off / size;
 }
+
+/// A part of the preparation, in percent of all of it.
+const Span = struct {
+    from: usize,
+    to: usize,
+    /// Tells the app, which draws a gauge. It watches the file it named.
+    fn reached(s: Span, done: usize, all: usize) void {
+        const file = host.createFile(host.getenv("MADI_GRAPHICS_PROGRESS") orelse return) catch return;
+        defer file.close(host.process.io);
+        var text: [20]u8 = undefined;
+        const percent = s.from + (s.to - s.from) * done / all;
+        file.writeStreamingAll(host.process.io, std.fmt.bufPrint(&text, "{d}", .{percent}) catch unreachable) catch {};
+    }
+};
+const MEASURING: Span = .{ .from = 5, .to = 70 };
+const LOADING: Span = .{ .from = 70, .to = 85 };
+const LOADING_SPEAKERS: Span = .{ .from = 85, .to = 99 };
+/// Also when the CPU keeps the work: there is nothing left to wait for.
+const FINISHED: Span = .{ .from = 0, .to = 100 };
 
 const Sample = struct {
     x: []f32,
@@ -349,6 +394,11 @@ pub const accelerator: enc.Accelerator = .{ .start = start, .encode = encode };
 var available: std.atomic.Value(bool) = .init(false);
 /// Windows the engine has begun, so that a measurement can avoid them.
 var begun: std.atomic.Value(u32) = .init(0);
+/// The same with the steps of the speaker model, which run in silence too.
+var calls: std.atomic.Value(u32) = .init(0);
+/// The check lets the slow software renderer win and tries fewer shapes.
+var limit_factor: f64 = 1;
+var candidates: usize = shapes.len;
 
 /// Returns at once: a meeting must never wait for shaders or measurements.
 fn start(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32, speakers: ?*speaker.Model) void {
@@ -362,7 +412,9 @@ fn prepare(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b
     const mode = std.meta.stringToEnum(Mode, host.getenv("MADI_GRAPHICS") orelse "auto") orelse .auto;
     var timer = host.Timer.start();
     // After a driver took the engine down with it five times, one start skips it.
-    const attempts = unfinished();
+    const attempts = unfinished("graphics.attempts");
+    var contest: Contest = .{ .mode = mode, .layer = layers[0..1], .lnp_w = lnp_w, .lnp_b = lnp_b };
+    defer contest.deinit();
     note("CPU: {d} threads, 8-bit product: {s}\n", .{ cpu.describe()[1], cpu.describe()[0] });
     if (mode == .off) {
         note("Graphics are turned off.\n", .{});
@@ -371,10 +423,11 @@ fn prepare(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b
     } else {
         var text: [4]u8 = undefined;
         save("graphics.attempts", std.fmt.bufPrint(&text, "{d}", .{attempts + 1}) catch unreachable);
-        select(kernels, layers, lnp_w, lnp_b, mode) catch |failure| note("graphics: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
+        FINISHED.reached(0, 1);
+        select(kernels, layers.len, &contest) catch |failure| note("graphics: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
     }
     if (active) |*e| {
-        e.load(&e.words, layers, lnp_w, lnp_b) catch |failure| {
+        e.load(&e.words, layers, lnp_w, lnp_b, LOADING) catch |failure| {
             note("loading the model: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
             e.close();
             active = null;
@@ -386,92 +439,175 @@ fn prepare(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b
     };
     if (mode != .off) save("graphics.attempts", "0");
     note("Encoder: {s}. Ready after {d} ms.\n", .{ if (active != null) "graphics chip" else "CPU", timer.read() / std.time.ns_per_ms });
-    save("graphics.txt", report.items);
+    saveReport();
     if (host.getenv("MADI_GRAPHICS") != null) std.debug.print("{s}", .{report.items});
+    const quick = if (active != null and contest.previous == null) contest.chosen else null;
     available.store(active != null, .release);
+    FINISHED.reached(1, 1);
+    // From here on the meeting owns `active`.
+    if (quick) |choice| contest.refine(choice);
 }
 
-fn select(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32, mode: Mode) !void {
-    var list: [8]Info = undefined;
-    const count = madi_gfx_list(&list, list.len);
-    var key: std.ArrayList(u8) = .empty;
-    defer key.deinit(gpa);
-    try key.print(gpa, "4 {s}", .{@tagName(mode)});
-    for (list[0..count]) |info| {
-        const name = std.mem.sliceTo(&info.name, 0);
-        try key.print(gpa, "|{s} {x}", .{ name, info.driver });
-        note("{s}: {s}, {d} MB own memory, {d} MB shared\n", .{ name, if (info.integrated != 0) "integrated" else "external", info.dedicated >> 20, info.shared >> 20 });
+/// The chips, and one layer that each of them encodes against the CPU.
+const Contest = struct {
+    mode: Mode,
+    layer: []const enc.Layer,
+    lnp_w: [*]f32,
+    lnp_b: [*]f32,
+    list: [8]Info = undefined,
+    count: usize = 0,
+    sample: ?Sample = null,
+    /// Names the chips and their drivers in `graphics.choice`.
+    key: std.ArrayList(u8) = .empty,
+    /// Chip and shape: what an earlier start found, and what this one took.
+    previous: ?[2]i64 = null,
+    chosen: ?[2]i64 = null,
+
+    fn deinit(c: *Contest) void {
+        if (c.sample) |s| s.deinit();
+        c.key.deinit(gpa);
     }
-    if (count == 0) return note("No graphics chip found.\n", .{});
+    fn chip(c: *const Contest, index: usize) []const u8 {
+        return std.mem.sliceTo(&c.list[index].name, 0);
+    }
+    /// Null for a chip that may not be tried or does not work.
+    fn enter(c: *const Contest, index: usize) ?Encoder {
+        if (!qualifies(c.list[index], c.mode)) return null;
+        var e = Encoder.open(@intCast(index)) catch |failure| {
+            note("{s}: {s} {s}\n", .{ c.chip(index), @errorName(failure), madi_gfx_error() });
+            return null;
+        };
+        e.load(&e.words, c.layer, c.lnp_w, c.lnp_b, null) catch |failure| {
+            note("{s}: {s} {s}\n", .{ c.chip(index), @errorName(failure), madi_gfx_error() });
+            e.close();
+            return null;
+        };
+        return e;
+    }
+    /// Milliseconds a layer, or null when the shape does not work on this chip.
+    fn time(c: *const Contest, e: *Encoder, index: usize, i: usize) ?f64 {
+        var timer = host.Timer.start();
+        e.use(shapes[i]) catch {
+            note("{s} shape {d}: {s}\n", .{ c.chip(index), i, madi_gfx_error() });
+            return null;
+        };
+        const took = c.sample.?.measure(e) catch |failure| {
+            note("{s} shape {d}: {s} (difference {d:.4})\n", .{ c.chip(index), i, @errorName(failure), c.sample.?.difference() });
+            return null;
+        };
+        note("{s} shape {d}{s}: {d:.1} ms a layer, difference {d:.5}, measured in {d:.0} ms\n", .{ c.chip(index), i, if (shapes[i].half) " half" else "", ms(took), c.sample.?.difference(), ms(timer.read()) });
+        return ms(took);
+    }
+    /// Only a chip is remembered. The CPU may have won because a chip was busy
+    /// for a moment.
+    fn remember(c: *Contest, choice: [2]i64) void {
+        c.key.print(gpa, "\n{d} {d}", .{ choice[0], choice[1] }) catch return;
+        save("graphics.choice", c.key.items);
+        save("graphics.refining", "0");
+    }
+
+    /// Finds the fastest shape of all for the next start, while nothing is
+    /// transcribed. This start took the first that was good enough, since a
+    /// driver can need many seconds to translate each one.
+    fn refine(c: *Contest, quick: [2]i64) void {
+        // After it took the engine down three times, the quick choice stays.
+        const crashes = unfinished("graphics.refining");
+        if (crashes >= 3) return c.remember(quick);
+        var text: [2][4]u8 = undefined;
+        const during = std.fmt.bufPrint(&text[0], "{d}", .{crashes + 1}) catch unreachable;
+        const after = std.fmt.bufPrint(&text[1], "{d}", .{crashes}) catch unreachable;
+        var best = std.math.inf(f64);
+        var chosen = quick;
+        for (0..c.count) |index| {
+            settle();
+            var e = c.enter(index) orelse continue;
+            defer e.close();
+            for (0..candidates) |i| {
+                var took: ?f64 = null;
+                while (true) {
+                    settle();
+                    const before = calls.load(.acquire);
+                    save("graphics.refining", during);
+                    took = c.time(&e, index, i);
+                    save("graphics.refining", after);
+                    if (calls.load(.acquire) == before) break;
+                }
+                if ((took orelse continue) >= best) continue;
+                best = took.?;
+                chosen = .{ @intCast(index), @intCast(i) };
+            }
+        }
+        note("The next start takes {s} shape {d}.\n", .{ c.chip(@intCast(chosen[0])), chosen[1] });
+        c.remember(chosen);
+        saveReport();
+    }
+};
+/// Returns once nothing has been transcribed for ten seconds.
+fn settle() void {
+    const State = struct {
+        var seen: u32 = 0;
+    };
+    var quiet: usize = 10;
+    while (true) {
+        const now = calls.load(.acquire);
+        if (now != State.seen) quiet = 0;
+        State.seen = now;
+        if (quiet >= 10) return;
+        host.process.io.sleep(.fromSeconds(1), .awake) catch {};
+        quiet += 1;
+    }
+}
+
+/// Fills in the contest and leaves the winner in `active`, still without a model.
+fn select(kernels: enc.Kernels, layers: usize, c: *Contest) !void {
+    c.count = madi_gfx_list(&c.list, c.list.len);
+    try c.key.print(gpa, "4 {s}", .{@tagName(c.mode)});
+    for (c.list[0..c.count], 0..) |info, index| {
+        try c.key.print(gpa, "|{s} {x}", .{ c.chip(index), info.driver });
+        note("{s}: {s}, {d} MB own memory, {d} MB shared\n", .{ c.chip(index), if (info.integrated != 0) "integrated" else "external", info.dedicated >> 20, info.shared >> 20 });
+    }
+    if (c.count == 0) return note("No graphics chip found.\n", .{});
     var remembered: [2048]u8 = undefined;
-    const previous = recall(&remembered, key.items);
+    c.previous = recall(&remembered, c.key.items);
 
     // A meeting that starts now would make the CPU look slow.
-    const sample = for (0..60) |_| {
+    c.sample = for (0..60) |_| {
         const before = begun.load(.acquire);
-        const s = try Sample.init(kernels, layers[0..1], lnp_w, lnp_b);
-        if (previous != null or begun.load(.acquire) == before) break s;
+        const s = try Sample.init(kernels, c.layer, c.lnp_w, c.lnp_b);
+        if (c.previous != null or begun.load(.acquire) == before) break s;
         s.deinit();
         host.process.io.sleep(.fromSeconds(2), .awake) catch {};
     } else return error.Busy;
-    defer sample.deinit();
     // One layer of 32, so transfers count 32 times too much for the chip.
-    const cpu_ms = ms(sample.cpu_ns);
+    const cpu_ms = ms(c.sample.?.cpu_ns);
+    MEASURING.reached(0, 1);
     note("CPU: {d:.1} ms a layer\n", .{cpu_ms});
     // A chip that is somewhat slower still wins: it leaves the CPU to the
     // translation, which would slow the encoder more. The window (11 s) must be
     // done in 2 s though, or a meeting would fall behind.
-    var best: f64 = @max(cpu_ms, @min(2 * cpu_ms, 2000.0 / @as(f64, @floatFromInt(layers.len))));
-    var chosen: [2]i64 = .{ -1, 0 };
-    for (list[0..count], 0..) |info, index| {
-        if (!qualifies(info, mode)) continue;
-        if (previous) |choice| if (choice[0] != index) continue;
-        const name = std.mem.sliceTo(&info.name, 0);
-        var e = Encoder.open(@intCast(index)) catch |failure| {
-            note("{s}: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
+    var best: f64 = limit_factor * @max(cpu_ms, @min(2 * cpu_ms, 2000.0 / @as(f64, @floatFromInt(layers))));
+    for (0..c.count) |index| {
+        if (c.previous) |choice| if (choice[0] != index) continue;
+        defer MEASURING.reached(2 * index + 2, 2 * c.count);
+        var e = c.enter(index) orelse continue;
+        MEASURING.reached(2 * index + 1, 2 * c.count);
+        const i = for (0..candidates) |i| {
+            if (c.previous) |choice| if (choice[1] != i) continue;
+            const took = c.time(&e, index, i) orelse continue;
+            if (took >= best and c.previous == null) continue;
+            best = took;
+            break i;
+        } else {
+            e.close();
             continue;
         };
-        var keep = false;
-        defer if (!keep) e.close();
-        var fastest: ?usize = null;
-        e.load(&e.words, layers[0..1], lnp_w, lnp_b) catch |failure| {
-            note("{s}: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
-            continue;
-        };
-        for (shapes, 0..) |shape, i| {
-            if (previous) |choice| if (choice[1] != i) continue;
-            e.use(shape) catch {
-                note("{s} shape {d}: {s}\n", .{ name, i, madi_gfx_error() });
-                continue;
-            };
-            const time = sample.measure(&e) catch |failure| {
-                note("{s} shape {d}: {s} (difference {d:.4})\n", .{ name, i, @errorName(failure), sample.difference() });
-                continue;
-            };
-            note("{s} shape {d}{s}: {d:.1} ms a layer, difference {d:.5}\n", .{ name, i, if (shape.half) " half" else "", ms(time), sample.difference() });
-            if (ms(time) < best or previous != null) {
-                best = ms(time);
-                fastest = i;
-            }
-        }
-        const i = fastest orelse continue;
-        try e.use(shapes[i]);
         e.unload(&e.words);
         if (active) |*other| other.close();
         active = e;
-        keep = true;
-        chosen = .{ @intCast(index), @intCast(i) };
+        c.chosen = .{ @intCast(index), @intCast(i) };
     }
-    if (previous != null and active == null) {
-        // A driver that stopped working must not disable graphics for good.
-        return save("graphics.choice", "");
-    }
-    // Only a chip is remembered. The CPU may have won because a chip was busy
-    // for a moment, and the compiled shaders make another try cheap.
-    if (previous == null and active != null) {
-        try key.print(gpa, "\n{d} {d}", .{ chosen[0], chosen[1] });
-        save("graphics.choice", key.items);
-    }
+    // A driver that stopped working must not disable graphics for good.
+    if (c.previous != null and active == null) save("graphics.choice", "");
 }
 fn ms(ns: u64) f64 {
     return @as(f64, @floatFromInt(ns)) / std.time.ns_per_ms;
@@ -479,6 +615,7 @@ fn ms(ns: u64) f64 {
 
 /// Encodes one window. False means the caller has to use the CPU.
 fn encode(x: [*]const f32, seq: u32, out_f16: [*]f16, out: [*]f32) bool {
+    _ = calls.fetchAdd(1, .acq_rel);
     const count = begun.fetchAdd(1, .acq_rel) + 1;
     if (!available.load(.acquire)) return false;
     const e = if (active) |*value| value else return false;
@@ -497,7 +634,7 @@ fn encode(x: [*]const f32, seq: u32, out_f16: [*]f16, out: [*]f32) bool {
 }
 fn lost(failure: anyerror) bool {
     note("After {d} windows: {s} {s}. Continuing on the CPU.\n", .{ windows, @errorName(failure), madi_gfx_error() });
-    save("graphics.txt", report.items);
+    saveReport();
     if (active) |*e| e.close();
     active = null;
     return false;
@@ -506,11 +643,13 @@ fn lost(failure: anyerror) bool {
 /// time far above the one measured at the start means that something else, such
 /// as the translation, took the memory or the power.
 fn publish(count: u32) void {
+    report_lock.lockUncancelable(host.process.io);
+    defer report_lock.unlock(host.process.io);
     const length = report.items.len;
     defer report.shrinkRetainingCapacity(length);
     const layer = @as(f64, SAMPLE_ROWS) / enc.ENL / std.time.ns_per_ms;
-    if (windows > 0) note("{d} of {d} windows on the graphics chip, {d:.0} ms each for {d} rows. A layer took {d:.1} to {d:.1} ms.\n", .{ windows, count, ms(spent) / @as(f64, @floatFromInt(windows)), spent_rows / windows, fastest_row * layer, slowest_row * layer });
-    if (steps > 0) note("Speakers: {d} steps on the graphics chip, {d:.0} ms each.\n", .{ steps, ms(steps_ns) / @as(f64, @floatFromInt(steps)) });
+    if (windows > 0) report.print(gpa, "{d} of {d} windows on the graphics chip, {d:.0} ms each for {d} rows. A layer took {d:.1} to {d:.1} ms.\n", .{ windows, count, ms(spent) / @as(f64, @floatFromInt(windows)), spent_rows / windows, fastest_row * layer, slowest_row * layer }) catch {};
+    if (steps > 0) report.print(gpa, "Speakers: {d} steps on the graphics chip, {d:.0} ms each.\n", .{ steps, ms(steps_ns) / @as(f64, @floatFromInt(steps)) }) catch {};
     save("graphics.txt", report.items);
 }
 
@@ -522,6 +661,7 @@ var steps: usize = 0;
 var steps_ns: u64 = 0; // nanoseconds in those steps
 
 fn encodeSpeakers(x: [*]const f32, seq: u32, y: [*]f16) bool {
+    _ = calls.fetchAdd(1, .acq_rel);
     if (!available.load(.acquire)) return false;
     const e = if (active) |*value| value else return false;
     if (e.speakers.loaded == 0 or trial == .rejected) return false;
@@ -533,7 +673,7 @@ fn encodeSpeakers(x: [*]const f32, seq: u32, y: [*]f16) bool {
         const agrees = off < 0.05; // NaN fails this comparison too
         trial = if (agrees) .accepted else .rejected;
         note("Speakers: {s}, difference {d:.4}.\n", .{ if (agrees) "graphics chip" else "CPU", off });
-        save("graphics.txt", report.items);
+        saveReport();
         if (!agrees) return false;
     }
     const d = e.speakers.d;
@@ -628,7 +768,7 @@ pub fn check() !void {
             continue;
         };
         defer e.close();
-        try e.load(&e.words, &layers, v + 128, v + 144);
+        try e.load(&e.words, &layers, v + 128, v + 144, null);
         e.loadSpeakers(speakers) catch |failure| {
             std.debug.print("{s} speakers: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
             failures += 1;
@@ -652,16 +792,58 @@ pub fn check() !void {
             if (!agrees and !shape.half) failures += 1;
         }
     }
+    rehearse(try enc.Kernels.load(), &layers, v + 128, v + 144, sample) catch |failure| {
+        std.debug.print("starting: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
+        failures += 1;
+    };
+    // A first start must not compile, and has to when nothing fitting ships.
+    std.debug.print("{d} shaders compiled\n", .{compilations});
+    if (compilations != 0) failures += 1;
+    library = &.{};
+    if (madi_gfx_open(0)) |device| {
+        defer madi_gfx_close(device);
+        if (compiled(device, "rope", shapes[0])) |shader| madi_gfx_shader_free(shader) else |_| {
+            std.debug.print("compiling rope: {s}\n", .{madi_gfx_error()});
+            failures += 1;
+        }
+    }
     std.debug.print("{d} chips, {d} failures\n", .{ count, failures });
     if (failures != 0) return error.GraphicsCheckFailed;
 }
 
+/// The first start and the one after it, as the app sees them.
+fn rehearse(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32, sample: Sample) !void {
+    home = "Madi" ++ std.fs.path.sep_str ++ "check";
+    limit_factor = std.math.inf(f64);
+    candidates = 2;
+    for ([_][]const u8{ "graphics.choice", "graphics.attempts", "graphics.refining" }) |name| save(name, "");
+    const half = try gpa.alloc(f16, sample.x.len);
+    defer gpa.free(half);
+    var key: [2048]u8 = undefined;
+    for (0..2) |turn| {
+        report.clearRetainingCapacity();
+        prepare(kernels, layers, lnp_w, lnp_b, null); // returns after `refine`
+        std.debug.print("start {d}:\n{s}", .{ turn + 1, report.items });
+        const refined = std.mem.indexOf(u8, report.items, "The next start takes") != null;
+        if (refined != (turn == 0)) return error.WrongShapesMeasured;
+        const chosen = if (host.readFile(u8, gpa, folder(&key, "graphics.choice") orelse return error.NoFolder, key.len)) |text| text.len else |_| 0;
+        if (chosen == 0) return error.NothingRemembered;
+        if (!encode(sample.x.ptr, SAMPLE_ROWS, half.ptr, sample.result.ptr)) return error.NotOnTheChip;
+        if (!(sample.difference() < 0.001)) return error.WrongResult;
+        available.store(false, .release);
+        active.?.close();
+        active = null;
+    }
+}
+
+/// Below the user's application data. The check uses one of its own.
+var home: []const u8 = "Madi";
 fn folder(buffer: []u8, name: []const u8) ?[]const u8 {
     const root = host.getenv(if (builtin.os.tag == .windows) "LOCALAPPDATA" else "MADI_GRAPHICS_DIR") orelse return null;
     const separator = std.fs.path.sep_str;
-    const directory = std.fmt.bufPrint(buffer, "{s}" ++ separator ++ "Madi", .{root}) catch return null;
+    const directory = std.fmt.bufPrint(buffer, "{s}" ++ separator ++ "{s}", .{ root, home }) catch return null;
     std.Io.Dir.cwd().createDirPath(host.process.io, directory) catch {};
-    return std.fmt.bufPrint(buffer, "{s}" ++ separator ++ "Madi" ++ separator ++ "{s}", .{ root, name }) catch null;
+    return std.fmt.bufPrint(buffer, "{s}" ++ separator ++ "{s}" ++ separator ++ "{s}", .{ root, home, name }) catch null;
 }
 /// Reports and remembered choices never interrupt a transcription.
 fn save(name: []const u8, text: []const u8) void {
@@ -670,9 +852,9 @@ fn save(name: []const u8, text: []const u8) void {
     defer file.close(host.process.io);
     file.writeStreamingAll(host.process.io, text) catch {};
 }
-fn unfinished() u32 {
+fn unfinished(name: []const u8) u32 {
     var path: [1024]u8 = undefined;
-    const text = host.readFile(u8, gpa, folder(&path, "graphics.attempts") orelse return 0, 16) catch return 0;
+    const text = host.readFile(u8, gpa, folder(&path, name) orelse return 0, 16) catch return 0;
     defer gpa.free(text);
     return std.fmt.parseInt(u32, text, 10) catch 0;
 }

@@ -159,7 +159,10 @@ borrow 2 GB of system memory, whatever its own memory; a discrete one needs 1.5 
 of its own. Each qualifying chip encodes one real layer in several work-group
 shapes, in single and half precision. Half precision covers 16 products at a time and
 adds up in single. The result must agree with the CPU to 0.1%, and the fastest chip is used
-only if it beats the CPU. The choice is remembered in
+only if it beats the CPU. A first start takes the first shape that is good enough, because
+a driver can need many seconds to translate each one. It times the others on a second
+device once nothing has been transcribed for ten seconds, and the next start uses the
+fastest. That choice is remembered in
 `%LOCALAPPDATA%\Madi\graphics.choice` until a chip or its driver changes. After a
 device failure the window is encoded again on the CPU and the meeting continues.
 The model that tells speakers apart in a live meeting runs on the chosen chip too. Its
@@ -179,9 +182,24 @@ only. After a device failure the CPU loads it and continues the same sentence. I
 shader is compiled and measured before the translator is ready. Its work on a chip has a
 lower priority than the speech engine's.
 
-The speech engine starts on the CPU at once and measures beside that. Compiled shaders
-are kept as `shader-*.bin` in the same folder, because Windows' HLSL compiler can take
-seconds for each.
+The speech engine starts on the CPU at once and measures beside that. Its shaders ship
+compiled: Windows' HLSL compiler takes 45 seconds for the eleven of them on a CI runner and
+took minutes on a laptop. `engine/cpu/encoder.dxbc` holds the bytecode, which fits every
+Direct3D 11 chip, and is built into `madi-engine.exe`. Each part carries a hash of
+`encoder.hlsl`, its entry point and its shape (`engine/cpu/shaders.zig`). A part that is
+missing, was made from another source or is refused by the driver is compiled on the PC and
+kept as `shader-*.bin` in the same folder.
+
+After a change to `encoder.hlsl`, the shapes or `madi_gfx_compile`, the Windows CI job fails
+and offers the new bytecode as the artifact `encoder-dxbc`. Put that file in place of
+`engine/cpu/encoder.dxbc`; CI compiles it again and accepts only the same bytes. On Windows,
+`madi-engine.exe --compile-shaders engine/cpu/encoder.dxbc` writes it too.
+`zig test engine/cpu/shaders.zig` checks the hashes on any computer.
+
+While the engine measures the chips and loads the model onto one, the app shows **Preparing
+graphics** with a gauge, on the start screen and beside a running meeting. Transcription
+works meanwhile, on the CPU. The engine writes its percent to the file named by
+`MADI_GRAPHICS_PROGRESS` (`crates/madi-platform/src/graphics_progress.rs`).
 
 The app starts one engine when it opens (`crates/madi-platform/src/standby.rs`), and a
 meeting with the same settings takes it over. `diagnostics.txt` in
@@ -190,7 +208,8 @@ audio took, and `graphics.txt` and `translation-graphics.txt` list
 the chips, the measured times and the choice. Settings → Model → **Copy diagnostics**
 copies them. None contains audio, file names, or transcripts. `madi-engine.exe --test-graphics` runs the same comparison on
 invented numbers, without a model, for a layer of the encoder and for all layers of the
-speaker model; CI runs it on Windows' software renderer. For the
+speaker model, and then goes through a first and a second start; CI runs it on Windows'
+software renderer. For the
 translation, `scripts/make_tiny_translation_model.py` writes a small invented model for
 `translate-engine.exe <model> --test-graphics`.
 
