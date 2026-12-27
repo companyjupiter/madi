@@ -14,6 +14,18 @@ While recording and transcribing, Madi splits speech by speaker automatically.
 **Note**
 - You can turn this off with the **화자 분리** (Speaker separation) switch in **설정 (⌘,) → 녹음 → 화자** (Settings → Recording → Speakers).
 
+## Speaker panel
+
+Below **총 시간** (Total time) on the left of the transcript, Madi shows who spoke and for how long. It is there during a recording, after it, and when you reopen a saved meeting.
+
+- **화자 N명** (N speakers): how many speakers Madi has told apart so far. **미확인** (Unknown) and voices still marked **화자분리중…** (Separating speakers…) are not counted.
+- The color bar and the list show each speaker's talking time and share, longest first.
+- **에너지 흐름** (Energy flow): how the talk went over time. Columns rise when people talk fast or take quick turns, and silence leaves a single gray dot. The dot colors show who was speaking. Click the graph to go to what was said at that moment.
+
+**Note**
+- During a recording the graph updates once a second. The two gray columns at the right edge show the current input level.
+- A saved meeting keeps only the start time of each line, so talking times and the graph can differ slightly after you reopen it.
+
 ## Pinning the speaker count
 
 If you know how many people are in the room, you can set it. For live meetings, try **자동** (Auto) first.
@@ -34,7 +46,7 @@ When you **pin** the speaker count, any voice that clearly doesn't match one of 
 
 ## Naming speakers
 
-1. In the transcript, click a speaker label (e.g. **Speaker 1**).
+1. In the transcript or the speaker panel on the left, click a speaker label (e.g. **Speaker 1**).
 2. Type the real name into the **이름 (예: 김부장)** (Name, e.g. Manager Kim) field.
 3. Press **저장** (Save). The name applies to **all of that speaker's lines and to exports**.
 

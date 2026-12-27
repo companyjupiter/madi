@@ -16,6 +16,11 @@ release and provenance policy.
   a first install, and in the background after an update. Until it is here, and for
   audio files or a speaker count you set yourself, Madi separates speakers as before.
 - Text that is still being recognized is grouped by speaker.
+- The speaker panel of the Swift app is back at the left of the transcript, which 1.0.0
+  left out without saying so. It shows how many speakers were found, each one's talking
+  time and share, and a graph of the talk over time in the speakers' colors. It works
+  during a recording, after it and in a reopened meeting. Click a name to rename the
+  speaker, or the graph to go to that moment.
 - Fixed wrong speaker names in the saved transcript when macOS ended system audio
   capture before Madi stopped it. Madi treated the end of the stream as a failure,
   skipped the engine's last pass over the speakers and applied a partial set of

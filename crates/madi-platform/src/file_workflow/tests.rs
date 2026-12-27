@@ -573,6 +573,12 @@ async fn archive_checkpoints_finish_and_reopen_keep_session_ownership() {
     let streamed = state_when(&workflow, |state| !state.lines.is_empty()).await;
     let readonly = root.path().join("read-only.md");
     std::fs::write(&readonly, "- **[00:01] Name** archived").unwrap();
+    let meeting = root.path().join("meeting.md");
+    std::fs::write(
+        &meeting,
+        "- **[00:01] Name** one\n- **[00:04] Other** two\n- **[00:10] Name** three",
+    )
+    .unwrap();
     assert_eq!(
         workflow
             .open_archive(started.generation, readonly.clone())
@@ -683,6 +689,19 @@ async fn archive_checkpoints_finish_and_reopen_keep_session_ownership() {
         .unwrap();
     assert!(refused.archive.transcript.is_none());
     assert_eq!(refused.lines[0].text, "Final edit");
+    // A reopened meeting has no recording clock and no word times, but still
+    // shows who spoke for how long.
+    let reopened = workflow
+        .open_archive(reopened.generation, meeting)
+        .await
+        .unwrap();
+    let activity = &reopened.speaker_activity;
+    assert_eq!((activity.speakers_found, activity.shares.len()), (2, 2));
+    assert!(activity.shares[0].seconds >= activity.shares[1].seconds);
+    let total: f64 = activity.shares.iter().map(|s| s.fraction).sum();
+    assert!((total - 1.0).abs() < 1e-9);
+    assert_eq!(activity.energy.span_start, 1.0);
+    assert_eq!(activity.energy.values.len(), 64);
     // A subsequent actual session allocates a fresh path instead of acquiring
     // the reopened archive as its writable checkpoint target.
     workflow
@@ -897,6 +916,9 @@ print('[perf] chunk 1',flush=True)
     let streamed = state_when(&workflow, |s| s.lines.len() == 1 && s.chunks_done == 1).await;
     assert_eq!(streamed.lines[0].text, "Hello world.");
     assert_eq!(streamed.lines[0].line.speaker, 2);
+    let activity = &streamed.speaker_activity;
+    assert_eq!((activity.shares.len(), activity.shares[0].speaker), (1, 2));
+    assert_eq!(activity.energy.values.len(), 64);
     assert_eq!(streamed.chunks_total, 2);
     let id = streamed.lines[0].line.id.to_string();
     workflow
@@ -941,6 +963,9 @@ print('[perf] chunk 1',flush=True)
     assert_eq!(fixed.lines[0].line.id.to_string(), id);
     assert_eq!(fixed.lines[0].text, "Edited words.");
     assert_eq!(fixed.speaker_names.get(&3).unwrap(), "자동 이름");
+    // A label fix moves the talk time to the corrected speaker.
+    let shares = &fixed.speaker_activity.shares;
+    assert_eq!((shares.len(), shares[0].speaker), (1, 3));
     workflow
         .edit(
             started.generation,
@@ -956,6 +981,7 @@ print('[perf] chunk 1',flush=True)
     std::fs::write(root.path().join("finish"), b"go").unwrap();
     let done = state_when(&workflow, |s| s.phase == ViewPhase::Done).await;
     assert_eq!(done.lines[0].text, "Edited words.");
+    assert_eq!(done.speaker_activity.speakers_found, 1);
     assert_eq!(
         done.lines[0].line.translations.get("ko").unwrap(),
         "수정한 문장."
