@@ -40,7 +40,7 @@ large-v3-turbo model.
 | Translation and summaries | ✓ | ✓ |
 | Play a line's audio | ✓ | — |
 | In-app updates | ✓ | — |
-| Runs on | Metal GPU | CPU (AVX2), with speech recognition and translation on integrated or discrete graphics when that is faster |
+| Runs on | Metal GPU | CPU (AVX2), with speech recognition on integrated or discrete graphics, and translation on discrete graphics, when that is faster |
 
 The Windows version is tested in CI but has not been checked on a range of real PCs yet.
 What comes next is in the [roadmap](ROADMAP.md). A Linux version has not been started.

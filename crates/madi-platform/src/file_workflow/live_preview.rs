@@ -61,7 +61,9 @@ impl Worker {
             self.state.phase == ViewPhase::Recording
                 && preview.segments_pending == 0
                 && preview.resume.is_none_or(|at| Instant::now() >= at)
-                && (!self.translations.dna_busy || aged)
+                // On a Mac both engines share one chip. On Windows the translation
+                // has the processor to itself, or yields on the chip.
+                && (cfg!(windows) || !self.translations.dna_busy || aged)
                 && !self.closing,
         );
         if let Some((wav, offset)) = preview.scheduler.take_ready() {
