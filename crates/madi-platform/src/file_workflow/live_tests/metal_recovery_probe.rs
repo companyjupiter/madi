@@ -229,7 +229,8 @@ os.execv(engine,[engine,*sys.argv[1:]])
         let lines: Vec<_> = done.lines.iter().map(|l| l.line.clone()).collect();
         let archive_path = done.archive.transcript.clone().unwrap();
         let saved = std::fs::read_to_string(&archive_path)?;
-        if saved != madi_core::transcript::archive::markdown(&lines, &done.speaker_names, None) {
+        let labels = done.speaker_numbers.labels(&lines, &done.speaker_names);
+        if saved != madi_core::transcript::archive::markdown(&lines, &labels, None) {
             return Err(io::Error::other("archive differs from final transcript"));
         }
         let transcript:Vec<_>=done.lines.iter().map(|l|json!({"text":l.text,"start":l.line.start,"end":l.line.end,"speaker":l.line.speaker,"words":l.line.words.iter().map(|w|json!({"t0":w.t0,"t1":w.t1,"text":w.text,"conf":w.conf})).collect::<Vec<_>>()})).collect();

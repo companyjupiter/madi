@@ -33,9 +33,18 @@ and native save/reopen interaction have not been exercised.
 - Reopening first parses the file, then retires the previous session. Unreadable,
   unrecognized, busy or stale-generation requests preserve the current meeting.
   Opening an archive never claims it as the new writable checkpoint target.
-- Inline edits alone do not add an autosave trigger absent from Swift. An active
-  engine failure saves the partial transcript; a model-admission error has no
-  active session and does not finalize/rebuild an imported archive.
+- An active engine failure saves the partial transcript; a model-admission error
+  has no active session and does not finalize/rebuild an imported archive.
+
+## Changed since Swift
+
+- After a meeting ends, a corrected line, translation or speaker name updates the
+  session's own file. Pending model work saves it when it lands. During a meeting
+  the 30-second checkpoint still does this, and a reopened file is never written.
+- Unnamed speakers are saved and exported under the number on screen, not the
+  engine id. The formatting functions are unchanged; the caller passes the labels
+  (`SpeakerNumbers::labels`). A reopened file keeps its written numbers, except one
+  from before 1.0.3 with a `Speaker 0`, which is numbered in order of appearance.
 
 ## File ownership
 
