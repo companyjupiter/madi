@@ -50,6 +50,7 @@ mod probe {
                     model: model.clone(),
                     bpe: assets.join("WHISPER_BPE.bin"),
                     assets,
+                    speaker_model: None,
                 },
                 decoder: executable,
                 scratch_parent: scratch.path().to_owned(),

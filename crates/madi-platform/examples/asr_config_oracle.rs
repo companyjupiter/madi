@@ -24,6 +24,7 @@ fn main() {
         model: "/madi/model".into(),
         bpe: "/madi/bpe".into(),
         assets: "/madi/assets".into(),
+        speaker_model: None,
     };
     let records: Vec<_> = cases.into_iter().map(|case| {
         let settings = if case.defaults { FileSettings::default() } else {

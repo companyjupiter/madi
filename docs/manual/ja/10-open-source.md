@@ -11,6 +11,7 @@ Madi 自体のコードは **Apache License 2.0**（Apache-2.0）で公開され
 | コンポーネント | Madi での用途 | 提供形態 | ライセンス |
 |---|---|---|---|
 | **OpenAI Whisper** large-v3-turbo | 音声の文字起こし | 初回起動時にダウンロード | MIT |
+| **Nemotron 3 Diarization** (NVIDIA) | リアルタイム会議の話者分離 | NVIDIA からダウンロード | 移植は NeMo-Speech.cpp に基づく、Apache-2.0 · 重み OpenMDW-1.1 |
 | **WeSpeaker** ResNet34 | 話者分離（音声エンベディング） | アプリに同梱 | ツールキット Apache-2.0 · 重み CC BY 4.0 |
 | **Silero VAD** | 発話区間と無音区間の判定 | アプリに同梱 | MIT |
 | **pyannote** segmentation-3.0 | 発話が重なった区間の検出 | アプリに同梱 | MIT |
@@ -68,6 +69,7 @@ Sparkle に含まれる外部コード（bsdiff、sais-lite、ed25519、SUSignat
 ## Apache License 2.0 のコンポーネント
 
 - **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · ベースモデル Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B`（ベース `Qwen/Qwen3.5-4B`）、`dnotitia/DNA3.0-2B`（ベース `Qwen/Qwen3.5-2B`）。dnotitia が Qwen3.5 を韓国語中心にポストトレーニングしたオンデバイス LLM で、リアルタイム翻訳と会議の要約に使用します。
+- **NeMo-Speech.cpp** v0.4.0 — Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES — `NVIDIA/NeMo-Speech.cpp`。Madi のリアルタイム話者分離は、このコードを Zig と Metal に移植したものです。
 - **WeSpeaker** ツールキットおよびモデルアーキテクチャ — Copyright (c) the WeSpeaker authors — `wenet-e2e/wespeaker`。事前学習済みの重みについては下の CC BY 4.0 の項をご覧ください。
 
 Apache License 2.0 の全文: [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)

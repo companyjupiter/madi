@@ -16,13 +16,13 @@ While recording and transcribing, Madi splits speech by speaker automatically.
 
 ## Pinning the speaker count
 
-If you know how many people are in the room, set it to improve accuracy.
+If you know how many people are in the room, you can set it. For live meetings, try **자동** (Auto) first.
 
 1. On the first screen, go to **회의 정보 → 화자** (Meeting info → Speakers).
 2. Choose **자동** (Auto) **/ 2명 / 3명 / 4명 / 5명 이상** (2 / 3 / 4 / 5+ people). There is no "1" option — for a single presenter, turn **화자 분리** off instead.
 
 **Note**
-- Pinning the count when you're sure gives cleaner speaker splits. If you're not sure, leave it on **자동** (Auto).
+- Live meetings use the new speaker model only on **자동** (Auto). A pinned count uses the earlier method, and Auto was more accurate on the recordings we tested.
 - Choose it **before** recording — it locks once recording starts.
 
 ### 미확인 (Unknown) speakers

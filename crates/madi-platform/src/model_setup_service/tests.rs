@@ -3,6 +3,8 @@ use super::*;
 mod cancellation;
 #[path = "tests_management.rs"]
 mod management;
+#[path = "tests_speakers.rs"]
+mod speakers;
 use madi_core::assets::RemoteAsset;
 use std::{
     io::{Read, Write},
@@ -28,20 +30,20 @@ fn service(root: &Path, engine: bool) -> (ModelSetupService, Arc<StdMutex<Vec<Mo
     }
     let events = Arc::new(StdMutex::new(Vec::new()));
     let collected = events.clone();
-    (
-        ModelSetupService::new(
-            Locations {
-                bundle_resources: root.join("Resources"),
-                bundle_executables: executables,
-                support: root.join("Madi"),
-            },
-            48 << 30,
-            None,
-            |bytes| bytes.to_string(),
-            move |snapshot| collected.lock().unwrap().push(snapshot),
-        ),
-        events,
-    )
+    let service = ModelSetupService::new(
+        Locations {
+            bundle_resources: root.join("Resources"),
+            bundle_executables: executables,
+            support: root.join("Madi"),
+        },
+        48 << 30,
+        None,
+        |bytes| bytes.to_string(),
+        move |snapshot| collected.lock().unwrap().push(snapshot),
+    );
+    // The same two models on every platform; `speakers` adds the third.
+    service.inner.try_lock().unwrap().speakers = None;
+    (service, events)
 }
 
 fn fixture(asset: RemoteAsset, url: String) -> (RemoteAsset, String) {
@@ -61,6 +63,7 @@ async fn configure(service: &ModelSetupService, required: String, translation: S
     inner.fixtures = Some([
         fixture(TRANSCRIPTION, required),
         fixture(inner.state.variant.asset(), translation),
+        fixture(SPEAKERS, "http://127.0.0.1:9/unused".into()),
     ]);
 }
 

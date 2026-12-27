@@ -26,7 +26,7 @@ final class SessionCoordinatorTests: XCTestCase {
         var startError: Error?
         func start() throws { starts += 1; if let startError { throw startError } }
         func feed(offset: Double, wav: URL) { operations.append("feed:\(offset)") }
-        func feedPreview(wav: URL, forced: String) { operations.append("preview") }
+        func feedPreview(wav: URL, offset: Double, forced: String) { operations.append("preview") }
         func flush() { operations.append("flush") }
         func terminate() { terminations += 1 }
     }

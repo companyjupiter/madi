@@ -1,6 +1,6 @@
 import { windowsFileRuntime } from './bridge';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { interimContinuation } from './previewText';
+import { interimBySpeaker, interimContinuation } from './previewText';
 import { useShownInterim } from './useShownInterim';
 import type { FileArtwork, FileEdit, FileSnapshot, LiveControl, TranscriptLine } from './files';
 import { MiddleText } from './MiddleText';
@@ -41,7 +41,11 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   const shownInterim = useShownInterim(state.partial, state.generation);
   const interimSuffix = shownInterim && state.lines.length ? interimContinuation(state.lines.slice(-3).map(line => line.text).join(' '), shownInterim) : '';
   const hasTranscript = state.lines.length > 0 || shownInterim.length > 0;
-  const liveTail = (last: boolean) => last && interimSuffix ? <span className="transcript-live-tail">{' ' + interimSuffix}</span> : null;
+  const interim = interimSuffix ? interimBySpeaker(shownInterim, interimSuffix, state.partialSpeakers) : [];
+  // Words of the last line's speaker, or of nobody known yet, continue that line.
+  const continued = interim.length && [null, state.lines.at(-1)?.speaker].includes(interim[0].speaker) ? interim[0].text : '';
+  const newTurns = continued ? interim.slice(1) : interim;
+  const liveTail = (last: boolean) => last && continued ? <span className="transcript-live-tail">{' ' + continued}</span> : null;
   const [focusedLine, setFocusedLine] = useState<string | null>(null);
   const wordReview = useWordReview(state.reviewWords, state.generation, edit, id => { setFocusedLine(id); follow.jumpToLine(id); });
   const follow = useTranscriptFollow(state.lines, state.generation, isLive, editing !== null || Boolean(wordReview.current));
@@ -66,7 +70,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   const busy = state.phase.kind === 'processing';
   const progress = state.chunksTotal > 0 ? Math.trunc(state.chunksDone / state.chunksTotal * 100) : null;
   const fileStatus = busy ? progress === null ? text('Transcribing…') : language === 'ko' ? `전사 중 · ${progress}%` : language === 'ja' ? `文字起こし中 · ${progress}%` : `Transcribing · ${progress}%` : state.sizeLabel;
-  const multiSpeaker = new Set(state.lines.map(line => line.speaker)).size > 1;
+  const multiSpeaker = newTurns.length > 0 || new Set(state.lines.map(line => line.speaker)).size > 1;
   const span = state.lines.length ? Math.max(0, state.lines.reduce((end, line) => Math.max(end, line.end), -Infinity) - state.lines.reduce((start, line) => Math.min(start, line.start), Infinity)) : 0;
   const name = (speaker: number) => speaker === 255 ? '미확인' : state.speakerNames[speaker] ?? (state.speakerNumbers.numbers[speaker] ? `Speaker ${state.speakerNumbers.numbers[speaker]}` : language === 'ko' ? '화자분리중…' : language === 'ja' ? '話者分離中…' : 'Separating speakers…');
   const blocks = useMemo(() => {
@@ -108,6 +112,10 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
     const label = expired && speaker !== 255 && !state.speakerNames[speaker] && !state.speakerNumbers.numbers[speaker] ? `Speaker ${speaker + 1}` : name(speaker);
     return <button className="transcript-speaker" onClick={() => rename(speaker)} disabled={speaker === 255} title={text('Click to name')}><i style={{ background: speakerColor(speaker) }} />{label}</button>;
   };
+  const liveTurns = (className: string) => newTurns.map((turn, index) => <article key={`live-${index}`} className={className}>
+    {turn.speaker !== null && speakerHeader(turn.speaker)}
+    <p className="transcript-body transcript-live-tail">{turn.text}</p>
+  </article>);
   return <main className="file-workspace">
     {!content && <WordReviewPopover review={wordReview} total={state.reviewWords.length} artwork={artwork} l={l} />}
     {summaryOpen && <SummarySheet state={state} l={l} edit={edit} close={() => setSummaryOpen(false)} />}
@@ -167,7 +175,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
             {multiSpeaker && speakerHeader(block.speaker)}
             <p className="transcript-body" onDoubleClick={() => setContent(false)}>{block.text}{liveTail(block.id === blocks.at(-1)?.id)}</p>
             {[...new Set(block.lines.flatMap(line => Object.keys(line.translations)))].sort().map(lang => <p className="transcript-translation" key={lang}>{block.lines.map(line => line.translations[lang]).filter(Boolean).join(' ')}</p>)}
-          </article>)}</div> : <div className="transcript-details">{state.lines.map((line, index) => {
+          </article>)}{liveTurns('transcript-block')}</div> : <div className="transcript-details">{state.lines.map((line, index) => {
             const previous = state.lines[index - 1];
             const continuation = previous?.speaker === line.speaker && line.start - previous.end < 2.5;
             return <article key={line.id} data-line-id={line.id} className={`transcript-row${continuation ? ' continuation' : ''}${focusedLine === line.id || wordReview.current?.lineId === line.id ? ' review-focused' : ''}`}>
@@ -187,7 +195,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
                 : <TranscriptTranslation key={lang} value={value} edited={marksEdits && line.editedTranslations.includes(lang)} locked={line.id === lockedLine} label={translationLabel} text={text} begin={() => beginEdit(line, lang)} />)}
               {Object.entries(line.staleTranslations).filter(([lang]) => !line.translations[lang]).map(([lang, value]) => <p className="transcript-translation stale" key={lang}>{value}</p>)}
             </article>;
-          })}</div>}
+          })}{liveTurns('transcript-row')}</div>}
           <TranscriptStatus value={state.status} language={language} generation={state.generation} />
           {state.phase.kind === 'error' && <div className="transcript-error" role="alert">{state.phase.message}</div>}
           <div className="transcript-tail-clearance" />

@@ -14,7 +14,9 @@ final class SessionEngineAdapter: SessionEngine, EngineProcessDelegate {
         try process.start()
     }
     func feed(offset: Double, wav: URL) { process.feed(offset: offset, wav: wav) }
-    func feedPreview(wav: URL, forced: String) { process.feedPreview(wav: wav, forced: forced) }
+    func feedPreview(wav: URL, offset: Double, forced: String) {
+        process.feedPreview(wav: wav, offset: offset, forced: forced)
+    }
     func flush() { process.flush() }
     func terminate() {
         process.delegate = nil; process.onDiagnosticLine = nil

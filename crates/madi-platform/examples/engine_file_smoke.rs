@@ -55,6 +55,7 @@ async fn main() -> io::Result<()> {
         model: PathBuf::from(&args[2]),
         bpe: assets.join("WHISPER_BPE.bin"),
         assets,
+        speaker_model: None,
     };
     let original = PathBuf::from(&args[4]);
     let launch = resources

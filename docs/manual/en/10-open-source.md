@@ -11,6 +11,7 @@ Madi's own code is open source under the **Apache License 2.0** (Apache-2.0). Th
 | Component | Use in Madi | How it ships | License |
 |---|---|---|---|
 | **OpenAI Whisper** large-v3-turbo | Speech transcription | Downloaded on first run | MIT |
+| **Nemotron 3 Diarization** (NVIDIA) | Speaker diarization in live meetings | Downloaded from NVIDIA | Port based on NeMo-Speech.cpp, Apache-2.0 · weights OpenMDW-1.1 |
 | **WeSpeaker** ResNet34 | Speaker diarization (voice embedding) | Bundled in the app | Toolkit Apache-2.0 · weights CC BY 4.0 |
 | **Silero VAD** | Telling speech from silence | Bundled in the app | MIT |
 | **pyannote** segmentation-3.0 | Overlapped-speech detection | Bundled in the app | MIT |
@@ -68,6 +69,7 @@ The license texts of the external code Sparkle bundles (bsdiff, sais-lite, ed255
 ## Apache License 2.0 components
 
 - **DNA3.0-2B / 4B** — Copyright (c) Dnotitia Inc. · base model Copyright (c) Alibaba Cloud (Qwen) — `dnotitia/DNA3.0-4B` (base `Qwen/Qwen3.5-4B`), `dnotitia/DNA3.0-2B` (base `Qwen/Qwen3.5-2B`). On-device LLMs from dnotitia, post-trained from Qwen3.5 with a focus on Korean; they power live translation and summaries.
+- **NeMo-Speech.cpp** v0.4.0 — Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES — `NVIDIA/NeMo-Speech.cpp`. Madi's live speaker diarization is a Zig + Metal port of it.
 - **WeSpeaker** toolkit and model architecture — Copyright (c) the WeSpeaker authors — `wenet-e2e/wespeaker`. For the pretrained weights, see the CC BY 4.0 section below.
 
 Full Apache License 2.0 text: [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)

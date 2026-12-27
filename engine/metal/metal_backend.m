@@ -1081,3 +1081,83 @@ int mtl_matmul_f16_enc(const void* A, const void* B, void* C,
         return mps_encode_dt(g_cmdbufs[g_active_cmdbuf_idx], A, B, C, M, N, K, alpha, beta, 1);
     }
 }
+
+// ── 독립 실행 레인 ───────────────────────────────────────
+@interface MtlLane : NSObject {
+@public
+    id<MTLCommandQueue> queue;
+    id<MTLCommandBuffer> cb;
+    id<MTLComputeCommandEncoder> enc;
+}
+@end
+@implementation MtlLane
+@end
+
+void* mtl_lane_create(void) {
+    @autoreleasepool {
+        if (g_device == nil) return NULL;
+        MtlLane* lane = [MtlLane new];
+        lane->queue = [g_device newCommandQueue];
+        if (lane->queue == nil) return NULL;
+        return (void*)CFBridgingRetain(lane);
+    }
+}
+
+void mtl_lane_destroy(void* handle) {
+    if (handle != NULL) CFRelease(handle);
+}
+
+int mtl_lane_dispatch(void* handle, int func_id,
+                      uint32_t grid_x, uint32_t grid_y, uint32_t grid_z,
+                      uint32_t block_x, uint32_t block_y, uint32_t block_z,
+                      const void** args, const size_t* arg_sizes, int n_args) {
+    @autoreleasepool {
+        MtlLane* lane = (__bridge MtlLane*)handle;
+        if (func_id < 0 || func_id >= g_n_functions) return -1;
+        if (lane->enc == nil) {
+            lane->cb = [lane->queue commandBuffer];
+            lane->enc = [lane->cb computeCommandEncoder];
+            if (lane->enc == nil) return -1;
+        }
+        [lane->enc setComputePipelineState:g_pipelines[func_id]];
+        for (int i = 0; i < n_args; i++) {
+            if (arg_sizes[i] == sizeof(void*)) {
+                const void* p = *(const void* const*)args[i];
+                size_t off = 0;
+                // 등록부는 다른 스레드의 mtl_alloc 이 바꿀 수 있다.
+                pthread_mutex_lock(&g_alloc_mutex);
+                id<MTLBuffer> buf = resolve_buffer(p, &off);
+                pthread_mutex_unlock(&g_alloc_mutex);
+                if (buf == nil) {
+                    fprintf(stderr, "[metal] ERROR: lane argument %d is not a GPU buffer\n", i);
+                    return -1;
+                }
+                [lane->enc setBuffer:buf offset:off atIndex:i];
+            } else {
+                [lane->enc setBytes:args[i] length:arg_sizes[i] atIndex:i];
+            }
+        }
+        [lane->enc dispatchThreadgroups:MTLSizeMake(grid_x, grid_y, grid_z)
+                  threadsPerThreadgroup:MTLSizeMake(block_x, block_y, block_z)];
+        return 0;
+    }
+}
+
+int mtl_lane_wait(void* handle) {
+    @autoreleasepool {
+        MtlLane* lane = (__bridge MtlLane*)handle;
+        if (lane->enc == nil) return 0;
+        [lane->enc endEncoding];
+        lane->enc = nil;
+        id<MTLCommandBuffer> cb = lane->cb;
+        lane->cb = nil;
+        [cb commit];
+        [cb waitUntilCompleted];
+        if ([cb status] != MTLCommandBufferStatusCompleted) {
+            fprintf(stderr, "[metal] ERROR: Lane command buffer execution failed: %s\n",
+                    [[cb.error localizedDescription] UTF8String]);
+            return -1;
+        }
+        return 0;
+    }
+}

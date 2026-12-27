@@ -103,6 +103,20 @@ int mtl_matmul_f32_enc(const void* A, const void* B, void* C,
 int mtl_matmul_f16_enc(const void* A, const void* B, void* C,
                        int M, int N, int K, float alpha, float beta);
 
+// ── 독립 실행 레인 ───────────────────────────────────────
+// 위 API 는 전역 커맨드 버퍼 하나를 공유하므로 한 스레드에서만 쓸 수 있다.
+// 레인은 자체 큐·커맨드 버퍼·인코더를 가져 다른 스레드(화자분리)에서 디스패치한다.
+// 레인 하나는 한 스레드만 쓴다. 버퍼·함수 등록은 스레드를 시작하기 전에 끝낸다.
+void* mtl_lane_create(void);
+void  mtl_lane_destroy(void* lane);
+// mtl_dispatch 와 같은 인자 규약.
+int mtl_lane_dispatch(void* lane, int func_id,
+                      uint32_t grid_x, uint32_t grid_y, uint32_t grid_z,
+                      uint32_t block_x, uint32_t block_y, uint32_t block_z,
+                      const void** args, const size_t* arg_sizes, int n_args);
+// 쌓인 디스패치를 제출하고 끝날 때까지 기다린다. 실패 시 -1.
+int mtl_lane_wait(void* lane);
+
 // ── Metal 버퍼 핸들 (Zig에서 직접 포인터로 사용) ────────
 // 통합 메모리에서는 void*가 곧 GPU 포인터
 // mtl_alloc()으로 할당한 포인터를 커널 인자로 그대로 전달

@@ -62,6 +62,7 @@ async fn main() -> io::Result<()> {
             executable: bin.join("transcribe"),
             model: model.join("model.q8.safetensors"),
             assets: assets.clone(),
+            speaker_model: None,
             bpe: assets.join("WHISPER_BPE.bin"),
         },
         decoder: bin.join("madi-audio-decode"),

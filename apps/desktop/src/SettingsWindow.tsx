@@ -169,6 +169,7 @@ export function SettingsWindow() {
       </>}
       {tab==='model'&&<Section>
         <Row label={t('Status')}><span>{t(locations?.transcriptionInstalled?'Installed':'Not installed')}</span></Row>
+        {models?.speakers&&<Row label={t('Speaker separation')}><span>{modelStatus(models.speakers)}</span></Row>}
         <Row label={t('Location')}><MiddleText className="settings-model-path">{locations?.transcription??''}</MiddleText></Row>
         {button('Re-download model',()=>manageModels({type:'download',value:'transcription'}))}
         {button('Show in Finder',()=>revealSettings('transcription'))}

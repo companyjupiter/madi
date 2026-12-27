@@ -99,6 +99,7 @@ os.execv(engine,[engine,*sys.argv[1:]])
                 model: model.to_owned(),
                 bpe: assets.join("WHISPER_BPE.bin"),
                 assets: assets.to_owned(),
+                speaker_model: None,
             },
             scratch_parent: scratch.clone(),
         },

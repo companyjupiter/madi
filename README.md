@@ -56,7 +56,7 @@ brew install --cask companyjupiter/tap/madi
 Or [download the DMG](https://github.com/companyjupiter/madi/releases/latest) (~43 MB), open
 it and drag **Madi** into Applications.
 
-On first launch Madi downloads the speech model once (~867 MB). After that you can record
+On first launch Madi downloads the speech and speaker models once (~975 MB). After that you can record
 or drop in a file. 8 GB of memory is enough.
 
 - **Translation and summaries** use a second model: 1.3 GB on an 8 GB Mac, 2.8 GB on
@@ -75,7 +75,7 @@ portable ZIP or an installer. The build is not code-signed, so Windows may show 
 
 1. Extract the whole ZIP and open **Madi.exe**, or run the installer. The ZIP needs the
    Microsoft WebView2 Runtime; the installer adds it if it is missing.
-2. Download the speech model once (~867 MB).
+2. Download the speech and speaker models once (~975 MB).
 3. Open a WAV file and start. Select **Detail** to see when each word starts and ends.
 
 [Madi on Windows](docs/manual/en/08-windows.md) in the manual covers the rest.

@@ -5,7 +5,7 @@
   "sources": {
     "apps/macos/Sovereign/UI/CaptionOverlay.swift": "3835fc6b58d561dbe15a67dbf21d7e4c1c082981e02d5a673ec62c6c2d4a9a81",
     "apps/macos/Sovereign/UI/ClinicDisplaySupport.swift": "75cc35bd1be94e5dc691e4203551805b978d94451266440e1dc8f5a2d44b35b5",
-    "apps/macos/Sovereign/SessionController.swift": "5cc5adf16db26a29264383f8dfa54092d7cd144775fc0c65bdee55bbcd6b0518",
+    "apps/macos/Sovereign/SessionController.swift": "633788d076028dc2bbf475e854c556aa68ea05d909eb85b121839e45dcb93765",
     "apps/macos/Sovereign/Transcript/SpeakerID.swift": "62ee538944a5ea7ee8ba90fb5ffd6b772d0ed2075e2594afd8f8e4133f4a52b8"
   }
 }

@@ -7,7 +7,7 @@
   "captionClampSnapshots": 725,
   "effectiveWindowSnapshots": 725,
   "sources": {
-    "apps/macos/Sovereign/SessionController.swift": "5cc5adf16db26a29264383f8dfa54092d7cd144775fc0c65bdee55bbcd6b0518",
+    "apps/macos/Sovereign/SessionController.swift": "633788d076028dc2bbf475e854c556aa68ea05d909eb85b121839e45dcb93765",
     "apps/macos/Sovereign/UI/ContentView.swift": "b546ea492be43d6c0ef978b4f57d5ad33aec282816bc9a9e37f789085810d511",
     "apps/macos/Sovereign/UI/L10n.swift": "78050a1a0859e22edfda7c37aa0a4754267411e4020e1db2ef9c8bbc5b434410",
     "apps/macos/Sovereign/SovereignApp.swift": "78e57ec6ba500686dc410c938bd1f583d112e00e29bad6276c5cdb363fba9c29",

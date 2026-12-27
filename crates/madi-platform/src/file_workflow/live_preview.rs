@@ -5,8 +5,14 @@ use madi_core::preview::{self, Scheduler, SourceGate};
 pub(super) struct LivePreview {
     pub scheduler: Scheduler<OwnedWav>,
     pub segments_pending: usize,
+    /// The engine labels speakers up to the preview, not only up to the commit.
+    /// Without it, rows printed just before a commit would briefly regroup the
+    /// provisional text that commit is about to replace.
+    pub labelled: bool,
     enabled: bool,
     source: SourceGate,
+    /// When each word behind `Snapshot::partial` was spoken.
+    times: Vec<f64>,
 }
 impl LivePreview {
     pub fn new(enabled: bool, language_selected: bool) -> Self {
@@ -18,7 +24,9 @@ impl LivePreview {
             scheduler,
             enabled,
             segments_pending: 0,
+            labelled: false,
             source: SourceGate::default(),
+            times: Vec::new(),
         }
     }
 }
@@ -49,7 +57,11 @@ impl Worker {
                 .map(|word| word.text)
                 .collect::<Vec<_>>();
             let forced = preview::forced_prefix(&shown, &preview.source.committed_text());
-            match self.session.preview(run, wav.clone(), forced.clone()).await {
+            match self
+                .session
+                .preview(run, wav.clone(), offset, forced.clone())
+                .await
+            {
                 Ok(true) => {
                     preview.scheduler.submitted(forced);
                     self.translations.last_preview_admit = Some(Instant::now());
@@ -69,12 +81,23 @@ impl Worker {
             }
         }
     }
-    fn live_partial(&mut self, text: String) {
+    pub(super) fn partial_speakers(&self) -> Vec<preview::SpeakerRun> {
+        match &self.live_preview {
+            Some(preview) if preview.labelled => {
+                preview::speaker_runs(&self.state.partial, &preview.times, |time| {
+                    self.store.speaker_at(time)
+                })
+            }
+            _ => Vec::new(),
+        }
+    }
+    fn live_partial(&mut self, text: String, times: Vec<f64>) {
         if preview::bounded_partial(&text)
             && !personal_vocabulary::canonically_equal(&self.state.partial, &text)
         {
             if let Some(preview) = &mut self.live_preview {
                 preview.source.commit(&text);
+                preview.times = times;
             }
             self.state.partial = text;
             if self.render.is_none() {
@@ -88,7 +111,8 @@ impl Worker {
         };
         if let Some(text) = preview.scheduler.consume(event) {
             if let Some(text) = text {
-                self.live_partial(text);
+                let times = preview.scheduler.times().to_vec();
+                self.live_partial(text, times);
             }
             return true;
         }
@@ -108,7 +132,7 @@ impl Worker {
             Event::WordSectionBegin => preview.source.reset(),
             Event::Partial { t0, text } => {
                 let shown = preview::trim_by_count(text, self.store.displayed_words(*t0).len());
-                self.live_partial(shown);
+                self.live_partial(shown, Vec::new());
             }
             _ => (),
         }

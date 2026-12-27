@@ -2430,7 +2430,7 @@ final class SessionController {
             let forced = PreviewTrim.forcedPrefix(committed: shown, gate: self.interimSourceGate.committedText)
             DebugLog.shared?.emit("preview", "feed", ["windowStart": windowStart, "shownInWindow": shown.count,
                                                       "forcedChars": forced.count])
-            self.lifecycle.feedPreview(wav: wav, forced: forced)
+            self.lifecycle.feedPreview(wav: wav, offset: windowStart, forced: forced)
             return forced
         }
     }

@@ -64,6 +64,7 @@ assert sys.stdin.buffer.read()==b''
             model,
             bpe: root.path().join("unused.bpe"),
             assets: root.path().to_owned(),
+            speaker_model: None,
         },
         decoder: python,
         scratch_parent: root.path().to_owned(),

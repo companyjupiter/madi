@@ -110,6 +110,7 @@ mod probe {
             model: model.clone(),
             bpe: assets.join("WHISPER_BPE.bin"),
             assets,
+            speaker_model: None,
         };
         let launch = resources.live_launch(
             pipeline.directory(),

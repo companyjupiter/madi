@@ -141,6 +141,7 @@ async fn main() -> io::Result<()> {
                 model: PathBuf::from(&args[2]),
                 bpe: assets.join("WHISPER_BPE.bin"),
                 assets,
+                speaker_model: None,
             },
             decoder: PathBuf::from(&args[6]),
             scratch_parent: scratch.path().to_owned(),

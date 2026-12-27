@@ -109,6 +109,7 @@ enum Command {
     Preview {
         run: RunId,
         wav: OwnedWav,
+        offset: f64,
         forced: String,
         reply: oneshot::Sender<io::Result<bool>>,
     },
@@ -151,6 +152,7 @@ impl LiveSession {
                 preview_lease: None,
                 language_locked: false,
                 preview_forced_prefix: false,
+                preview_offset: false,
             }
             .execute(),
         );
@@ -191,6 +193,7 @@ impl LiveSession {
         &self,
         run: RunId,
         wav: OwnedWav,
+        offset: f64,
         forced: String,
     ) -> io::Result<bool> {
         let (reply, received) = oneshot::channel();
@@ -198,6 +201,7 @@ impl LiveSession {
             .send(Command::Preview {
                 run,
                 wav,
+                offset,
                 forced,
                 reply,
             })
@@ -313,6 +317,8 @@ struct Worker {
     preview_lease: Option<OwnedWav>,
     language_locked: bool,
     preview_forced_prefix: bool,
+    /// The engine labels speakers from previews and wants their start time.
+    preview_offset: bool,
 }
 fn wall_seconds(configuration: &Configuration) -> f64 {
     #[cfg(test)]
@@ -436,6 +442,7 @@ impl Worker {
                         self.watchdog.recoveries=0; self.watchdog_tick=None;
                         self.language_locked=request.settings.common.language_token.is_some();
                         self.preview_forced_prefix=false;
+                        self.preview_offset=false;
                         let config = request.capture.clone();
                         let parent = self.configuration.scratch_parent.clone();
                         let pipeline = tokio::task::spawn_blocking(move || CapturePipeline::new(config, &parent)).await.map_err(io::Error::other)?;
@@ -454,8 +461,8 @@ impl Worker {
                         if let Some((_,capture))=&mut self.capture {capture.control(Control::InputDevice(device));}
                     }
                     Some(Command::Pause(_) | Command::Resume(_) | Command::Stop(_) | Command::InputDevice(..)) => {}
-                    Some(Command::Preview {run,wav,forced,reply}) => {
-                        let result=self.submit_preview(run,wav,&forced);
+                    Some(Command::Preview {run,wav,offset,forced,reply}) => {
+                        let result=self.submit_preview(run,wav,offset,&forced);
                         let _=reply.send(result);
                     }
                     Some(Command::Reset(reply)) => {
@@ -521,7 +528,13 @@ impl Worker {
         });
         Ok(())
     }
-    fn submit_preview(&mut self, run: RunId, wav: OwnedWav, forced: &str) -> io::Result<bool> {
+    fn submit_preview(
+        &mut self,
+        run: RunId,
+        wav: OwnedWav,
+        offset: f64,
+        forced: &str,
+    ) -> io::Result<bool> {
         if run != self.run
             || *self.core.phase() != Phase::Recording
             || !self.language_locked
@@ -562,11 +575,16 @@ impl Worker {
         } else {
             String::new()
         };
+        let start = if self.preview_offset {
+            format!(" %%AT {offset:.3}")
+        } else {
+            String::new()
+        };
         self.engine
             .as_ref()
             .ok_or_else(|| io::Error::other("missing preview engine"))?
             .1
-            .send_line(&format!("PREVIEW {path}{suffix}"))?;
+            .send_line(&format!("PREVIEW {path}{start}{suffix}"))?;
         self.preview_lease = Some(wav);
         Ok(true)
     }
@@ -759,6 +777,7 @@ impl Worker {
             }
             EngineEvent::Capabilities(caps) => {
                 self.preview_forced_prefix = caps.iter().any(|cap| cap == "preview-fp");
+                self.preview_offset = caps.iter().any(|cap| cap == "preview-at");
                 self.emit(UpdateKind::Capabilities(caps));
                 Vec::new()
             }
@@ -827,6 +846,7 @@ impl Worker {
             let result = match effect {
                 Effect::StartEngine { token, file: None } => {
                     self.preview_forced_prefix = false;
+                    self.preview_offset = false;
                     let launched = self
                         .configuration
                         .resources

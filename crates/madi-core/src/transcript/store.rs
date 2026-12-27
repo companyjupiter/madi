@@ -428,6 +428,14 @@ impl TranscriptStore {
         }
         current
     }
+    /// Who the engine heard at `time`; `None` where no label covers it (yet).
+    pub fn speaker_at(&self, time: f64) -> Option<i64> {
+        // The earliest row wins, like the lookup for committed words.
+        self.speakers[self.speakers.len().saturating_sub(256)..]
+            .iter()
+            .find(|label| time >= label.time && time <= label.time + label.duration)
+            .map(|label| self.resolved_speaker(label.id))
+    }
     pub fn merge_speaker(&mut self, from: i64, into: i64) {
         if from == into {
             return;

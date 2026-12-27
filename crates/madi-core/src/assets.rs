@@ -18,6 +18,15 @@ pub const TRANSCRIPTION: RemoteAsset = RemoteAsset {
     size_bytes: 867_485_320,
     approx_runtime_memory_gb: None,
 };
+/// NVIDIA's own file at a fixed revision, for live speaker separation. Optional:
+/// without it the engine separates speakers with the bundled ResNet34.
+pub const SPEAKERS: RemoteAsset = RemoteAsset {
+    name: "Nemotron-3-Diarization.q8_0.gguf",
+    url: "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/Nemotron-3-Diarization.q8_0.gguf",
+    sha256: "08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1",
+    size_bytes: 107_012_128,
+    approx_runtime_memory_gb: None,
+};
 pub const TRANSLATION_4B: RemoteAsset = RemoteAsset {
     name: "DNA3.0-4B.i1-Q4_K_M.gguf",
     url: "https://huggingface.co/mradermacher/DNA3.0-4B-i1-GGUF/resolve/main/DNA3.0-4B.i1-Q4_K_M.gguf",

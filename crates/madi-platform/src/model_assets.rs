@@ -1,5 +1,5 @@
 //! Read-only model lookup and integrity checks. No installer or user-data writes.
-use madi_core::assets::{RemoteAsset, TRANSCRIPTION, TranslationVariant};
+use madi_core::assets::{RemoteAsset, SPEAKERS, TRANSCRIPTION, TranslationVariant};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{File, OpenOptions},
@@ -17,13 +17,19 @@ pub struct Locations {
     pub support: PathBuf,
 }
 impl Locations {
-    pub fn transcription_model(&self) -> PathBuf {
-        let bundled = self.bundle_resources.join(TRANSCRIPTION.name);
+    fn bundled_or_support(&self, asset: RemoteAsset) -> PathBuf {
+        let bundled = self.bundle_resources.join(asset.name);
         if bundled.exists() {
             bundled
         } else {
-            self.support.join(TRANSCRIPTION.name)
+            self.support.join(asset.name)
         }
+    }
+    pub fn transcription_model(&self) -> PathBuf {
+        self.bundled_or_support(TRANSCRIPTION)
+    }
+    pub fn speaker_model(&self) -> PathBuf {
+        self.bundled_or_support(SPEAKERS)
     }
     pub fn translation_model(&self, variant: TranslationVariant) -> PathBuf {
         self.support.join(variant.asset().name)

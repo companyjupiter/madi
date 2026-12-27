@@ -35,6 +35,21 @@ export function interimContinuation(committedTail: string, hypothesis: string, m
   return raw.slice(start).join(' ');
 }
 
+/** `words` consecutive words of the provisional text; a null speaker is not known yet. */
+export type SpeakerRun = { speaker: number | null; words: number };
+
+/** Split what is still provisional by speaker. `shown` is the start of the text the runs describe and `suffix` its end. */
+export function interimBySpeaker(shown: string, suffix: string, runs: SpeakerRun[]): Array<{ speaker: number | null; text: string }> {
+  const words = tokens(suffix);
+  const speakers = runs.flatMap(run => new Array<number | null>(run.words).fill(run.speaker)).slice(tokens(shown).length - words.length);
+  const parts: Array<{ speaker: number | null; text: string }> = [];
+  words.forEach((word, index) => {
+    const last = parts.at(-1), speaker = speakers[index] ?? last?.speaker ?? null;
+    if (last && last.speaker === speaker) last.text += ` ${word}`; else parts.push({ speaker, text: word });
+  });
+  return parts;
+}
+
 /** One immediate step followed by 24ms steps; revisions and long jumps snap. */
 export function interimStep(shown: string, target: string): string {
   if (!target || !target.normalize('NFC').startsWith(shown.normalize('NFC'))) return target;
