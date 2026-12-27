@@ -480,6 +480,10 @@ async fn interrupted_input_keeps_audio_and_finishes_through_normal_flush() {
         .send(CaptureEvent::Fault("device unplugged".into()))
         .unwrap();
     control(&mut controls, Control::Stop).await;
+    // ScreenCaptureKit also fails the stop of a stream it already ended.
+    events
+        .send(CaptureEvent::Fault("already stopped".into()))
+        .unwrap();
     events.send(CaptureEvent::Stopped).unwrap();
     let updates = terminal(&mut session).await;
     assert!(

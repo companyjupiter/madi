@@ -3,7 +3,7 @@
   "fixtureWords": 1566,
   "captionCues": 3502,
   "sources": {
-    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "f4d08545b76484906a7cfda7b1c6b37acd54bcfefcae42257ab67bde4b62ce68",
+    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "50361a30285cdcd3fdf179cf526aa4cefab7e5de5292533e8d2d4c0dd6f9288a",
     "apps/macos/Sovereign/Transcript/Exporters.swift": "4db520162040d8913b0680f5488943e311d875d41010544831cca0392d58e94d",
     "apps/macos/Sovereign/Transcript/EditorCuts.swift": "2f3d8113427c56c2529344e73a28e5145589946d14a83583a24f5a57f3dbade1",
     "apps/macos/Sovereign/Transcript/SpeakerID.swift": "62ee538944a5ea7ee8ba90fb5ffd6b772d0ed2075e2594afd8f8e4133f4a52b8",

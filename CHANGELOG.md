@@ -7,6 +7,11 @@ release and provenance policy.
 
 ## Unreleased
 
+- Fixed wrong speaker names in the saved transcript when macOS ended system audio
+  capture before Madi stopped it. Madi treated the end of the stream as a failure,
+  skipped the engine's last pass over the speakers and applied a partial set of
+  corrections to the whole meeting. The words were not affected.
+
 ## [1.0.2] — 2026-12-27
 
 - Past meetings now open from the first screen on the Mac. **Past meetings** at the

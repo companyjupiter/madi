@@ -4,7 +4,7 @@
   "corpusSHA256": "d564440e2ca24e8f0b9358092efedd4e1011519a2fd877d6502a4141a26dbc5a",
   "resultSHA256": "f17952436a0075eb56d713e7b6afa55509b6cf43f0960ff3664f26b3365180be",
   "sources": {
-    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "f4d08545b76484906a7cfda7b1c6b37acd54bcfefcae42257ab67bde4b62ce68",
+    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "50361a30285cdcd3fdf179cf526aa4cefab7e5de5292533e8d2d4c0dd6f9288a",
     "apps/macos/Sovereign/Transcript/WordMerger.swift": "7a8de21960f2c62b00798b4423ef472136399675811b079cd232672f901e961c",
     "apps/macos/Sovereign/Transcript/SpeakerID.swift": "62ee538944a5ea7ee8ba90fb5ffd6b772d0ed2075e2594afd8f8e4133f4a52b8",
     "apps/macos/Sovereign/Transcript/SpeakerDisplayNumber.swift": "aed03483b387f644d426a6b66b291424d413e397c4555179a096912d448f3c1b",

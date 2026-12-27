@@ -917,7 +917,13 @@ final class TranscriptStore {
             lastByTime[key] = l
         }
         let dedupedFix = order.compactMap { lastByTime[$0] }
-        let labels = (dedupedFix.isEmpty || diarNamespaceBroken) ? spk : dedupedFix
+        // Corrections cover only the changed windows until the FLUSH pass sends
+        // them all. Without it, `spk` holds every window, corrections included.
+        let covered = spk.allSatisfy { label in
+            let key = Int((label.time * 100).rounded())
+            return (key - 10...key + 10).contains { lastByTime[$0] != nil }
+        }
+        let labels = (dedupedFix.isEmpty || !covered || diarNamespaceBroken) ? spk : dedupedFix
         lines = group(words: merger.committed, labels: labels)
         applyOverlays()
         applyOverlapSpeakers()
