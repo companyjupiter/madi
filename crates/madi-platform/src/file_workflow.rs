@@ -686,7 +686,10 @@ impl Worker {
             })
             .collect();
         self.state.speaker_numbers = self.store.speaker_numbers.clone();
-        self.state.partial_speakers = self.partial_speakers();
+        #[cfg(target_os = "macos")]
+        {
+            self.state.partial_speakers = self.partial_speakers();
+        }
         self.state.has_speaker_corrections = self.store.has_speaker_corrections();
         self.state.revision = self.state.revision.wrapping_add(1);
         self.output.send_replace(self.state.clone());
