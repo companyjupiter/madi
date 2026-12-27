@@ -35,6 +35,7 @@ fn config(root: &Path, mode: &str) -> Configuration {
             model: root.to_owned(),
             bpe: root.join("BPE"),
             assets: root.to_owned(),
+            speaker_model: None,
         },
         50264,
     );

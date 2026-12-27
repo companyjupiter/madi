@@ -1,7 +1,7 @@
 //! Typed native file/live ASR launch configuration, derived from EngineProcess.
 //! These resources/options are resolved by Rust, not deserialized from WebView IPC.
-use crate::engine_process::Launch;
-use madi_core::setup::SetupState;
+use crate::{engine_process::Launch, model_assets::fast_size_matches};
+use madi_core::{assets::SPEAKERS, setup::SetupState};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsString,
@@ -15,6 +15,9 @@ pub struct Resources {
     pub model: PathBuf,
     pub bpe: PathBuf,
     pub assets: PathBuf,
+    /// Where the Nemotron speaker model is installed, if this platform uses it.
+    /// Checked at every launch: it can arrive after the app has started.
+    pub speaker_model: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug)]
@@ -248,6 +251,18 @@ impl Resources {
                 ),
             );
         }
+        // The model decides how many people speak, so a count the user chose
+        // keeps the clustering that can hold to it. A DIAR_BACKEND inherited
+        // from the shell wins, to compare the two or turn this one off.
+        if settings.common.diarize
+            && settings.common.fixed_speakers.is_none()
+            && std::env::var_os("DIAR_BACKEND").is_none()
+            && let Some(model) = &self.speaker_model
+            && fast_size_matches(model, SPEAKERS)
+        {
+            environment.insert("DIAR_BACKEND".into(), Some("nemotron".into()));
+            environment.insert("DIAR_NEMOTRON_MODEL".into(), Some(model.into()));
+        }
         // SessionController.voiceprintsEnabled is false. Both VOICEPRINTS and
         // DIAR_ANCHOR remain removed even if the parent shell provided them.
         Ok(Launch {
@@ -267,6 +282,55 @@ impl Resources {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn live_meetings_use_the_speaker_model_once_it_is_installed() {
+        let scratch = tempfile::tempdir().unwrap();
+        let model = scratch.path().join(SPEAKERS.name);
+        let resources = Resources {
+            executable: "engine".into(),
+            model: "model".into(),
+            bpe: "bpe".into(),
+            assets: "assets".into(),
+            speaker_model: Some(model.clone()),
+        };
+        let backend = |setup: SetupState| {
+            let settings = LiveSettings::from_setup(&setup, 0, Vec::new()).unwrap();
+            let live = resources.live_launch(scratch.path(), &settings).unwrap();
+            let file = resources
+                .file_launch(Path::new("a.wav"), &settings.common)
+                .unwrap();
+            assert!(!file.environment.contains_key(OsStr::new("DIAR_BACKEND")));
+            live.environment
+                .get(OsStr::new("DIAR_BACKEND"))
+                .map(|name| {
+                    assert_eq!(name.as_deref(), Some(OsStr::new("nemotron")));
+                    live.environment[OsStr::new("DIAR_NEMOTRON_MODEL")].clone()
+                })
+        };
+        assert_eq!(backend(SetupState::default()), None, "not downloaded yet");
+        std::fs::write(&model, b"partial").unwrap();
+        assert_eq!(backend(SetupState::default()), None, "not the whole file");
+        std::fs::File::create(&model)
+            .unwrap()
+            .set_len(SPEAKERS.size_bytes)
+            .unwrap();
+        assert_eq!(
+            backend(SetupState::default()),
+            Some(Some(model.clone().into_os_string()))
+        );
+        let chosen = SetupState {
+            speaker_count: 3,
+            ..SetupState::default()
+        };
+        assert_eq!(backend(chosen), None, "a chosen count keeps clustering");
+        let off = SetupState {
+            diarize: false,
+            ..SetupState::default()
+        };
+        assert_eq!(backend(off), None);
+    }
     #[test]
     fn live_mode_uses_current_owned_root_and_clears_file_and_voiceprint_flags() {
         let scratch = tempfile::tempdir().unwrap();
@@ -275,6 +339,7 @@ mod tests {
             model: "model".into(),
             bpe: "bpe".into(),
             assets: "assets".into(),
+            speaker_model: None,
         };
         let settings = LiveSettings::from_setup(
             &SetupState {
@@ -325,6 +390,7 @@ mod tests {
             model: "/model".into(),
             bpe: "/bpe".into(),
             assets: "/assets".into(),
+            speaker_model: None,
         };
         let settings = FileSettings::default();
         let launch = resources

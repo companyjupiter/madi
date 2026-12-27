@@ -33,6 +33,7 @@ fn main() {
         model: "/madi/model".into(),
         bpe: "/madi/bpe".into(),
         assets: "/madi/assets".into(),
+        speaker_model: None,
     };
     let results:Vec<_>=cases.into_iter().map(|case| {
         let setup=SetupState { speaker_count:case.speaker_count,diarize:case.diarize,osd:case.osd,input_language:case.input_language,restored_language_token:case.restored_language,translate_targets:case.targets,audio_source:case.source,..SetupState::default() };

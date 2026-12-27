@@ -243,6 +243,7 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
                     model: locations.transcription_model(),
                     bpe: runtime.assets_directory.join("WHISPER_BPE.bin"),
                     assets: runtime.assets_directory,
+                    speaker_model: Some(locations.speaker_model()),
                 },
                 decoder: runtime.decoder,
                 scratch_parent: std::env::temp_dir(),
@@ -310,6 +311,7 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
                     model: locations.transcription_model(),
                     bpe: assets.join("WHISPER_BPE.bin"),
                     assets,
+                    speaker_model: None,
                 },
                 // Preparation and inference are separate supervised invocations.
                 decoder: executable,

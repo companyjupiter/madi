@@ -129,6 +129,11 @@ jobs:
       - name: Check native decode language and Unicode policies
         if: runner.os == 'macOS'
         run: zig test engine/metal/live_decode_policy.zig -lc -target aarch64-macos.14.0
+      - name: Test the streaming diarizer's CPU logic
+        if: runner.os == 'macOS'
+        run: |
+          zig test engine/metal/gguf.zig -lc -target aarch64-macos.14.0
+          zig test engine/metal/diar_labels.zig -lc -target aarch64-macos.14.0
       - name: Build the local frontend
         working-directory: apps/desktop
         run: |

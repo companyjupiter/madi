@@ -108,16 +108,17 @@
 <p>이 설명서는 대부분 Mac 앱을 다룹니다. Windows x64에서는 WAV 파일을 전사할 수 있습니다. <strong>Windows에서 쓰기</strong> 장을 보십시오.</p>
 <p>8 GB Mac은 정식 지원 대상이며, Madi가 자동으로 저메모리 프로필을 적용합니다 — <strong>8GB Mac 사용 가이드</strong> 장을 보십시오.</p>
 <h2 id="모델-안내">모델 안내</h2>
-<p>Madi는 두 종류의 AI 모델을 씁니다.</p>
+<p>Madi는 세 종류의 AI 모델을 씁니다.</p>
 <ul>
 <li><strong>Whisper large-v3 Turbo Q8 (약 867 MB, 필수)</strong> — Madi의 독자 Zig/Metal 엔진에서 전사·화자 분리·실시간 프리뷰를 담당합니다. 표준 DMG에서는 첫 실행에 한 번 받습니다.</li>
+<li><strong>Nemotron 3 Diarization (약 107 MB)</strong> — 실시간 회의에서 화자를 구분합니다. Whisper와 함께 받고, 앱을 업데이트한 뒤에는 뒤에서 자동으로 받습니다. 준비되기 전에는 앱에 들어 있는 모델로 화자를 구분합니다.</li>
 <li><strong>DNA3.0 언어 모델 (선택)</strong> — <strong>번역</strong>, <strong>AI 교정</strong>, <strong>요약</strong>에 쓰입니다. 8GB Mac은 2B(약 1.31 GB), 16GB 이상은 품질 우선 4B(약 2.78 GB)를 자동 추천합니다.</li>
 <ul>
 <li>받는 곳: <strong>설정(⌘,) → 번역</strong>의 “번역 모델 다운로드” 버튼.</li>
 <li>선택된 모델만 받으며 디스크 공간도 그만큼 필요합니다.</li>
 </ul>
 </ul>
-<p>번역·AI 교정·요약을 쓰지 않는다면 이 모델은 받지 않아도 됩니다. 전사와 화자 분리는 설치된 Whisper만으로 완전히 동작합니다.</p>
+<p>번역·AI 교정·요약을 쓰지 않는다면 이 모델은 받지 않아도 됩니다. 전사와 화자 분리는 이 모델 없이도 동작합니다.</p>
 <h2 id="메모리-안내-솔직하게">메모리 안내 (솔직하게)</h2>
 <ul>
 <li><strong>8 GB Mac (예: M1 MacBook Air)</strong> — DNA3.0-2B와 4턴 번역 대기열을 자동 적용합니다. 번역 엔진의 실측 물리 메모리는 약 2.4 GB입니다.</li>
@@ -141,7 +142,7 @@
 <ol>
 <li>Madi를 열면 <strong>이 Mac에 맞게 Madi 준비하기</strong>가 나타납니다. 다운로드는 아직 시작되지 않습니다.</li>
 <li>번역·교정·요약까지 쓸 계획이면 <strong>추천 구성 다운로드</strong>를 고릅니다. Madi가 Mac 메모리를 감지해 8GB에는 DNA3.0-2B, 16GB 이상에는 DNA3.0-4B를 함께 받습니다.</li>
-<li>전사와 화자 분리만 먼저 쓸 계획이면 <strong>전사만 준비</strong>를 고릅니다. 필수 Whisper Q8만 받으며, DNA는 나중에 <strong>설정(⌘,) → 번역</strong>에서 받을 수 있습니다.</li>
+<li>전사와 화자 분리만 먼저 쓸 계획이면 <strong>전사만 준비</strong>를 고릅니다. Whisper Q8과 화자 분리 모델만 받으며, DNA는 나중에 <strong>설정(⌘,) → 번역</strong>에서 받을 수 있습니다.</li>
 <li>추천 구성을 받는 중 Whisper가 먼저 준비되면 <strong>전사를 먼저 시작하고 DNA는 계속 받기</strong>를 눌러 바로 시작할 수도 있습니다.</li>
 <li>모델 준비가 끝나면 <strong>회의 정보</strong>에서 입력 언어·회의 모드·화자 수를 고르고, <strong>지금 녹음 시작</strong>을 누르거나 오디오·영상 파일을 끌어다 놓습니다.</li>
 <li><strong>정지</strong>를 누르면 거기까지의 기록이 정리됩니다. 자동저장이 켜져 있으면 파일로 저장됩니다.</li>
@@ -254,14 +255,14 @@
 <li>화자 분리는 <strong>설정(⌘,) → 녹음 → 화자</strong>의 <strong>화자 분리</strong> 스위치로 끌 수 있습니다.</li>
 </ul>
 <h2 id="화자-수-고정">화자 수 고정</h2>
-<p>방 안의 인원수를 알고 있다면 미리 지정해 정확도를 높일 수 있습니다.</p>
+<p>방 안의 인원수를 알고 있다면 미리 지정할 수 있습니다. 실시간 회의에서는 먼저 <strong>자동</strong>으로 써 보십시오.</p>
 <ol>
 <li>첫 화면 <strong>회의 정보 → 화자</strong>에서 고릅니다.</li>
 <li><strong>자동 / 2명 / 3명 / 4명 / 5명 이상</strong> 중에서 선택합니다. 1명 항목은 없습니다 — 단독 발표는 <strong>화자 분리</strong>를 끄는 쪽입니다.</li>
 </ol>
 <p><strong>참고</strong></p>
 <ul>
-<li>인원수가 분명할 때 고정하면 화자가 더 정확하게 나뉩니다. 확실하지 않다면 <strong>자동</strong>을 두세요.</li>
+<li>실시간 회의에서는 <strong>자동</strong>일 때만 새 화자 분리 모델을 씁니다. 인원수를 고정하면 이전 방식으로 나누며, 시험한 녹음에서는 <strong>자동</strong>이 더 정확했습니다.</li>
 <li>녹음을 <strong>시작하기 전에</strong> 골라야 합니다. 녹음 중에는 잠깁니다.</li>
 </ul>
 <h3 id="미확인-화자">미확인 화자</h3>
@@ -623,7 +624,7 @@
 <h2 id="madi의-라이선스">Madi의 라이선스</h2>
 <p>Madi 자체 코드는 <strong>Apache License 2.0</strong>(Apache-2.0)으로 공개된 오픈소스입니다. 이 라이선스는 Madi 1.0.0과 그 이후 모든 버전에 적용되며, 0.4.0과 0.4.1은 AGPL-3.0-only로 배포됐습니다. 상업적 목적을 포함해 누구나 사용·연구·수정·재배포할 수 있고, 재배포할 때는 라이선스와 고지를 유지하고 바꾼 내용을 밝혀야 합니다. 소스 코드는 <code>github.com/companyjupiter/madi</code>에 있으며, 라이선스 전문은 앱에 포함된 <code>LICENSE</code> 파일에 있습니다. 일반 앱에 포함된 번역 엔진 실행 파일(<code>translate-engine-2b</code>, <code>translate-engine-4b</code>)은 자체 바이너리 라이선스로 제공되는 별도 소스 미공개 프로그램이며 이 라이선스의 대상이 아닙니다. 따라서 일반 DMG는 전체가 오픈소스인 결과물이 아니라 혼합 라이선스 집합입니다. <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code>으로 소스 전용 번들을 만들 수 있으며, 이 변형에서는 번역과 요약을 사용할 수 없습니다.</p>
 <h2 id="구성요소-한눈에">구성요소 한눈에</h2>
-<table><thead><tr><th>구성요소</th><th>Madi에서의 용도</th><th>배포 형태</th><th>라이선스</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>음성 전사</td><td>첫 실행 시 다운로드</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>화자 분리(음성 임베딩)</td><td>앱에 포함</td><td>툴킷 Apache-2.0 · 가중치 CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>말한 구간과 침묵 구간 판정</td><td>앱에 포함</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>겹쳐 말한 구간 검출</td><td>앱에 포함</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong> (dnotitia · Qwen3.5 기반)</td><td>온디바이스 번역·AI 교정·요약</td><td>사용 시 다운로드</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>앱 자동 업데이트</td><td>앱에 포함</td><td>MIT</td></tr></tbody></table>
+<table><thead><tr><th>구성요소</th><th>Madi에서의 용도</th><th>배포 형태</th><th>라이선스</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>음성 전사</td><td>첫 실행 시 다운로드</td><td>MIT</td></tr><tr><td><strong>Nemotron 3 Diarization</strong> (NVIDIA)</td><td>실시간 회의의 화자 분리</td><td>NVIDIA에서 다운로드</td><td>포팅은 NeMo-Speech.cpp 기반, Apache-2.0 · 가중치 OpenMDW-1.1</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>화자 분리(음성 임베딩)</td><td>앱에 포함</td><td>툴킷 Apache-2.0 · 가중치 CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>말한 구간과 침묵 구간 판정</td><td>앱에 포함</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>겹쳐 말한 구간 검출</td><td>앱에 포함</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong> (dnotitia · Qwen3.5 기반)</td><td>온디바이스 번역·AI 교정·요약</td><td>사용 시 다운로드</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>앱 자동 업데이트</td><td>앱에 포함</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-구성요소">MIT License 구성요소</h2>
 <ul>
 <li><strong>OpenAI Whisper</strong> large-v3-turbo — Copyright (c) 2022 OpenAI — <code>github.com/openai/whisper</code></li>
@@ -666,6 +667,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <h2 id="apache-license-2-0-구성요소">Apache License 2.0 구성요소</h2>
 <ul>
 <li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · 베이스 모델 Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code>(베이스 <code>Qwen/Qwen3.5-4B</code>), <code>dnotitia/DNA3.0-2B</code>(베이스 <code>Qwen/Qwen3.5-2B</code>). 디노티시아가 Qwen3.5를 한국어 중심으로 후처리 학습한 온디바이스 LLM으로, 실시간 번역과 회의 요약에 사용합니다.</li>
+<li><strong>NeMo-Speech.cpp</strong> v0.4.0 — Copyright (c) 2026 NVIDIA CORPORATION &amp; AFFILIATES — <code>NVIDIA/NeMo-Speech.cpp</code>. Madi의 실시간 화자 분리는 이 코드를 Zig와 Metal로 옮긴 것입니다.</li>
 <li><strong>WeSpeaker</strong> 툴킷 및 모델 아키텍처 — Copyright (c) the WeSpeaker authors — <code>wenet-e2e/wespeaker</code>. 사전학습 가중치는 아래 CC BY 4.0 항목을 보십시오.</li>
 </ul>
 <p>Apache License 2.0 전문: <a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>
@@ -747,16 +749,17 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>Most of this manual covers the Mac app. On Windows x64, Madi transcribes WAV files; see <strong>Madi on Windows</strong>.</p>
 <p>8 GB Macs are fully supported — Madi applies a low-memory profile automatically. See the <strong>8 GB Mac guide</strong> chapter.</p>
 <h2 id="about-the-models">About the models</h2>
-<p>Madi uses two kinds of AI model.</p>
+<p>Madi uses three kinds of AI model.</p>
 <ul>
 <li><strong>Whisper large-v3 Turbo Q8 (~867 MB, required)</strong> — runs transcription, speaker separation, and live preview in Madi's native Zig/Metal engine. The standard DMG downloads it once on first launch.</li>
+<li><strong>Nemotron 3 Diarization (~107 MB)</strong> — tells speakers apart during live meetings. It downloads together with Whisper; after an update it downloads in the background. Until it is ready, Madi separates speakers with the model built into the app.</li>
 <li><strong>DNA3.0 language model (optional)</strong> — powers <strong>translation</strong>, <strong>AI correction</strong>, and <strong>summaries</strong>. Madi recommends 2B (~1.31 GB) on an 8 GB Mac and quality-first 4B (~2.78 GB) on 16 GB or more.</li>
 <ul>
 <li>Where: <strong>Settings (⌘,) → Translation</strong>, the "Download translation model" button.</li>
 <li>Only the selected model is downloaded, using the same amount of disk space.</li>
 </ul>
 </ul>
-<p>If you don't use translation, AI correction or summaries you never need this model. Transcription and speaker separation run entirely on the installed Whisper model.</p>
+<p>If you don't use translation, AI correction or summaries you never need this model. Transcription and speaker separation work without it.</p>
 <h2 id="about-memory-honestly">About memory (honestly)</h2>
 <ul>
 <li><strong>8 GB Mac (e.g. M1 MacBook Air)</strong> — Madi automatically uses DNA3.0-2B and a four-turn translation horizon. The measured translation-engine footprint is about 2.4 GB.</li>
@@ -780,7 +783,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ol>
 <li>Open Madi. <strong>Set up Madi for this Mac</strong> appears before any download begins.</li>
 <li>Choose <strong>Download recommended setup</strong> if you plan to use translation, correction, or summaries. Madi detects memory and downloads DNA3.0-2B on 8 GB or DNA3.0-4B on 16 GB and above alongside Whisper.</li>
-<li>Choose <strong>Set up transcription only</strong> if you want transcription and speaker separation first. It downloads only the required Whisper Q8; DNA remains available later under <strong>Settings (⌘,) → Translation</strong>.</li>
+<li>Choose <strong>Set up transcription only</strong> if you want transcription and speaker separation first. It downloads Whisper Q8 and the speaker model; DNA remains available later under <strong>Settings (⌘,) → Translation</strong>.</li>
 <li>If Whisper finishes before DNA, you can choose <strong>Start transcribing while DNA continues</strong> and enter Madi immediately.</li>
 <li>Once ready, set the input language, meeting mode, and speaker count under <strong>Meeting info</strong>, then press <strong>Start recording now</strong> or drop in an audio/video file.</li>
 <li>Press <strong>Stop</strong> to wrap up. If auto-save is on, the transcript is written to a file.</li>
@@ -894,14 +897,14 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>You can turn this off with the <strong>화자 분리</strong> (Speaker separation) switch in <strong>설정 (⌘,) → 녹음 → 화자</strong> (Settings → Recording → Speakers).</li>
 </ul>
 <h2 id="pinning-the-speaker-count">Pinning the speaker count</h2>
-<p>If you know how many people are in the room, set it to improve accuracy.</p>
+<p>If you know how many people are in the room, you can set it. For live meetings, try <strong>자동</strong> (Auto) first.</p>
 <ol>
 <li>On the first screen, go to <strong>회의 정보 → 화자</strong> (Meeting info → Speakers).</li>
 <li>Choose <strong>자동</strong> (Auto) <strong>/ 2명 / 3명 / 4명 / 5명 이상</strong> (2 / 3 / 4 / 5+ people). There is no "1" option — for a single presenter, turn <strong>화자 분리</strong> off instead.</li>
 </ol>
 <p><strong>Note</strong></p>
 <ul>
-<li>Pinning the count when you're sure gives cleaner speaker splits. If you're not sure, leave it on <strong>자동</strong> (Auto).</li>
+<li>Live meetings use the new speaker model only on <strong>자동</strong> (Auto). A pinned count uses the earlier method, and Auto was more accurate on the recordings we tested.</li>
 <li>Choose it <strong>before</strong> recording — it locks once recording starts.</li>
 </ul>
 <h3 id="미확인-unknown-speakers">미확인 (Unknown) speakers</h3>
@@ -1267,7 +1270,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="madi-s-license">Madi's license</h2>
 <p>Madi's own code is open source under the <strong>Apache License 2.0</strong> (Apache-2.0). The license applies to Madi 1.0.0 and every later version; 0.4.0 and 0.4.1 were released under AGPL-3.0-only. Anyone may use, study, modify and redistribute it, including commercially; a redistributed copy must keep the license and notices and state what was changed. The source code is at <code>github.com/companyjupiter/madi</code>, and the full license text is the <code>LICENSE</code> file inside the app. The translate engine executables in the standard app (<code>translate-engine-2b</code>, <code>translate-engine-4b</code>) are separate, source-unavailable programs under their own binary license; they are not covered by that license. The standard DMG is therefore a mixed-license aggregate, not a wholly open-source artifact. A source-only bundle can be built with <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code>; translation and summaries are unavailable in that variant.</p>
 <h2 id="components-at-a-glance">Components at a glance</h2>
-<table><thead><tr><th>Component</th><th>Use in Madi</th><th>How it ships</th><th>License</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>Speech transcription</td><td>Downloaded on first run</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>Speaker diarization (voice embedding)</td><td>Bundled in the app</td><td>Toolkit Apache-2.0 · weights CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>Telling speech from silence</td><td>Bundled in the app</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>Overlapped-speech detection</td><td>Bundled in the app</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong> (dnotitia · Qwen3.5 base)</td><td>On-device translation, AI correction and summaries</td><td>Downloaded when you enable it</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>In-app updates</td><td>Bundled in the app</td><td>MIT</td></tr></tbody></table>
+<table><thead><tr><th>Component</th><th>Use in Madi</th><th>How it ships</th><th>License</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>Speech transcription</td><td>Downloaded on first run</td><td>MIT</td></tr><tr><td><strong>Nemotron 3 Diarization</strong> (NVIDIA)</td><td>Speaker diarization in live meetings</td><td>Downloaded from NVIDIA</td><td>Port based on NeMo-Speech.cpp, Apache-2.0 · weights OpenMDW-1.1</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>Speaker diarization (voice embedding)</td><td>Bundled in the app</td><td>Toolkit Apache-2.0 · weights CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>Telling speech from silence</td><td>Bundled in the app</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>Overlapped-speech detection</td><td>Bundled in the app</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong> (dnotitia · Qwen3.5 base)</td><td>On-device translation, AI correction and summaries</td><td>Downloaded when you enable it</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>In-app updates</td><td>Bundled in the app</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-components">MIT License components</h2>
 <ul>
 <li><strong>OpenAI Whisper</strong> large-v3-turbo — Copyright (c) 2022 OpenAI — <code>github.com/openai/whisper</code></li>
@@ -1310,6 +1313,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <h2 id="apache-license-2-0-components">Apache License 2.0 components</h2>
 <ul>
 <li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · base model Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code> (base <code>Qwen/Qwen3.5-4B</code>), <code>dnotitia/DNA3.0-2B</code> (base <code>Qwen/Qwen3.5-2B</code>). On-device LLMs from dnotitia, post-trained from Qwen3.5 with a focus on Korean; they power live translation and summaries.</li>
+<li><strong>NeMo-Speech.cpp</strong> v0.4.0 — Copyright (c) 2026 NVIDIA CORPORATION &amp; AFFILIATES — <code>NVIDIA/NeMo-Speech.cpp</code>. Madi's live speaker diarization is a Zig + Metal port of it.</li>
 <li><strong>WeSpeaker</strong> toolkit and model architecture — Copyright (c) the WeSpeaker authors — <code>wenet-e2e/wespeaker</code>. For the pretrained weights, see the CC BY 4.0 section below.</li>
 </ul>
 <p>Full Apache License 2.0 text: <a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>
@@ -1391,16 +1395,17 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>このマニュアルの大部分は Mac 版を説明しています。Windows x64 では WAV ファイルを文字起こしできます。<strong>Windows で使う</strong>の章をご覧ください。</p>
 <p>8 GB Mac は正式サポート対象で、Madi が低メモリプロファイルを自動で適用します — <strong>8 GB Mac ガイド</strong>の章をご覧ください。</p>
 <h2 id="モデルについて">モデルについて</h2>
-<p>Madi は 2 種類の AI モデルを使用します。</p>
+<p>Madi は 3 種類の AI モデルを使用します。</p>
 <ul>
 <li><strong>Whisper large-v3 Turbo Q8（約 867 MB、必須）</strong> — Madi 独自の Zig/Metal エンジンで文字起こし・話者分離・ライブプレビューを実行します。標準 DMG では初回起動時に一度ダウンロードします。</li>
+<li><strong>Nemotron 3 Diarization（約 107 MB）</strong> — リアルタイムの会議で話者を聞き分けます。Whisper と一緒にダウンロードし、アップデート後はバックグラウンドでダウンロードします。準備ができるまでは、アプリに同梱のモデルで話者を分離します。</li>
 <li><strong>DNA3.0 言語モデル（任意）</strong> — <strong>翻訳</strong>、<strong>AI 修正</strong>、<strong>要約</strong>に使われます。8 GB Mac では 2B（約 1.31 GB）、16 GB 以上では品質優先の 4B（約 2.78 GB）を推奨します。</li>
 <ul>
 <li>入手先: <strong>設定（⌘,）→ 翻訳</strong>の「翻訳モデルをダウンロード」ボタン。</li>
 <li>選択されたモデルだけをダウンロードし、同じだけのディスク容量が必要です。</li>
 </ul>
 </ul>
-<p>翻訳・AI 修正・要約を使わないのであれば、このモデルは不要です。文字起こしと話者分離は、インストール済みの Whisper モデルだけで完全に動作します。</p>
+<p>翻訳・AI 修正・要約を使わないのであれば、このモデルは不要です。文字起こしと話者分離は、このモデルがなくても動作します。</p>
 <h2 id="メモリについて-正直なところ">メモリについて（正直なところ）</h2>
 <ul>
 <li><strong>8 GB の Mac（例: M1 MacBook Air）</strong> — DNA3.0-2B と最大 4 ターンの翻訳待機を自動適用します。翻訳エンジンの実測物理メモリは約 2.4 GB です。</li>
@@ -1424,7 +1429,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ol>
 <li>Madi を開くと、ダウンロード開始前に<strong>この Mac に合わせて Madi を準備</strong>が表示されます。</li>
 <li>翻訳・修正・要約も使う場合は<strong>推奨構成をダウンロード</strong>を選びます。メモリを検出し、Whisper と一緒に 8 GB では DNA3.0-2B、16 GB 以上では DNA3.0-4B をダウンロードします。</li>
-<li>文字起こしと話者分離を先に使う場合は<strong>文字起こしのみ準備</strong>を選びます。必須の Whisper Q8 だけをダウンロードし、DNA は後から<strong>設定（⌘,）→ 翻訳</strong>で追加できます。</li>
+<li>文字起こしと話者分離を先に使う場合は<strong>文字起こしのみ準備</strong>を選びます。Whisper Q8 と話者分離モデルだけをダウンロードし、DNA は後から<strong>設定（⌘,）→ 翻訳</strong>で追加できます。</li>
 <li>DNA より先に Whisper の準備が完了したら、<strong>文字起こしを先に始め、DNA は継続してダウンロード</strong>を選んですぐ開始できます。</li>
 <li>準備完了後、<strong>会議情報</strong>で入力言語・会議モード・話者数を設定し、<strong>今すぐ録音を開始</strong>を押すか音声・動画ファイルをドロップします。</li>
 <li><strong>停止</strong>を押して終了します。自動保存がオンの場合、文字起こしはファイルに保存されます。</li>
@@ -1538,14 +1543,14 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>話者分離は <strong>설정 (⌘,) → 녹음 → 화자</strong>（設定 → 録音 → 話者）の <strong>화자 분리</strong>（話者分離）スイッチでオフにできます。</li>
 </ul>
 <h2 id="話者数の固定">話者数の固定</h2>
-<p>部屋にいる人数がわかっている場合は、設定すると精度が向上します。</p>
+<p>部屋にいる人数がわかっている場合は、設定できます。リアルタイムの会議では、まず <strong>자동</strong>（自動）をお試しください。</p>
 <ol>
 <li>最初の画面で <strong>회의 정보 → 화자</strong>（会議情報 → 話者）へ進みます。</li>
 <li><strong>자동</strong>（自動）<strong>/ 2명 / 3명 / 4명 / 5명 이상</strong>（2 名 / 3 名 / 4 名 / 5 名以上）から選びます。「1 名」の項目はありません — 単独発表では代わりに <strong>화자 분리</strong> をオフにします。</li>
 </ol>
 <p><strong>参考</strong></p>
 <ul>
-<li>人数が確かなときに固定すると、話者の分かれ方がより正確になります。確信がない場合は <strong>자동</strong>（自動）のままにしてください。</li>
+<li>リアルタイムの会議で新しい話者分離モデルを使うのは <strong>자동</strong>（自動）のときだけです。人数を固定すると以前の方式になり、試した録音では自動のほうが正確でした。</li>
 <li>録音を<strong>始める前に</strong>選んでください — 録音が始まるとロックされます。</li>
 </ul>
 <h3 id="미확인-未確認-話者">미확인（未確認）話者</h3>
@@ -1911,7 +1916,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="madi-のライセンス">Madi のライセンス</h2>
 <p>Madi 自体のコードは <strong>Apache License 2.0</strong>（Apache-2.0）で公開されているオープンソースです。このライセンスは Madi 1.0.0 以降のすべてのバージョンに適用され、0.4.0 と 0.4.1 は AGPL-3.0-only で配布されました。商用利用を含め、誰でも使用・調査・改変・再配布できます。再配布する場合は、ライセンスと告知を残し、変更した内容を明記する必要があります。ソースコードは <code>github.com/companyjupiter/madi</code> にあり、ライセンス全文はアプリに同梱の <code>LICENSE</code> ファイルにあります。標準アプリに含まれる翻訳エンジン（<code>translate-engine-2b</code>、<code>translate-engine-4b</code>）は、独自のバイナリライセンスで提供されるソース非公開の別プログラムで、このライセンスの対象外です。そのため標準 DMG は全体がオープンソースの成果物ではなく、複数ライセンスの集合です。<code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code> でソースのみのバンドルをビルドできますが、その構成では翻訳と要約は利用できません。</p>
 <h2 id="コンポーネント一覧">コンポーネント一覧</h2>
-<table><thead><tr><th>コンポーネント</th><th>Madi での用途</th><th>提供形態</th><th>ライセンス</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>音声の文字起こし</td><td>初回起動時にダウンロード</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>話者分離（音声エンベディング）</td><td>アプリに同梱</td><td>ツールキット Apache-2.0 · 重み CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>発話区間と無音区間の判定</td><td>アプリに同梱</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>発話が重なった区間の検出</td><td>アプリに同梱</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong>（dnotitia・Qwen3.5 ベース）</td><td>オンデバイス翻訳・AI 修正・要約</td><td>利用時にダウンロード</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>アプリの自動アップデート</td><td>アプリに同梱</td><td>MIT</td></tr></tbody></table>
+<table><thead><tr><th>コンポーネント</th><th>Madi での用途</th><th>提供形態</th><th>ライセンス</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>音声の文字起こし</td><td>初回起動時にダウンロード</td><td>MIT</td></tr><tr><td><strong>Nemotron 3 Diarization</strong> (NVIDIA)</td><td>リアルタイム会議の話者分離</td><td>NVIDIA からダウンロード</td><td>移植は NeMo-Speech.cpp に基づく、Apache-2.0 · 重み OpenMDW-1.1</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>話者分離（音声エンベディング）</td><td>アプリに同梱</td><td>ツールキット Apache-2.0 · 重み CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>発話区間と無音区間の判定</td><td>アプリに同梱</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>発話が重なった区間の検出</td><td>アプリに同梱</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong>（dnotitia・Qwen3.5 ベース）</td><td>オンデバイス翻訳・AI 修正・要約</td><td>利用時にダウンロード</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>アプリの自動アップデート</td><td>アプリに同梱</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-のコンポーネント">MIT License のコンポーネント</h2>
 <ul>
 <li><strong>OpenAI Whisper</strong> large-v3-turbo — Copyright (c) 2022 OpenAI — <code>github.com/openai/whisper</code></li>
@@ -1954,6 +1959,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <h2 id="apache-license-2-0-のコンポーネント">Apache License 2.0 のコンポーネント</h2>
 <ul>
 <li><strong>DNA3.0-2B / 4B</strong> — Copyright (c) Dnotitia Inc. · ベースモデル Copyright (c) Alibaba Cloud (Qwen) — <code>dnotitia/DNA3.0-4B</code>（ベース <code>Qwen/Qwen3.5-4B</code>）、<code>dnotitia/DNA3.0-2B</code>（ベース <code>Qwen/Qwen3.5-2B</code>）。dnotitia が Qwen3.5 を韓国語中心にポストトレーニングしたオンデバイス LLM で、リアルタイム翻訳と会議の要約に使用します。</li>
+<li><strong>NeMo-Speech.cpp</strong> v0.4.0 — Copyright (c) 2026 NVIDIA CORPORATION &amp; AFFILIATES — <code>NVIDIA/NeMo-Speech.cpp</code>。Madi のリアルタイム話者分離は、このコードを Zig と Metal に移植したものです。</li>
 <li><strong>WeSpeaker</strong> ツールキットおよびモデルアーキテクチャ — Copyright (c) the WeSpeaker authors — <code>wenet-e2e/wespeaker</code>。事前学習済みの重みについては下の CC BY 4.0 の項をご覧ください。</li>
 </ul>
 <p>Apache License 2.0 の全文: <a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>
@@ -2035,16 +2041,17 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <p>本手册主要介绍 Mac 版。在 Windows x64 上，Madi 可以转写 WAV 文件，请参见<strong>在 Windows 上使用</strong>一章。</p>
 <p>8 GB 的 Mac 属于正式支持范围，Madi 会自动套用低内存配置 —— 请参见 <strong>8 GB Mac 指南</strong>一章。</p>
 <h2 id="关于模型">关于模型</h2>
-<p>Madi 使用两类 AI 模型。</p>
+<p>Madi 使用三类 AI 模型。</p>
 <ul>
 <li><strong>Whisper large-v3 Turbo Q8（约 867 MB，必需）</strong> —— 在 Madi 自研的 Zig/Metal 引擎中负责转写、说话人分离和实时预览。标准 DMG 会在首次启动时下载一次。</li>
+<li><strong>Nemotron 3 Diarization（约 107 MB）</strong> —— 在实时会议中区分说话人。它与 Whisper 一起下载；更新 App 后会在后台下载。准备好之前，Madi 使用 App 自带的模型分离说话人。</li>
 <li><strong>DNA3.0 语言模型（可选）</strong> —— 用于<strong>翻译</strong>、<strong>AI 校正</strong>以及<strong>摘要</strong>。8 GB 的 Mac 推荐 2B（约 1.31 GB），16 GB 及以上推荐质量优先的 4B（约 2.78 GB）。</li>
 <ul>
 <li>位置：<strong>设置（⌘,）→ 翻译</strong>中的“下载翻译模型”按钮。</li>
 <li>只会下载所选的那一个模型，占用的磁盘空间也只是这一份。</li>
 </ul>
 </ul>
-<p>如果你不使用翻译、AI 校正或摘要，就完全不需要这个模型。仅凭已安装的 Whisper 模型，转写和说话人分离即可完整运行。</p>
+<p>如果你不使用翻译、AI 校正或摘要，就完全不需要这个模型。没有这个模型，转写和说话人分离同样可以运行。</p>
 <h2 id="关于内存-如实说明">关于内存（如实说明）</h2>
 <ul>
 <li><strong>8 GB 的 Mac（例如 M1 MacBook Air）</strong> —— Madi 会自动使用 DNA3.0-2B 和四轮的翻译队列上限。实测翻译引擎占用约 2.4 GB。</li>
@@ -2068,7 +2075,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ol>
 <li>打开 Madi，在任何下载开始之前会先出现<strong>为这台 Mac 配置 Madi</strong>。</li>
 <li>如果你打算使用翻译、校正或摘要，选择<strong>下载推荐配置</strong>。Madi 会检测内存，在 8 GB 上连同 Whisper 一起下载 DNA3.0-2B，在 16 GB 及以上下载 DNA3.0-4B。</li>
-<li>如果你想先使用转写和说话人分离，选择<strong>仅配置转写</strong>。它只下载必需的 Whisper Q8；DNA 之后仍可在<strong>设置（⌘,）→ 翻译</strong>中获取。</li>
+<li>如果你想先使用转写和说话人分离，选择<strong>仅配置转写</strong>。它只下载 Whisper Q8 和说话人分离模型；DNA 之后仍可在<strong>设置（⌘,）→ 翻译</strong>中获取。</li>
 <li>若 Whisper 先于 DNA 下载完成，你可以选择<strong>先开始转写，DNA 继续下载</strong>，立即进入 Madi。</li>
 <li>准备就绪后，在<strong>会议信息</strong>中设置输入语言、会议模式和说话人数量，然后按<strong>立即开始录音</strong>，或拖入一个音频/视频文件。</li>
 <li>按<strong>停止</strong>收尾。若已开启自动保存，转写稿会被写入文件。</li>
@@ -2182,14 +2189,14 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>你可以在 <strong>설정 (⌘,) → 녹음 → 화자</strong>（设置 → 录音 → 说话人）中用 <strong>화자 분리</strong>（说话人分离）开关关闭它。</li>
 </ul>
 <h2 id="固定说话人数量">固定说话人数量</h2>
-<p>如果你知道房间里有几个人，设置它可以提高准确度。</p>
+<p>如果你知道房间里有几个人，可以设置它。实时会议请先试用 <strong>자동</strong>（自动）。</p>
 <ol>
 <li>在第一个界面进入 <strong>회의 정보 → 화자</strong>（会议信息 → 说话人）。</li>
 <li>选择 <strong>자동</strong>（自动）<strong>/ 2명 / 3명 / 4명 / 5명 이상</strong>（2 / 3 / 4 / 5 人以上）。没有“1 人”这一项 —— 单人主讲时改为关闭 <strong>화자 분리</strong>。</li>
 </ol>
 <p><strong>说明</strong></p>
 <ul>
-<li>在你确定的情况下固定人数，说话人的切分会更干净。如果不确定，就保留 <strong>자동</strong>（自动）。</li>
+<li>实时会议只有在 <strong>자동</strong>（自动）时才使用新的说话人分离模型。固定人数会使用以前的方式；在我们测试的录音中，自动更准确。</li>
 <li>请在录音<strong>之前</strong>选择 —— 录音一旦开始就会锁定。</li>
 </ul>
 <h3 id="미확인-未确认-说话人">미확인（未确认）说话人</h3>
@@ -2556,7 +2563,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <h2 id="madi-的许可">Madi 的许可</h2>
 <p>Madi 自身的代码以 <strong>Apache License 2.0</strong>（Apache-2.0）开源。本许可适用于 Madi 1.0.0 及之后的所有版本；0.4.0 和 0.4.1 以 AGPL-3.0-only 发布。任何人都可以使用、研究、修改和再分发，包括商业用途；再分发时必须保留许可和声明，并注明所做的修改。源代码位于 <code>github.com/companyjupiter/madi</code>，许可全文见 App 内附带的 <code>LICENSE</code> 文件。标准 App 中的翻译引擎（<code>translate-engine-2b</code>、<code>translate-engine-4b</code>）是按独立二进制许可提供、不开源的独立程序，不受该许可约束。因此标准 DMG 是混合许可的组合，并非整体开源制品。可用 <code>MADI_BUNDLE_TRANSLATE_ENGINES=0</code> 构建仅含源码组件的版本，但该版本不提供翻译和摘要功能。</p>
 <h2 id="组件一览">组件一览</h2>
-<table><thead><tr><th>组件</th><th>在 Madi 中的用途</th><th>分发方式</th><th>许可</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>语音转写</td><td>首次启动时下载</td><td>MIT</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>说话人分离（声纹嵌入）</td><td>随 App 打包</td><td>工具包 Apache-2.0 · 权重 CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>判定发言段与静音段</td><td>随 App 打包</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>检测重叠发言段</td><td>随 App 打包</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong>（dnotitia · 基于 Qwen3.5）</td><td>设备端翻译、AI 校正与摘要</td><td>使用时下载</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>App 自动更新</td><td>随 App 打包</td><td>MIT</td></tr></tbody></table>
+<table><thead><tr><th>组件</th><th>在 Madi 中的用途</th><th>分发方式</th><th>许可</th></tr></thead><tbody><tr><td><strong>OpenAI Whisper</strong> large-v3-turbo</td><td>语音转写</td><td>首次启动时下载</td><td>MIT</td></tr><tr><td><strong>Nemotron 3 Diarization</strong> (NVIDIA)</td><td>实时会议中的说话人分离</td><td>从 NVIDIA 下载</td><td>移植基于 NeMo-Speech.cpp，Apache-2.0 · 权重 OpenMDW-1.1</td></tr><tr><td><strong>WeSpeaker</strong> ResNet34</td><td>说话人分离（声纹嵌入）</td><td>随 App 打包</td><td>工具包 Apache-2.0 · 权重 CC BY 4.0</td></tr><tr><td><strong>Silero VAD</strong></td><td>判定发言段与静音段</td><td>随 App 打包</td><td>MIT</td></tr><tr><td><strong>pyannote</strong> segmentation-3.0</td><td>检测重叠发言段</td><td>随 App 打包</td><td>MIT</td></tr><tr><td><strong>DNA3.0-2B / 4B</strong>（dnotitia · 基于 Qwen3.5）</td><td>设备端翻译、AI 校正与摘要</td><td>使用时下载</td><td>Apache-2.0</td></tr><tr><td><strong>Sparkle</strong></td><td>App 自动更新</td><td>随 App 打包</td><td>MIT</td></tr></tbody></table>
 <h2 id="mit-license-组件">MIT License 组件</h2>
 <ul>
 <li><strong>OpenAI Whisper</strong> large-v3-turbo —— Copyright (c) 2022 OpenAI —— <code>github.com/openai/whisper</code></li>
@@ -2599,6 +2606,7 @@ Copyright (c) 2014 Big Nerd Ranch.</code></pre>
 <h2 id="apache-license-2-0-组件">Apache License 2.0 组件</h2>
 <ul>
 <li><strong>DNA3.0-2B / 4B</strong> —— Copyright (c) Dnotitia Inc. · 基础模型 Copyright (c) Alibaba Cloud (Qwen) —— <code>dnotitia/DNA3.0-4B</code>（基础模型 <code>Qwen/Qwen3.5-4B</code>）、<code>dnotitia/DNA3.0-2B</code>（基础模型 <code>Qwen/Qwen3.5-2B</code>）。dnotitia 以韩语为重点对 Qwen3.5 进行后训练得到的设备端 LLM，用于实时翻译与会议摘要。</li>
+<li><strong>NeMo-Speech.cpp</strong> v0.4.0 —— Copyright (c) 2026 NVIDIA CORPORATION &amp; AFFILIATES —— <code>NVIDIA/NeMo-Speech.cpp</code>。Madi 的实时说话人分离由它移植到 Zig 和 Metal。</li>
 <li><strong>WeSpeaker</strong> 工具包与模型架构 —— Copyright (c) the WeSpeaker authors —— <code>wenet-e2e/wespeaker</code>。关于预训练权重，请见下面的 CC BY 4.0 一节。</li>
 </ul>
 <p>Apache License 2.0 全文：<a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a></p>

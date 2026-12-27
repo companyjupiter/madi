@@ -55,7 +55,7 @@ brew install --cask companyjupiter/tap/madi
 또는 [DMG를 내려받아](https://github.com/companyjupiter/madi/releases/latest)(약 43 MB) 열고
 **Madi**를 응용 프로그램 폴더로 끌어다 놓습니다.
 
-처음 실행하면 음성 모델(약 867 MB)을 한 번 내려받습니다. 그다음부터 녹음하거나 파일을 놓으면
+처음 실행하면 음성·화자 모델(약 975 MB)을 한 번 내려받습니다. 그다음부터 녹음하거나 파일을 놓으면
 됩니다. 메모리는 8 GB면 충분합니다.
 
 - **번역과 요약**은 별도 모델을 씁니다. 8 GB Mac은 1.3 GB, 16 GB 이상은 2.8 GB이며, 직접
@@ -74,7 +74,7 @@ ZIP이나 설치 프로그램을 만듭니다. 코드 서명이 없어 Windows �
 
 1. ZIP 전체를 풀고 **Madi.exe**를 열거나, 설치 프로그램을 실행합니다. ZIP에는 Microsoft
    WebView2 Runtime이 필요하고, 설치 프로그램은 없을 때 함께 설치합니다.
-2. 음성 모델(약 867 MB)을 한 번 내려받습니다.
+2. 음성·화자 모델(약 975 MB)을 한 번 내려받습니다.
 3. WAV 파일을 열고 전사를 시작합니다. **상세**를 누르면 단어마다 시작과 끝 시각이 보입니다.
 
 나머지는 설명서의 [Windows에서 쓰기](docs/manual/ko/08-windows.md)에 있습니다.

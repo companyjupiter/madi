@@ -7,6 +7,15 @@ release and provenance policy.
 
 ## Unreleased
 
+- Live meetings on the Mac now tell speakers apart with NVIDIA's Nemotron 3
+  Diarization, while people are still speaking. On seven test recordings the
+  speaker error fell from 22.4% to 14.8% on average. Accuracy on real Korean
+  meetings and speed on 8 GB Macs are not measured yet. See
+  [engine/metal/PORT_NEMOTRON.md](engine/metal/PORT_NEMOTRON.md).
+- The model (107 MB) comes from NVIDIA's Hugging Face page: with the speech model on
+  a first install, and in the background after an update. Until it is here, and for
+  audio files or a speaker count you set yourself, Madi separates speakers as before.
+- Text that is still being recognized is grouped by speaker.
 - Fixed wrong speaker names in the saved transcript when macOS ended system audio
   capture before Madi stopped it. Madi treated the end of the stream as a failure,
   skipped the engine's last pass over the speakers and applied a partial set of

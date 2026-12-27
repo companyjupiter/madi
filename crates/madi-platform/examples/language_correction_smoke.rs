@@ -112,6 +112,7 @@ async fn main() -> io::Result<()> {
                 model: model.clone(),
                 bpe: assets.join("WHISPER_BPE.bin"),
                 assets,
+                speaker_model: None,
             },
             50259,
         ),

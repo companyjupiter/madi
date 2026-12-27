@@ -77,6 +77,7 @@ assert sys.argv[1]=='/dev/null'
             model,
             bpe: root.path().join("unused.bpe"),
             assets: root.path().to_owned(),
+            speaker_model: None,
         },
         scratch_parent: root.path().to_owned(),
     };
@@ -157,10 +158,14 @@ fn samples(count: usize, sample: i16) -> CaptureEvent {
 
 #[tokio::test]
 async fn preview_transport_checks_language_committed_backlog_pause_run_root_and_capability() {
-    for forced_capability in [true, false] {
+    for (capabilities, suffix) in [
+        ("", ""),
+        ("preview-fp", " %%FP line safe"),
+        ("preview-fp preview-at", " %%AT 10.250 %%FP line safe"),
+    ] {
         let (root, configuration) = fixture(
         &r#"
-print('[caps] preview-fp',flush=True)
+print('[caps] CAPABILITIES',flush=True)
 print('[stream] ready',flush=True)
 p=0;segments=0
 for line in sys.stdin:
@@ -178,7 +183,7 @@ for line in sys.stdin:
             (root/'retry-started').write_text('ready',encoding='utf-8')
             while not (root/'release-retry').exists():time.sleep(.005)
         print('<<SEG_END>>',flush=True)
-"#.replace("print('[caps] preview-fp',flush=True)",if forced_capability {"print('[caps] preview-fp',flush=True)"}else{""}),
+"#.replace("CAPABILITIES", capabilities),
     );
         let mut session = LiveSession::new(configuration).unwrap();
         let (input, events, mut controls) = input();
@@ -202,7 +207,7 @@ for line in sys.stdin:
             .unwrap();
         assert!(
             !session
-                .preview(run, wav.clone(), String::new())
+                .preview(run, wav.clone(), 10.25, String::new())
                 .await
                 .unwrap(),
             "auto language must lock first"
@@ -217,7 +222,7 @@ for line in sys.stdin:
         .await;
         assert!(
             !session
-                .preview(run, wav.clone(), String::new())
+                .preview(run, wav.clone(), 10.25, String::new())
                 .await
                 .unwrap(),
             "committed decode retains priority after language lock"
@@ -233,7 +238,7 @@ for line in sys.stdin:
         marker(&root.path().join("retry-started")).await;
         assert!(
             !session
-                .preview(run, wav.clone(), String::new())
+                .preview(run, wav.clone(), 10.25, String::new())
                 .await
                 .unwrap(),
             "an empty speech segment's retry retains committed priority"
@@ -251,7 +256,7 @@ for line in sys.stdin:
         .await;
         assert!(
             !session
-                .preview(RunId(run.0 + 1), wav.clone(), String::new())
+                .preview(RunId(run.0 + 1), wav.clone(), 10.25, String::new())
                 .await
                 .unwrap()
         );
@@ -271,25 +276,27 @@ for line in sys.stdin:
             })
             .unwrap();
         assert!(
-            !session.preview(run, foreign, String::new()).await.unwrap(),
+            !session
+                .preview(run, foreign, 10.25, String::new())
+                .await
+                .unwrap(),
             "foreign owned roots must still be rejected"
         );
         assert!(
             session
-                .preview(run, wav.clone(), "\u{200b}line\nsafe\u{200b}".into())
+                .preview(run, wav.clone(), 10.25, "\u{200b}line\nsafe\u{200b}".into())
                 .await
                 .unwrap()
         );
         marker(&root.path().join("command-1")).await;
-        assert_eq!(
-            std::fs::read_to_string(root.path().join("command-1"))
-                .unwrap()
-                .ends_with(" %%FP line safe"),
-            forced_capability
+        let command = std::fs::read_to_string(root.path().join("command-1")).unwrap();
+        assert!(
+            command.ends_with(&format!(".wav{suffix}")),
+            "{capabilities}: {command}"
         );
         assert!(
             !session
-                .preview(run, wav.clone(), String::new())
+                .preview(run, wav.clone(), 10.25, String::new())
                 .await
                 .unwrap(),
             "one preview in flight"
@@ -311,7 +318,7 @@ for line in sys.stdin:
         .await;
         assert!(
             !session
-                .preview(run, wav.clone(), String::new())
+                .preview(run, wav.clone(), 10.25, String::new())
                 .await
                 .unwrap(),
             "no paused preview submission"
@@ -325,7 +332,7 @@ for line in sys.stdin:
         .await;
         assert!(
             session
-                .preview(run, wav.clone(), "bad %%FP controls".into())
+                .preview(run, wav.clone(), 10.25, "bad %%FP controls".into())
                 .await
                 .unwrap()
         );
@@ -353,7 +360,7 @@ for line in sys.stdin:
         ));
         assert!(
             !session
-                .preview(run, wav.clone(), String::new())
+                .preview(run, wav.clone(), 10.25, String::new())
                 .await
                 .unwrap()
         );

@@ -40,6 +40,8 @@ pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 }
             },
         );
+        let background = service.clone();
+        tauri::async_runtime::spawn(async move { background.fetch_speakers().await });
         ModelsHost {
             service: Some(service),
             artwork: std::sync::OnceLock::new(),

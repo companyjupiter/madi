@@ -118,6 +118,20 @@ in source and binary redistributions.
    Changes   : None. The framework is embedded as distributed.
 
 -------------------------------------------------------------------------------
+7. NeMo-Speech.cpp — streaming speaker diarization
+-------------------------------------------------------------------------------
+   Component : Inference and streaming logic of Nemotron 3 Diarization
+   Used in   : metal/diar_nemotron.zig, metal/diar_nemotron_state.zig
+               (reimplementation that follows the original closely)
+   Source    : https://github.com/NVIDIA/NeMo-Speech.cpp (v0.4.0)
+   Copyright : Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES
+   License   : Apache License, Version 2.0  (see THIRD_PARTY_LICENSES.md §A)
+   Changes   : Rewritten in Zig + Metal; only the v3 streaming path is kept.
+   Note      : The model weights (OpenMDW-1.1) are not part of this product. The
+               app downloads them unmodified from NVIDIA:
+               https://huggingface.co/nvidia/Nemotron-3-Diarization
+
+-------------------------------------------------------------------------------
 All other code in this repository is original work of this project:
 Copyright (C) 2026 companyjupiter and the Madi contributors, licensed under the Apache
 License, Version 2.0 (Apache-2.0) — see LICENSE. The license applies to Madi 1.0.0

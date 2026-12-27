@@ -149,10 +149,11 @@ impl Driver {
         &self,
         run: RunId,
         wav: crate::capture_pipeline::OwnedWav,
+        offset: f64,
         forced: String,
     ) -> io::Result<bool> {
         match (self, run) {
-            (Self::Live(live), RunId::Live(run)) => live.preview(run, wav, forced).await,
+            (Self::Live(live), RunId::Live(run)) => live.preview(run, wav, offset, forced).await,
             _ => Ok(false),
         }
     }

@@ -93,6 +93,7 @@ async fn actual_metal_asr_and_dna_reconciliation_preserve_public_audio_and_final
                 model: resources.transcription_model(),
                 bpe: assets.join("WHISPER_BPE.bin"),
                 assets: assets.clone(),
+                speaker_model: None,
             },
             decoder: bin.join("madi-audio-decode"),
             scratch_parent: scratch.path().into(),

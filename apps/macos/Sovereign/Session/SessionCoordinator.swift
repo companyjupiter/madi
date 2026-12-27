@@ -25,7 +25,7 @@ protocol SessionEngine: AnyObject {
     var onOutput: ((SessionEngineOutput) -> Void)? { get set }
     func start() throws
     func feed(offset: Double, wav: URL)
-    func feedPreview(wav: URL, forced: String)
+    func feedPreview(wav: URL, offset: Double, forced: String)
     func flush()
     func terminate()
 }
@@ -262,9 +262,9 @@ final class SessionCoordinator {
         }
     }
     func feed(offset: Double, wav: URL) { engine?.feed(offset: offset, wav: wav) }
-    func feedPreview(wav: URL, forced: String) {
+    func feedPreview(wav: URL, offset: Double, forced: String) {
         guard phase == .recording else { return }
-        engine?.feedPreview(wav: wav, forced: forced)
+        engine?.feedPreview(wav: wav, offset: offset, forced: forced)
     }
     func pause() {
         guard phase == .recording else { return }

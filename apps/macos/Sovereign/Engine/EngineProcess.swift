@@ -220,20 +220,27 @@ final class EngineProcess {
     /// decodes only the tail, so the preview stops re-decoding the whole window
     /// every second and its shown text becomes append-only by construction. Sent
     /// only when the running engine declared `preview-fp`.
-    func feedPreview(wav: URL, forced: String = "") {
+    /// `offset` = global start of the window: an engine that declared `preview-at`
+    /// labels speakers from previews too, about 1 s behind the audio.
+    func feedPreview(wav: URL, offset: Double, forced: String = "") {
         guard EnginePathPolicy.streamWavIsAllowed(wav, roots: config.streamWavRoots) else {
             NSLog("blocked preview wav outside allowed stream roots: \(wav.path)")
             return
         }
+        let command = Self.previewCommand(path: wav.path, offset: offset, forced: forced, capabilities: capabilities)
+        debugLogStdin(command, wav: wav, preview: true)
+        write(command + "\n")
+    }
+
+    /// Markers go only to an engine that declared them; any other would take
+    /// them for part of the path.
+    static func previewCommand(path: String, offset: Double, forced: String, capabilities: Set<String>) -> String {
+        var command = "PREVIEW \(path)"
+        if capabilities.contains("preview-at") { command += String(format: " %%%%AT %.3f", offset) }
         let one = forced.replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if supportsPreviewForcedPrefix, !one.isEmpty, !one.contains("%%FP") {
-            debugLogStdin("PREVIEW \(wav.path) %%FP \(one)", wav: wav, preview: true)
-            write("PREVIEW \(wav.path) %%FP \(one)\n")
-        } else {
-            debugLogStdin("PREVIEW \(wav.path)", wav: wav, preview: true)
-            write("PREVIEW \(wav.path)\n")
-        }
+        if capabilities.contains("preview-fp"), !one.isEmpty, !one.contains("%%FP") { command += " %%FP \(one)" }
+        return command
     }
 
     /// Finalize: triggers SPKFIX/SPKOV relabel then <<FLUSH_END>>.
@@ -268,10 +275,9 @@ final class EngineProcess {
     // MARK: stdout line framing
 
     /// Capability tokens the running engine printed ("[caps] …", before ready).
-    /// `preview-fp` = accepts `PREVIEW <wav> %%FP <text>`; an engine without it
-    /// would take the marker for part of the path, so the flag gates the send.
+    /// `preview-fp` = accepts `PREVIEW <wav> %%FP <text>`; `preview-at` = accepts
+    /// `PREVIEW <wav> %%AT <offset>` before that. See `previewCommand`.
     private(set) var capabilities: Set<String> = []
-    var supportsPreviewForcedPrefix: Bool { capabilities.contains("preview-fp") }
 
     private func ingest(_ chunk: Data) {
         lineBuffer.append(chunk)

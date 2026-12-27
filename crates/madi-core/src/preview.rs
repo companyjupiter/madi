@@ -59,15 +59,15 @@ pub fn trim_by_count(text: &str, count: usize) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+fn punctuation(word: &str) -> bool {
+    word.graphemes(true)
+        .next()
+        .is_some_and(|c| [",", ".", "!", "?", "…"].contains(&c))
+}
 pub fn visible_tail(words: &[String], forced: &str) -> String {
     let mut text = String::new();
     for word in words {
-        if !text.is_empty()
-            && !word
-                .graphemes(true)
-                .next()
-                .is_some_and(|c| [",", ".", "!", "?", "…"].contains(&c))
-        {
+        if !text.is_empty() && !punctuation(word) {
             text.push(' ');
         }
         text.push_str(word);
@@ -80,6 +80,37 @@ pub fn visible_tail(words: &[String], forced: &str) -> String {
         Some(tail) => tail.trim_matches(whitespace).into(),
         None => trim_by_count(&text, self::words(forced).len()),
     }
+}
+/// Consecutive words of the provisional text heard from one speaker. `None`
+/// means the engine has not said who yet.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct SpeakerRun {
+    pub speaker: Option<i64>,
+    pub words: usize,
+}
+/// `times` holds one time per word of the hypothesis `text` was cut from. Text
+/// is only ever cut at the front, so the two line up at the end.
+pub fn speaker_runs(
+    text: &str,
+    times: &[f64],
+    speaker_at: impl Fn(f64) -> Option<i64>,
+) -> Vec<SpeakerRun> {
+    let mut runs: Vec<SpeakerRun> = Vec::new();
+    let Some(cut) = times.len().checked_sub(words(text).len()) else {
+        return runs;
+    };
+    for time in &times[cut..] {
+        // Labels trail the words by about a second, and pauses have none.
+        let speaker = speaker_at(*time).or(runs.last().and_then(|run| run.speaker));
+        match runs.last_mut() {
+            Some(run) if run.speaker == speaker => run.words += 1,
+            _ => runs.push(SpeakerRun { speaker, words: 1 }),
+        }
+    }
+    if runs.iter().all(|run| run.speaker.is_none()) {
+        runs.clear();
+    }
+    runs
 }
 pub fn bounded_partial(text: &str) -> bool {
     !text.is_empty() && text.graphemes(true).count() <= 512
@@ -166,6 +197,9 @@ pub struct Scheduler<T> {
     latest: Option<(T, f64)>,
     building: Vec<String>,
     forced: String,
+    offset: f64,
+    building_times: Vec<f64>,
+    times: Vec<f64>,
 }
 impl<T> Default for Scheduler<T> {
     fn default() -> Self {
@@ -176,6 +210,9 @@ impl<T> Default for Scheduler<T> {
             latest: None,
             building: Vec::new(),
             forced: String::new(),
+            offset: 0.0,
+            building_times: Vec::new(),
+            times: Vec::new(),
         }
     }
 }
@@ -197,7 +234,9 @@ impl<T> Scheduler<T> {
         }
         let job = self.latest.take()?;
         self.in_flight = true;
+        self.offset = job.1;
         self.building.clear();
+        self.building_times.clear();
         self.forced.clear();
         Some(job)
     }
@@ -215,14 +254,26 @@ impl<T> Scheduler<T> {
         self.latest = None;
         self.building.clear();
     }
+    /// When each word of the last completed preview was spoken, in session time.
+    pub fn times(&self) -> &[f64] {
+        &self.times
+    }
     /// None = committed event. Some(None) = consumed preview control/word.
     /// Some(Some(text)) = completed preview, ready for the 512-character gate.
     pub fn consume(&mut self, event: &Event) -> Option<Option<String>> {
         match event {
-            Event::PreviewBegin => self.building.clear(),
-            Event::PreviewWord { text, .. } => {
+            Event::PreviewBegin => {
+                self.building.clear();
+                self.building_times.clear();
+            }
+            Event::PreviewWord { t0, t1, text } => {
                 let text = text.trim_matches(whitespace);
                 if !text.is_empty() {
+                    // Leading punctuation joins the word before it.
+                    let joined = !self.building.is_empty() && punctuation(text);
+                    let count = words(text).len() - usize::from(joined);
+                    let time = self.offset + (t0 + t1) / 2.0;
+                    self.building_times.extend(std::iter::repeat_n(time, count));
                     self.building.push(text.into());
                 }
             }
@@ -231,6 +282,7 @@ impl<T> Scheduler<T> {
                 let text =
                     (!self.building.is_empty()).then(|| visible_tail(&self.building, &self.forced));
                 self.building.clear();
+                self.times = std::mem::take(&mut self.building_times);
                 self.in_flight = false;
                 return Some(text);
             }
@@ -287,8 +339,45 @@ mod tests {
             text: "new".into(),
         });
         assert_eq!(lane.consume(&Event::PreviewEnd), Some(Some("new".into())));
+        assert_eq!(lane.times(), [2.05, 2.25]);
         assert_eq!(lane.take_ready(), Some((4, 4.)));
         lane.stop();
         assert!(lane.take_ready().is_none());
+    }
+    #[test]
+    fn runs_line_up_with_the_end_and_unlabelled_words_follow_the_speaker_before() {
+        let run = |speaker, words| SpeakerRun { speaker, words };
+        let at = |time: f64| match time {
+            t if t < 1.0 => None,
+            t if t < 3.0 => Some(4),
+            t if t < 4.0 => None,
+            t if t < 5.0 => Some(7),
+            _ => None,
+        };
+        let times = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5];
+        assert_eq!(
+            speaker_runs("a b c d e f", &times, at),
+            [run(None, 1), run(Some(4), 3), run(Some(7), 2)]
+        );
+        assert_eq!(speaker_runs("e f", &times, at), [run(Some(7), 2)]);
+        assert_eq!(speaker_runs("e f", &times, |_| None), []);
+        assert_eq!(speaker_runs("a b", &[1.5], at), [], "times of another text");
+    }
+    #[test]
+    fn punctuation_has_no_time_of_its_own() {
+        let mut lane = Scheduler::default();
+        lane.start();
+        lane.feed((), 10.);
+        lane.take_ready().unwrap();
+        for (t0, text) in [(0., "Yes"), (0.4, ","), (1., "of course"), (2., "!")] {
+            lane.consume(&Event::PreviewWord {
+                t0,
+                t1: t0 + 0.2,
+                text: text.into(),
+            });
+        }
+        let text = lane.consume(&Event::PreviewEnd).unwrap().unwrap();
+        assert_eq!(text, "Yes, of course!");
+        assert_eq!(lane.times(), [10.1, 11.1, 11.1]);
     }
 }

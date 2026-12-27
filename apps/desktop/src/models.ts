@@ -11,6 +11,8 @@ export interface ModelSnapshot {
   revision: number;
   required: ModelDownload;
   translation: ModelDownload;
+  /** Live speaker model; null where the engine cannot use it. */
+  speakers: ModelDownload | null;
   choice: ModelChoice | null;
   variant: 'quality4B' | 'realtime2B';
   physicalMemory: number;

@@ -42,15 +42,17 @@ the current parity harness is debug-only and not a product distribution.
 | **OpenAI Whisper** large-v3-turbo (transcription) | `metal/transcribe.zig`, `encoder.zig`, `decoder.zig`, `mel.zig` | MIT (§B) |
 | **Silero VAD** (voice-activity detection) | `assets/silero_vad.bin` | MIT (§C) |
 | **pyannote** (overlapped-speech detection) | `assets/pyannote_osd.bin` | MIT (§D) |
+| **NeMo-Speech.cpp** (live diarization; the app downloads the OpenMDW-1.1 weights from NVIDIA) | `metal/diar_nemotron.zig`, `diar_nemotron_state.zig` | Apache-2.0 (§A) |
 | **Sparkle** 2 (in-app updates) | `Contents/Frameworks/Sparkle.framework` | MIT + bundled external licenses (§F) |
 
 ---
 
 ## §A — Apache License 2.0
 
-Applies to the two Apache-2.0 components below; the full license text follows.
+Applies to the Apache-2.0 components below; the full license text follows.
 
 - **WeSpeaker** speaker-embedding toolkit and model architecture — https://github.com/wenet-e2e/wespeaker — Copyright (c) the WeSpeaker authors. (The *pretrained VoxCeleb weights* we ship are CC BY 4.0 — see §E.)
+- **NeMo-Speech.cpp** v0.4.0 — https://github.com/NVIDIA/NeMo-Speech.cpp — Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. Madi's Zig port follows its v3 streaming diarizer.
 - **DNA3.0-2B** and **DNA3.0-4B** translation / summary models (dnotitia; base models Qwen3.5-2B and Qwen3.5-4B) — https://huggingface.co/dnotitia/DNA3.0-2B · https://huggingface.co/dnotitia/DNA3.0-4B — Copyright (c) Dnotitia Inc.; base models Copyright (c) Alibaba Cloud (Qwen).
 
 ```

@@ -75,8 +75,15 @@ fn samples(n: usize) -> Event {
 
 #[tokio::test]
 async fn preview_latest_only_yields_to_commit_and_never_enters_archive_or_exports() {
+    preview_lane("preview-fp").await;
+}
+#[tokio::test]
+async fn preview_text_is_split_by_speaker_only_when_the_engine_labels_previews() {
+    preview_lane("preview-fp preview-at").await;
+}
+async fn preview_lane(capabilities: &str) {
     const PREVIEW_ENGINE: &str = r#"
-print('[caps] preview-fp',flush=True)
+print('[caps] CAPABILITIES',flush=True)
 print('[stream] ready',flush=True)
 p=0;s=0;records=[]
 def hold(name):
@@ -89,6 +96,7 @@ for line in sys.stdin:
     preview=line.startswith('PREVIEW ')
     if preview:
         p+=1;path,_,forced=line[8:].partition(' %%FP ')
+        path=path.partition(' %%AT ')[0]
     else:
         s+=1;offset,path=line.split(' ',1);forced=''
     with wave.open(path,'rb') as wav:frames=wav.getnframes()
@@ -109,7 +117,7 @@ for line in sys.stdin:
         print('[3.1s-3.4s] Hello\n[3.5s-3.8s] world.',flush=True)
         print('<<SEG_END>>',flush=True)
 "#;
-    let (root, live) = fixture(PREVIEW_ENGINE);
+    let (root, live) = fixture(&PREVIEW_ENGINE.replace("CAPABILITIES", capabilities));
     let workflow = FileWorkflow::with_archive(
         Configuration {
             decoder: live.resources.executable.clone(),
@@ -174,6 +182,7 @@ for line in sys.stdin:
     assert_eq!(second["frames"], 48000);
     state(&workflow, |s| s.partial == "ghost preview").await;
     assert!(workflow.snapshot().lines.is_empty());
+    assert!(workflow.snapshot().partial_speakers.is_empty());
     events.send(samples(16000)).unwrap(); // first committed job enters stdin
     events.send(samples(16000)).unwrap();
     events.send(samples(16000)).unwrap();
@@ -206,6 +215,17 @@ for line in sys.stdin:
         s.partial == "live tail" && !s.lines.is_empty()
     })
     .await;
+    // The preview starts at 3 s and the engine labelled speaker 0 from 0 to 9 s.
+    let labelled = [madi_core::preview::SpeakerRun {
+        speaker: Some(0),
+        words: 2,
+    }];
+    let expected: &[_] = if capabilities.contains("preview-at") {
+        &labelled
+    } else {
+        &[]
+    };
+    assert_eq!(workflow.snapshot().partial_speakers, expected);
     let exported = workflow
         .render_export(
             active.generation,

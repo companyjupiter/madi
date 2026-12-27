@@ -23,6 +23,8 @@ const dec = @import("decoder.zig");
 const diar = @import("diar_resnet.zig");
 const vad = @import("vad_silero.zig");
 const osd = @import("osd_pyannote.zig");
+const nemotron = @import("diar_nemotron.zig");
+const diar_live = @import("diar_live.zig");
 extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
 
 const METALLIB = @embedFile("whisper.metallib");
@@ -1097,7 +1099,20 @@ pub fn main(init: std.process.Init) !void {
     // default ON in file AND stream mode (OSD=0 disables). Live cost: ~90 ms
     // per 10 s window (Accelerate path), threaded over the diar embed pool —
     // measured ~5% of per-segment processing latency.
-    const osd_on = !std.mem.eql(u8, host.getenv("OSD") orelse "1", "0");
+    // DIAR_BACKEND=nemotron (stream mode; Madi sets it for live meetings once the
+    // model is installed): speaker labels come from
+    // Nemotron 3 Diarization instead of ResNet34 clustering, about 1 s behind the
+    // audio. It reports overlap itself; ResNet34 stays for voiceprint names.
+    const nemotron_model: ?*nemotron.Model = if (diar_on and host.getenv("STREAM") != null and
+        std.mem.eql(u8, host.getenv("DIAR_BACKEND") orelse "", "nemotron")) blk: {
+        const path = host.getenv("DIAR_NEMOTRON_MODEL") orelse
+            try std.fmt.allocPrint(alloc, "{s}/Nemotron-3-Diarization.q8_0.gguf", .{bpe_dir(bpe_path)});
+        break :blk nemotron.Model.load(alloc, path, .{}) catch |e| {
+            std.debug.print("[diar] {s}: {s} — using ResNet34 clustering\n", .{ path, @errorName(e) });
+            break :blk null;
+        };
+    } else null;
+    const osd_on = nemotron_model == null and !std.mem.eql(u8, host.getenv("OSD") orelse "1", "0");
     const osd_model: ?osd.Model = if (osd_on) osd.Model.load(alloc, osd_path) catch null else null;
     if (osd_on and osd_model == null) try out.print("[osd] pyannote_osd.bin not found — overlap emission off\n", .{});
     const c1w = try upConvWF16(sf, "model.encoder.conv1.weight", D, mel.N_MELS, 3);
@@ -1514,7 +1529,12 @@ pub fn main(init: std.process.Init) !void {
     // exists from t=0, is claimed (name announced immediately), and counts into
     // the recluster K lower bound so auto-K can never merge it away.
     var n_anchor: usize = 0;
-    if (host.getenv("DIAR_ANCHOR") != null and vp_vecs.items.len > 0) {
+    var live_diar: ?diar_live.Live = if (nemotron_model) |m| try diar_live.Live.init(alloc, m, .{}) else null;
+    if (live_diar) |*ld| ld.show_overlap = !std.mem.eql(u8, host.getenv("OSD") orelse "1", "0");
+    const live_pcm: []f32 = if (live_diar != null) try alloc.alloc(f32, mel.CHUNK_SAMPLES) else &.{};
+    // Anchors pre-assign ids to enrolled voices; the Nemotron slots are its own,
+    // so there a voice is named once its slot matches the print.
+    if (live_diar == null and host.getenv("DIAR_ANCHOR") != null and vp_vecs.items.len > 0) {
         const aw: f32 = @floatFromInt(envU("DIAR_ANCHOR_W", 4));
         for (vp_vecs.items, 0..) |v, vi| {
             var c: DiarCentroid = .{ .count = @intFromFloat(aw), .sum = undefined };
@@ -1550,7 +1570,8 @@ pub fn main(init: std.process.Init) !void {
     if (stream) {
         evReady();
         // capability tokens the app may gate on: preview-fp = `PREVIEW <wav> %%FP <text>`
-        try out.print("[caps] preview-fp\n", .{});
+        // preview-at = `PREVIEW <wav> %%AT <offset>`: speaker rows follow previews too
+        try out.print("[caps] preview-fp{s}\n", .{if (live_diar != null) " preview-at" else ""});
         try out.print("[stream] ready (model resident; feed '<offset> <wav>' lines on stdin)\n", .{});
     }
     var stdin_buf: [8192]u8 = undefined;
@@ -1573,6 +1594,7 @@ pub fn main(init: std.process.Init) !void {
             // emit corrected labels so the runner can rewrite .md/.srt with
             // file-mode-quality speakers (the console stays streaming).
             if (std.mem.eql(u8, trimmed, "FLUSH")) {
+                if (live_diar) |*ld| try ld.flush(out);
                 const mwin = live_emb.items.len / diar.EMB;
                 if (mwin >= 8 and cents.items.len > 0) {
                     var nclaim: usize = 0;
@@ -1708,6 +1730,15 @@ pub fn main(init: std.process.Init) !void {
                         }
                     }
                 }
+                if (std.mem.lastIndexOf(u8, pv, " %%AT ")) |at| {
+                    const offset = std.fmt.parseFloat(f64, std.mem.trim(u8, pv[at + 6 ..], " \t\r"));
+                    pv = std.mem.trim(u8, pv[0..at], " \t\r");
+                    // Before PREVIEW_BEGIN: these rows are final, the preview is not.
+                    if (live_diar) |*ld| if (offset) |o| {
+                        hearPreview(ld, out, pv, o, live_pcm) catch |e|
+                            std.debug.print("[diar] preview {s}: {s}\n", .{ pv, @errorName(e) });
+                    } else |_| {};
+                }
                 cur_path = pv;
             } else {
                 const sp = std.mem.indexOfScalar(u8, trimmed, ' ') orelse continue :job;
@@ -1760,6 +1791,15 @@ pub fn main(init: std.process.Init) !void {
                 continue :job;
             }
             return;
+        }
+        if (live_diar) |*ld| {
+            if (!preview_job) try hearWav(ld, out, wav, g_off, live_pcm);
+            if (ld.restarted) { // another meeting: its slots are other people
+                ld.restarted = false;
+                cents.clearRetainingCapacity();
+                spk_named.clearRetainingCapacity();
+                @memset(vp_claimed.items, false);
+            }
         }
         const n_chunks: usize = if (total <= mel.CHUNK_SAMPLES) 1 else (total + mel.CHUNK_SAMPLES - 1) / mel.CHUNK_SAMPLES;
         if (!stream) try out.print("[8] audio: {d} samples ({d:.1}s) → {d} chunk(s) × 30s\n", .{ total, @as(f64, @floatFromInt(total)) / 16000.0, n_chunks });
@@ -1856,7 +1896,7 @@ pub fn main(init: std.process.Init) !void {
             if (nwin > 0) {
                 // Diar embeddings (ResNet34) — skipped entirely when 화자 분리 is off.
                 // VAD/OSD/crms below still run (they gate transcription, not diar).
-                if (diar_on) {
+                if (diar_on and (live_diar == null or vp_dir != null)) {
                     const nt = @min(diar_nthreads, nwin);
                     const per = (nwin + nt - 1) / nt;
                     var jobs: [16]DiarJob = undefined;
@@ -1940,7 +1980,24 @@ pub fn main(init: std.process.Init) !void {
                         crms[wsg] = if (sp_s >= sp_gate) 1.0 else 0.0;
                     }
                 }
-                if (stream_diar) {
+                if (live_diar) |ld| {
+                    // Labels are out already (hearWav). Collect each speaker's
+                    // voice from windows they have to themselves.
+                    if (vp_dir != null) for (0..nwin) |wsg| {
+                        const spk = ld.solo(t_off + @as(f64, @floatFromInt(wsg)) * SEG_SEC, SEG_SEC) orelse continue;
+                        while (cents.items.len <= spk) try cents.append(alloc, .{ .sum = @splat(0), .count = 0 });
+                        while (spk_named.items.len < cents.items.len) try spk_named.append(alloc, false);
+                        const c = &cents.items[spk];
+                        const v = cemb[wsg * diar.EMB ..][0..diar.EMB];
+                        var ss: f32 = 0;
+                        for (v) |x| ss += x * x;
+                        const inv = 1.0 / (@sqrt(ss) + 1e-9);
+                        for (&c.sum, v) |*o, x| o.* += x * inv;
+                        c.count += 1;
+                        if (!spk_named.items[spk] and c.count >= 2)
+                            spk_named.items[spk] = try claimVoiceprint(out, c.*, spk, vp_vecs.items, vp_names.items, vp_claimed.items, vp_sim);
+                    };
+                } else if (stream_diar) {
                     // All embeddings for this captured segment are already
                     // available. Optionally coalesce same-segment birth and
                     // recluster decisions before the first SPK is exposed;
@@ -2026,24 +2083,7 @@ pub fn main(init: std.process.Init) !void {
                         // windows, compare to unclaimed prints; announce once.
                         while (spk_named.items.len < cents.items.len) try spk_named.append(alloc, false);
                         if (vp_vecs.items.len > 0 and !spk_named.items[spk] and cents.items[spk].count >= 2) {
-                            var cnorm: [diar.EMB]f32 = undefined;
-                            var css: f32 = 0;
-                            for (cents.items[spk].sum) |x| css += x * x;
-                            const cinv = 1.0 / (@sqrt(css) + 1e-9);
-                            for (0..diar.EMB) |ci| cnorm[ci] = cents.items[spk].sum[ci] * cinv;
-                            var best: f32 = -1;
-                            var bidx: usize = 0;
-                            for (vp_vecs.items, 0..) |v, vi| {
-                                if (vp_claimed.items[vi]) continue;
-                                var dt: f32 = 0;
-                                for (0..diar.EMB) |ci| dt += v[ci] * cnorm[ci];
-                                if (dt > best) { best = dt; bidx = vi; }
-                            }
-                            if (best >= vp_sim) {
-                                vp_claimed.items[bidx] = true;
-                                spk_named.items[spk] = true;
-                                try out.print("SPKNAME {d} {s}\n", .{ spk, vp_names.items[bidx] });
-                            }
+                            spk_named.items[spk] = try claimVoiceprint(out, cents.items[spk], spk, vp_vecs.items, vp_names.items, vp_claimed.items, vp_sim);
                         }
                         // accumulate (diarAssign left this window unit-normalized)
                         // and periodically re-cluster the whole session.
@@ -3108,6 +3148,10 @@ pub fn main(init: std.process.Init) !void {
                 for (0..diar.EMB) |ci| cnorm[ci] = c.sum[ci] * cinv;
                 var pb: [512]u8 = undefined;
                 const path = std.fmt.bufPrint(&pb, "{s}/.last/spk{d}.vec", .{ vd, i }) catch continue;
+                if (c.count == 0) { // a Nemotron slot never heard alone
+                    std.Io.Dir.cwd().deleteFile(host.process.io, path) catch {}; // an earlier meeting's voice
+                    continue;
+                }
                 const f = host.createFile(path) catch continue;
                 f.writeStreamingAll(host.process.io, std.mem.sliceAsBytes(cnorm[0..])) catch {};
                 f.close(host.process.io);
@@ -3128,6 +3172,48 @@ fn envF(name: [:0]const u8, dflt: f32) f32 {
     if (host.getenv(name)) |s| return std.fmt.parseFloat(f32, s) catch dflt;
     return dflt;
 }
+/// Compares a session speaker with the enrolled prints nobody claimed yet and
+/// announces the best match. Returns whether there was one.
+fn claimVoiceprint(out: *std.Io.Writer, c: DiarCentroid, spk: usize, prints: []const []f32, names: []const []u8, claimed: []bool, min_sim: f32) !bool {
+    var css: f32 = 0;
+    for (c.sum) |x| css += x * x;
+    const inv = 1.0 / (@sqrt(css) + 1e-9);
+    var best: f32 = -1;
+    var bidx: usize = 0;
+    for (prints, claimed, 0..) |v, taken, vi| {
+        if (taken) continue;
+        var dt: f32 = 0;
+        for (v, c.sum) |x, y| dt += x * (y * inv);
+        if (dt > best) {
+            best = dt;
+            bidx = vi;
+        }
+    }
+    if (best < min_sim) return false;
+    claimed[bidx] = true;
+    try out.print("SPKNAME {d} {s}\n", .{ spk, names[bidx] });
+    return true;
+}
+
+/// Feeds a whole WAV window to the live diarizer. `buf` holds CHUNK_SAMPLES.
+fn hearWav(ld: *diar_live.Live, out: *std.Io.Writer, wav: []const u8, offset: f64, buf: []f32) !void {
+    var done: usize = 0;
+    while (true) {
+        const n = mel.loadWavChunk(wav, done, buf);
+        if (n == 0) return;
+        try ld.feed(out, offset + @as(f64, @floatFromInt(done)) / 16000, buf[0..n]);
+        done += n;
+    }
+}
+
+fn hearPreview(ld: *diar_live.Live, out: *std.Io.Writer, path: []const u8, offset: f64, buf: []f32) !void {
+    const checked = try validateStreamWavPath(alloc, path);
+    defer alloc.free(checked);
+    const wav = try host.readFile(u8, alloc, checked, 64 * 1024 * 1024);
+    defer alloc.free(wav);
+    try hearWav(ld, out, wav, offset, buf);
+}
+
 fn pathUnderRoot(path: []const u8, root: []const u8) bool {
     if (std.mem.eql(u8, path, root)) return true;
     return path.len > root.len and std.mem.startsWith(u8, path, root) and std.Io.Dir.path.isSep(path[root.len]);

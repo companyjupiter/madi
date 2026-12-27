@@ -31,14 +31,15 @@ Most of this manual covers the Mac app. On Windows x64, Madi transcribes WAV fil
 
 ## About the models
 
-Madi uses two kinds of AI model.
+Madi uses three kinds of AI model.
 
 - **Whisper large-v3 Turbo Q8 (~867 MB, required)** — runs transcription, speaker separation, and live preview in Madi's native Zig/Metal engine. The standard DMG downloads it once on first launch.
+- **Nemotron 3 Diarization (~107 MB)** — tells speakers apart during live meetings. It downloads together with Whisper; after an update it downloads in the background. Until it is ready, Madi separates speakers with the model built into the app.
 - **DNA3.0 language model (optional)** — powers **translation**, **AI correction**, and **summaries**. Madi recommends 2B (~1.31 GB) on an 8 GB Mac and quality-first 4B (~2.78 GB) on 16 GB or more.
   - Where: **Settings (⌘,) → Translation**, the "Download translation model" button.
   - Only the selected model is downloaded, using the same amount of disk space.
 
-If you don't use translation, AI correction or summaries you never need this model. Transcription and speaker separation run entirely on the installed Whisper model.
+If you don't use translation, AI correction or summaries you never need this model. Transcription and speaker separation work without it.
 
 ## About memory (honestly)
 
@@ -66,7 +67,7 @@ Madi is signed with a Developer ID and notarized by Apple. If you have version 0
 
 1. Open Madi. **Set up Madi for this Mac** appears before any download begins.
 2. Choose **Download recommended setup** if you plan to use translation, correction, or summaries. Madi detects memory and downloads DNA3.0-2B on 8 GB or DNA3.0-4B on 16 GB and above alongside Whisper.
-3. Choose **Set up transcription only** if you want transcription and speaker separation first. It downloads only the required Whisper Q8; DNA remains available later under **Settings (⌘,) → Translation**.
+3. Choose **Set up transcription only** if you want transcription and speaker separation first. It downloads Whisper Q8 and the speaker model; DNA remains available later under **Settings (⌘,) → Translation**.
 4. If Whisper finishes before DNA, you can choose **Start transcribing while DNA continues** and enter Madi immediately.
 5. Once ready, set the input language, meeting mode, and speaker count under **Meeting info**, then press **Start recording now** or drop in an audio/video file.
 6. Press **Stop** to wrap up. If auto-save is on, the transcript is written to a file.

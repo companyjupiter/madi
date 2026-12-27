@@ -4,7 +4,7 @@ use crate::{
     model_download::{DownloadState, DownloadTask, Downloader},
 };
 use madi_core::{
-    assets::{TRANSCRIPTION, TranslationVariant},
+    assets::{SPEAKERS, TRANSCRIPTION, TranslationVariant},
     model_setup::{ModelSetupChoice, ModelSetupCommand, ModelSetupState},
 };
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,8 @@ use tokio::sync::Mutex;
 pub struct ModelSnapshot {
     #[serde(flatten)]
     pub state: ModelSetupState,
+    /// The live speaker model; `None` where the engine cannot use it.
+    pub speakers: Option<DownloadState>,
     pub can_enter_app: bool,
     pub can_continue_transcription: bool,
     pub has_retryable_download: bool,
@@ -79,18 +81,27 @@ struct Inner {
     locations: Locations,
     formatter: Formatter,
     downloader: Option<Downloader>,
-    jobs: [Option<Active>; 2],
-    generations: [u64; 2],
+    /// Never required: meetings use the bundled speaker model until it is here.
+    speakers: Option<DownloadState>,
+    jobs: [Option<Active>; 3],
+    generations: [u64; 3],
     closing: bool,
     #[cfg(test)]
-    fixtures: Option<[(madi_core::assets::RemoteAsset, String); 2]>,
+    fixtures: Option<[(madi_core::assets::RemoteAsset, String); 3]>,
 }
 
 impl Inner {
     fn snapshot(&self) -> ModelSnapshot {
         let ready = self.state.readiness();
+        let speakers = self.speakers.as_ref().map_or(0, |_| SPEAKERS.size_bytes);
+        let missing_speakers = if self.speakers == Some(DownloadState::Ready) {
+            0
+        } else {
+            speakers
+        };
         ModelSnapshot {
             state: self.state.clone(),
+            speakers: self.speakers.clone(),
             can_enter_app: self.state.can_enter_app(),
             can_continue_transcription: self.state.can_continue_transcription(),
             has_retryable_download: self.state.has_retryable_download(),
@@ -105,22 +116,27 @@ impl Inner {
                     .approx_runtime_memory_gb
                     .unwrap_or(0.0)
             ),
-            required_size: (self.formatter)(TRANSCRIPTION.size_bytes),
+            required_size: (self.formatter)(TRANSCRIPTION.size_bytes + speakers),
             translation_size: (self.formatter)(self.state.variant.asset().size_bytes),
             transcription_download_size: (self.formatter)(
-                ready.download_bytes(ModelSetupChoice::TranscriptionOnly, self.state.variant),
+                ready.download_bytes(ModelSetupChoice::TranscriptionOnly, self.state.variant)
+                    + missing_speakers,
             ),
             recommended_download_size: (self.formatter)(
-                ready.download_bytes(ModelSetupChoice::Recommended, self.state.variant),
+                ready.download_bytes(ModelSetupChoice::Recommended, self.state.variant)
+                    + missing_speakers,
             ),
         }
     }
+    fn download_state(&mut self, index: usize) -> &mut DownloadState {
+        match index {
+            0 => &mut self.state.required,
+            1 => &mut self.state.translation,
+            _ => self.speakers.as_mut().expect("speaker model in use"),
+        }
+    }
     fn set_download_state(&mut self, index: usize, value: DownloadState) {
-        let slot = if index == 0 {
-            &mut self.state.required
-        } else {
-            &mut self.state.translation
-        };
+        let slot = self.download_state(index);
         if *slot != value {
             *slot = value;
             self.state.revision += 1;
@@ -142,6 +158,14 @@ impl ModelSetupService {
         let required_ready = fast_size_matches(&locations.transcription_model(), TRANSCRIPTION);
         let translation_ready =
             fast_size_matches(&locations.translation_model(variant), variant.asset());
+        // Only the Metal engine reads this model.
+        let speakers = cfg!(target_os = "macos").then(|| {
+            if fast_size_matches(&locations.speaker_model(), SPEAKERS) {
+                DownloadState::Ready
+            } else {
+                DownloadState::Idle
+            }
+        });
         let state = ModelSetupState {
             revision: 0,
             required: if required_ready {
@@ -165,8 +189,9 @@ impl ModelSetupService {
                 locations,
                 formatter: Arc::new(formatter),
                 downloader: None,
-                jobs: [None, None],
-                generations: [0, 0],
+                speakers,
+                jobs: [None, None, None],
+                generations: [0; 3],
                 closing: false,
                 #[cfg(test)]
                 fixtures: None,
@@ -200,6 +225,7 @@ impl ModelSetupService {
                     {
                         self.start(&mut inner, 1, false).await;
                     }
+                    self.start_speakers(&mut inner).await;
                 }
             }
             ModelSetupCommand::Retry => {
@@ -216,6 +242,7 @@ impl ModelSetupService {
                     {
                         self.start(&mut inner, 1, false).await;
                     }
+                    self.start_speakers(&mut inner).await;
                 }
             }
             ModelSetupCommand::ContinueTranscription => {
@@ -225,13 +252,37 @@ impl ModelSetupService {
                 }
             }
             ModelSetupCommand::Cancel => {
-                self.cancel(&mut inner, &[0, 1]).await;
+                self.cancel(&mut inner, &[0, 1, 2]).await;
             }
         }
         let snapshot = inner.snapshot();
         drop(inner);
         (self.changed)(snapshot.clone());
         Ok(snapshot)
+    }
+
+    /// Installs that predate the speaker model get it in the background, and a
+    /// failed download is tried again at the next launch. A first run waits for
+    /// the user's choice, whose size already includes it.
+    pub async fn fetch_speakers(&self) {
+        let mut inner = self.inner.lock().await;
+        if inner.closing || inner.state.required != DownloadState::Ready {
+            return;
+        }
+        self.start_speakers(&mut inner).await;
+        let snapshot = inner.snapshot();
+        drop(inner);
+        (self.changed)(snapshot);
+    }
+
+    async fn start_speakers(&self, inner: &mut Inner) {
+        if inner
+            .speakers
+            .as_ref()
+            .is_some_and(DownloadState::can_retry)
+        {
+            self.start(inner, 2, false).await;
+        }
     }
 
     pub async fn locations(&self) -> ModelLocations {
@@ -296,21 +347,21 @@ impl ModelSetupService {
                 cancelled_jobs.push(index);
                 continue;
             }
-            let downloading = if index == 0 {
-                &inner.state.required
-            } else {
-                &inner.state.translation
-            };
-            if !downloading.is_downloading() {
+            if index == 2 && inner.speakers.is_none() {
+                continue;
+            }
+            if !inner.download_state(index).is_downloading() {
                 continue;
             }
             inner.generations[index] += 1;
             let cancelled = if index == 0 {
                 DownloadState::Cancelled
-            } else if fast_size_matches(
-                &inner.locations.translation_model(inner.state.variant),
-                inner.state.variant.asset(),
-            ) {
+            } else if index == 1
+                && fast_size_matches(
+                    &inner.locations.translation_model(inner.state.variant),
+                    inner.state.variant.asset(),
+                )
+            {
                 DownloadState::Ready
             } else {
                 DownloadState::Idle
@@ -385,10 +436,10 @@ impl ModelSetupService {
                 }
             }
         }
-        let asset = if index == 0 {
-            TRANSCRIPTION
-        } else {
-            inner.state.variant.asset()
+        let asset = match index {
+            0 => TRANSCRIPTION,
+            1 => inner.state.variant.asset(),
+            _ => SPEAKERS,
         };
         let client = inner.downloader.as_ref().expect("download client");
         #[cfg(test)]

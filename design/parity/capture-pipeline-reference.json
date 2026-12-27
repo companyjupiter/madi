@@ -15,7 +15,7 @@
     "apps/macos/Sovereign/Audio/Resampler.swift": "2489496e71e1a364e695e3aa4d002b5194ec528e9732f8d30f39c117bdfef2f8",
     "apps/macos/Sovereign/Audio/Segmenter.swift": "8db64d433f12eb72b5b9da87233687d07258bdd8489474c5c31b7e5a82dab957",
     "apps/macos/Sovereign/Audio/WavWriter.swift": "4fdd059ebaa2505343aa4b7c519271b370a54ebf9f175f46dfb7c8420f589916",
-    "apps/macos/Sovereign/Session/SessionCoordinator.swift": "76afa2c46241b6e04003c66673421d23af9b40c86b3f6f78d908f9945ab9619f",
+    "apps/macos/Sovereign/Session/SessionCoordinator.swift": "e223d5c6fd3929c960b4f77f31c79b95f27a6213f54af7084a4ff461ffab82cd",
     "tests/parity/CapturePipelineOracle.swift": "061839e0e83857a27783161bd0df5972b0cb5c12fab0b61f50fe8e42f27f67e3"
   }
 }

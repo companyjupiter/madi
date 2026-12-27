@@ -75,6 +75,8 @@ pub struct Snapshot {
     pub speaker_numbers: SpeakerNumbers,
     pub speaker_names: BTreeMap<i64, String>,
     pub partial: String,
+    /// Who is speaking in `partial`; empty when the engine labels only commits.
+    pub partial_speakers: Vec<madi_core::preview::SpeakerRun>,
     pub speaker_island_absorption: bool,
     pub archive: ArchiveSnapshot,
     pub live: Option<LiveSnapshot>,
@@ -132,6 +134,7 @@ impl Default for Snapshot {
             speaker_numbers: SpeakerNumbers::default(),
             speaker_names: BTreeMap::new(),
             partial: String::new(),
+            partial_speakers: Vec::new(),
             speaker_island_absorption: false,
             archive: ArchiveSnapshot::default(),
             live: None,
@@ -683,6 +686,10 @@ impl Worker {
             })
             .collect();
         self.state.speaker_numbers = self.store.speaker_numbers.clone();
+        #[cfg(target_os = "macos")]
+        {
+            self.state.partial_speakers = self.partial_speakers();
+        }
         self.state.has_speaker_corrections = self.store.has_speaker_corrections();
         self.state.revision = self.state.revision.wrapping_add(1);
         self.output.send_replace(self.state.clone());
@@ -1338,6 +1345,11 @@ impl Worker {
                 }
                 if self.render.is_none() {
                     self.render = Some(Instant::now() + Duration::from_millis(33));
+                }
+            }
+            Live::Capabilities(caps) => {
+                if let Some(preview) = &mut self.live_preview {
+                    preview.labelled = caps.iter().any(|cap| cap == "preview-at");
                 }
             }
             Live::Preview { offset, wav } => {

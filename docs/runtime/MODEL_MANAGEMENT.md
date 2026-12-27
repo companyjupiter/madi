@@ -42,3 +42,13 @@ and Settings folder-panel cancellation also pass. The existing model was not
 re-downloaded for UI verification. Transfer/cancel UI, recording-disabled
 controls and full visual comparison remain open. See `SETTINGS_CONTRACT.md` and
 `../evidence/macos-settings-ui-2026-11-04.json`.
+
+## Live speaker model
+
+`SPEAKERS` (Nemotron 3 Diarization, 107 MB) is a third asset on macOS. It is never
+required: `can_enter_app` and the retry button ignore it, and a live launch uses it
+only when the installed file has the right size. First-run downloads start it with
+the speech model, and the sizes shown before the choice include it. An install that
+already has the speech model gets it from `fetch_speakers` in the background at
+launch; a failed download is tried again at the next launch. Settings → Model shows
+its state. Windows does not use it.
