@@ -23,9 +23,11 @@ release and provenance policy.
   in fewer steps, so it no longer holds up every sentence. Speaker names appear up to
   1.4 seconds later than before. Previews follow each other sooner, and one that runs
   away into invented words is cut off instead of blocking the meeting for seconds.
-- On Windows, translation can run on the graphics chip as well, integrated or discrete. Madi
-  measures it against the CPU once and uses the faster one. Speech recognition goes first
-  when both need the chip.
+- On Windows, translation can run on a discrete graphics chip as well. Madi measures it
+  against the CPU once and uses the faster one. An integrated chip is left to speech
+  recognition and the CPU translates, because the two together were too much for it. The
+  translation model is loaded when the recording starts, and translating no longer holds
+  back the live preview.
 - On Windows, the speech model is loaded when the app opens, so a recording starts without
   waiting for it. **Copy diagnostics** in Settings collects loading times, speeds and the
   graphics chips, without any words, audio or file names.

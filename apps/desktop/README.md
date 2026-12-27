@@ -170,14 +170,16 @@ A chip wins when it encodes a layer in less than twice the CPU's time and a whol
 in under two seconds, since that leaves the CPU to the translation. Only a chip is
 remembered; when the CPU wins, the next start measures again.
 
-`translate-engine.exe` chooses for itself. It runs the first four layers of the model on the CPU and on each
-chip that has room for the whole model, and compares the time for a caption: a prompt of
-48 tokens and 20 more. A chip must agree with exact products to 1% and beat the CPU, which
+`translate-engine.exe` chooses for itself. It leaves an integrated chip alone: speech
+recognition keeps that busy for most of a meeting, and on an Iris Xe neither kept up when
+both used it. `MADI_GRAPHICS=integrated` allows it anyway. It runs the first four layers of
+the model on the CPU and on each discrete chip that has room for the whole model, and
+compares the time for a caption: a prompt of 48 tokens and 20 more. A chip must agree with exact products to 1% and beat the CPU, which
 translates with a quarter of its threads otherwise. The model is then loaded for the winner
 only. After a device failure the CPU loads it and continues the same sentence. Its files are
 `translation-graphics.*` in the same folder. The first start takes longer, because every
 shader is compiled and measured before the translator is ready. Its work on a chip has a
-lower priority than the speech engine's.
+lower priority than the speech engine's. The app starts it together with the recording.
 
 The speech engine starts on the CPU at once and measures beside that. Compiled shaders
 are kept as `shader-*.bin` in the same folder, because Windows' HLSL compiler can take

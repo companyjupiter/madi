@@ -109,7 +109,7 @@ impl Translations {
     }
 }
 impl Worker {
-    fn translation_targets(&self) -> Vec<String> {
+    pub(super) fn translation_targets(&self) -> Vec<String> {
         self.preferences
             .as_ref()
             .map(|p| p.snapshot().setup.translate_targets)
@@ -126,7 +126,7 @@ impl Worker {
         self.translations.policy.depth = 0;
         self.translations.policy.queued_lines = 0;
     }
-    async fn ensure_translation(&mut self, targets: &[String]) -> bool {
+    pub(super) async fn ensure_translation(&mut self, targets: &[String]) -> bool {
         if targets.is_empty() {
             return false;
         }
