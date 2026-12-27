@@ -1,6 +1,7 @@
 //! One supervised DNA process shared by native caption/AI clients. This API is
 //! deliberately not a renderer IPC surface. Product translation consumers are
 //! connected separately, preserving their revision and session identities.
+use crate::diagnostics;
 use madi_core::dna::{self, Candidate, Priority};
 use madi_protocol::translate::{Event as WireEvent, TranslateStreamParser};
 use std::{
@@ -389,8 +390,15 @@ impl Process {
             .stderr(Stdio::null())
             .kill_on_drop(true);
         #[cfg(windows)]
-        command.creation_flags(0x08000000);
+        command
+            .creation_flags(crate::windows_shell::ENGINE_FLAGS)
+            .env(
+                "MADI_CPU_THREADS",
+                crate::windows_shell::translation_threads().to_string(),
+            );
         let mut child = command.spawn()?;
+        #[cfg(windows)]
+        crate::windows_shell::full_speed(&child);
         Ok(Self {
             input: child
                 .stdin
@@ -457,6 +465,8 @@ struct Owner {
     deferred_attach: VecDeque<AttachRequest>,
     shutting_down: bool,
     shutdown_requested: Arc<AtomicBool>,
+    /// When the engine, or the request it works on, was started.
+    launched: Instant,
 }
 
 enum Signal {
@@ -491,6 +501,7 @@ impl Owner {
             deferred_attach: VecDeque::new(),
             shutting_down: false,
             shutdown_requested,
+            launched: Instant::now(),
         }
     }
     fn emit(&self, event: Event) {
@@ -505,6 +516,8 @@ impl Owner {
     fn launch(&mut self, launch: Launch) -> io::Result<()> {
         self.generation += 1;
         let process = Process::spawn(launch, self.generation)?;
+        self.launched = Instant::now();
+        diagnostics::note(format_args!("translation engine started"));
         self.emit(Event::Started {
             generation: self.generation,
             pid: process.child.id().unwrap_or(0),
@@ -562,10 +575,14 @@ impl Owner {
             dna::GENERATION_STEPS,
             &process.launch.engine.to_string_lossy(),
         ));
+        // The model behind that budget is a Mac's GPU. Windows translates on the
+        // CPU, next to speech recognition; this only has to catch a hung engine.
+        let derived = if cfg!(windows) { derived * 4 } else { derived };
         process.deadline = Some(
             now.checked_add(self.timeout.unwrap_or(derived))
                 .unwrap_or(now + derived),
         );
+        self.launched = now;
         process.bytes = request.request.wire();
         process.written = 0;
         process.active = Some(request);
@@ -717,6 +734,7 @@ impl Owner {
                 WireEvent::Capabilities(tokens) => p.capabilities = tokens.into_iter().collect(),
                 WireEvent::Ready => {
                     p.ready = true;
+                    diagnostics::note(format_args!("translation engine ready after {:.1} s", self.launched.elapsed().as_secs_f64()));
                     let capabilities = p.capabilities.clone();
                     for &client in &self.clients { self.emit(Event::Ready { client, generation, capabilities: capabilities.clone() }); }
                 }
@@ -736,6 +754,7 @@ impl Owner {
                 WireEvent::TurnComplete(text) => {
                     if let Some(request) = p.active.take() {
                         p.deadline = None;
+                        diagnostics::note(format_args!("{:?} done after {:.1} s", request.priority, self.launched.elapsed().as_secs_f64()));
                         self.wedges = 0;
                         let value = (matches!(request.request, Request::Turn { .. }) && !text.is_empty()).then_some(text);
                         self.complete(request, value);
@@ -755,6 +774,9 @@ impl Owner {
         if let Some(active) = process.active.take() {
             orphans.push_back(active);
         }
+        diagnostics::note(format_args!(
+            "translation engine ended: {reason:?}, code {code:?}"
+        ));
         self.emit(Event::Stopped {
             generation: process.generation,
             code,

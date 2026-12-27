@@ -63,14 +63,26 @@ mod probe {
                 let _ = send.send(snapshot);
             },
         )?;
+        let settings = LiveSettings {
+            common: FileSettings::default(),
+            language_candidates: Vec::new(),
+        };
+        if let Some(log) = std::env::var_os("DIAGNOSTICS") {
+            madi_platform::diagnostics::start(log.as_ref(), "live_workflow_smoke");
+        }
+        // Seconds the engine gets to load before Record, as at app start.
+        if let Some(seconds) = std::env::var("PREPARE_SECONDS")
+            .ok()
+            .and_then(|s| s.parse().ok())
+        {
+            workflow.prepare_live(settings.clone());
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
+        }
         workflow
             .start_live(
                 Request {
                     recovery_settings: None,
-                    settings: LiveSettings {
-                        common: FileSettings::default(),
-                        language_candidates: Vec::new(),
-                    },
+                    settings,
                     capture: Default::default(),
                     input: Input::Replay {
                         path: source.clone(),
@@ -166,7 +178,8 @@ mod probe {
                 .lines
                 .iter()
                 .map(|l| &l.text)
-                .eq(done.lines.iter().map(|l| &l.text));
+                // Corrections made after a meeting are saved with it.
+                .eq(std::iter::once(&edit).chain(done.lines.iter().skip(1).map(|l| &l.text)));
         drive(main, workflow.shutdown()).await?;
         let clean = std::fs::read_dir(scratch.path())?.next().is_none();
         let original_unchanged =

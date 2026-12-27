@@ -1,7 +1,7 @@
 # Cross-platform product plan
 
 Madi must support Windows, macOS, and Linux. macOS has the full product. Windows
-x64 transcribes WAV files. Linux has not started. Cross-platform support needs
+x64 has live meetings, speaker labels, translation and WAV files. Linux has not started. Cross-platform support needs
 explicit platform boundaries instead of ad-hoc conditionals.
 
 The [Tauri migration plan](TAURI_MIGRATION_PLAN.md) defines the current migration
@@ -15,10 +15,11 @@ Windows engine dependencies that must be resolved before product completion.
 | --- | --- | --- |
 | Engine contract | CLI arguments plus STREAM stdin/stdout events | Mostly portable contract |
 | macOS engine | Zig + Metal/MSL + MPS + Accelerate | macOS Apple Silicon only |
-| Windows engine | `engine/cpu`: Zig + C++ with OpenBLAS, DirectCompute for Intel and AMD GPUs | Windows x64, WAV files, no speaker labels |
+| Windows engine | `engine/cpu`: the `engine/metal` Zig sources on a CPU backend (AVX2), Direct3D 11 for the encoder. The older C++ engine with OpenBLAS decodes files and serves processors without AVX2 | Windows x64; also builds for Linux and macOS without graphics |
+| Windows translation engine | `engine/prebuilt/windows`, a binary: the CPU, or Direct3D 11 where that is faster | Windows x64 |
 | Windows CUDA engine | `engine/cuda`: Zig CUDA code loading `nvcuda.dll` | Not built or integrated |
 | Linux engine | None selected | Needs CUDA and/or CPU backend |
-| Desktop app | Tauri (`apps/desktop`, `crates/`) with native capture on macOS | macOS: full product. Windows: file transcription |
+| Desktop app | Tauri (`apps/desktop`, `crates/`) with Core Audio and ScreenCaptureKit on macOS, WASAPI on Windows | macOS: full product. Windows: no line playback, WAV files only |
 | macOS packaging | `.app`, codesign, notarization, DMG | Published |
 | Windows packaging | Portable ZIP and per-user NSIS installer | Built from source, unsigned, not published |
 | Dashboard | Vite web dashboard | Portable as web UI |
@@ -32,7 +33,7 @@ app shell / CLI
   -> stable engine event protocol
   -> selected engine backend
        - macOS: Metal
-       - Windows: DirectCompute (Intel, AMD) or CPU
+       - Windows: CPU, with Direct3D 11 for the encoder when faster
        - Linux: CUDA and/or CPU fallback
 ```
 
@@ -50,14 +51,14 @@ know the executable path, model path, asset root, stream roots, and event schema
 
 ### Windows
 
-Done: the engine is built into the app, a ZIP and an installer can be built, and
-the model is stored under `%APPDATA%\Madi`. Still open:
+Done: the engine is built into the app, a ZIP and an installer can be built, the
+model is stored under `%APPDATA%\Madi`, and the Mac's screens work with WASAPI
+capture, speaker labels, translation, summaries and native Windows dialogs. Still open:
 
 - Check it on real Intel, AMD and NVIDIA PCs.
 - Sign and publish a download.
-- Open compressed audio and video, and export transcripts.
-- Use WASAPI or a portable audio library for live meeting capture.
-- Add speaker labels, translation and summaries.
+- Open compressed audio and video, and play a line's audio.
+- Run the decoder on graphics chips as well.
 
 ### Linux
 

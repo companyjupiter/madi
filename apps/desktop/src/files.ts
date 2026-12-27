@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { browserFixture } from './bridge';
+import { browserFixture, windowsFileRuntime } from './bridge';
+import { windowsFileArtwork } from './windowsArtwork';
 import type { SpeakerRun } from './previewText';
 
 export interface TranscriptLine {
@@ -39,7 +40,7 @@ export interface FileSnapshot {
   archive: { enabled: boolean; folder: string | null; transcript: string | null; error: string | null };
 }
 export type FileArtwork = Record<'follow' | 'folder' | 'export' | 'play' | 'cancel' | 'plus' | 'warning' | 'micChevron' | 'caption' | 'captionOn' | 'linePlay' | 'linePause' | 'reconcileWand' | 'reviewWarning' | 'reviewUp' | 'reviewDown' | 'reviewPlay' | 'reviewPause' | 'reviewPrevious' | 'reviewNext', { dataUrl: string; width: number; height: number }>;
-export const fileArtwork = () => invoke<FileArtwork | null>('file_artwork');
+export const fileArtwork = () => windowsFileRuntime ? Promise.resolve(windowsFileArtwork) : invoke<FileArtwork | null>('file_artwork');
 export type FileEdit =
   | { type: 'revertReconcile' }
   | { type: 'summarize'; minutes: number }

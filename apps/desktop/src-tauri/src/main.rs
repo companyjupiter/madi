@@ -21,8 +21,8 @@ mod models_host;
 mod settings_host;
 mod setup_host;
 use settings_host::{
-    settings_metadata, settings_model_locations, settings_models_command, settings_open,
-    settings_reveal,
+    settings_copy_diagnostics, settings_metadata, settings_model_locations,
+    settings_models_command, settings_open, settings_reveal,
 };
 mod workspace_host;
 use files_host::{
@@ -208,6 +208,10 @@ fn main() {
         .manage(WorkspaceHost::default())
         .on_webview_event(setup_host::handle_drop)
         .setup(|app| {
+            #[cfg(windows)]
+            madi_platform::windows_shell::start_diagnostics(
+                &app.package_info().version.to_string(),
+            );
             models_host::install(app)?;
             // An installed Q8 model takes time to verify. Register its command
             // state before WebView2 loads the frontend and requests a snapshot.
@@ -254,6 +258,8 @@ fn main() {
                 }
                 // Initial native appearance was queued before this show. A bad
                 // preference file still opens the window to expose the error.
+                #[cfg(windows)]
+                files_host::prepare_live(&handle);
                 let _ = handle.run_on_main_thread(move || {
                     let _ = window.show();
                 });
@@ -274,6 +280,7 @@ fn main() {
             settings_model_locations,
             settings_models_command,
             settings_reveal,
+            settings_copy_diagnostics,
             glossary_snapshot,
             glossary_command,
             settings_command,

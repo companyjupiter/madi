@@ -170,7 +170,7 @@ pub async fn file_rename_speaker(
         .ok_or("speaker dialog closed without a result")?
 }
 impl FilesHost {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub fn workspace_changed(
         &self,
         state: &madi_platform::workspace_service::Snapshot,
@@ -217,6 +217,23 @@ impl FilesHost {
         Ok(())
     }
 }
+/// Lists a new or rewritten checkpoint among the past meetings once per write.
+#[cfg(any(target_os = "macos", windows))]
+fn note_saved(
+    workspace: &madi_platform::workspace_service::Workspace,
+    saved: &Mutex<Option<(u64, u64)>>,
+    snapshot: &Snapshot,
+) {
+    if let Some(path) = &snapshot.archive.transcript {
+        let key = (snapshot.generation, snapshot.archive.write_revision);
+        if let Ok(mut previous) = saved.lock()
+            && previous.as_ref() != Some(&key)
+        {
+            *previous = Some(key);
+            let _ = workspace.note_saved(path, snapshot.generation);
+        }
+    }
+}
 pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
     let host = app.state::<FilesHost>();
     let mut slot = host.service.lock().map_err(|_| "file state unavailable")?;
@@ -255,10 +272,7 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
             Some(
                 madi_platform::file_workflow::translation::Resources::new(
                     locations,
-                    madi_core::assets::TranslationVariant::selected(
-                        madi_platform::model_presentation::physical_memory(),
-                        std::env::var("MADI_TRANSLATE_MODEL").ok().as_deref(),
-                    ),
+                    crate::models_host::translation_variant(),
                 )
                 .with_faq_path(
                     app.path()
@@ -268,15 +282,7 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
                 ),
             ),
             move |snapshot| {
-                if let Some(path) = &snapshot.archive.transcript {
-                    let key = (snapshot.generation, snapshot.archive.write_revision);
-                    if let Ok(mut previous) = saved_revision.lock()
-                        && previous.as_ref() != Some(&key)
-                    {
-                        *previous = Some(key);
-                        let _ = workspace.note_saved(path, snapshot.generation);
-                    }
-                }
+                note_saved(&workspace, &saved_revision, &snapshot);
                 let setup = snapshot.phase == madi_platform::file_workflow::ViewPhase::Idle
                     && snapshot.lines.is_empty();
                 if setup_mode.swap(setup, Ordering::AcqRel) != setup {
@@ -301,23 +307,43 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<FileWorkflow, String> {
     #[cfg(windows)]
     {
         let locations = model_locations(app)?;
-        let executable = locations.bundle_executables.join("madi-cpu.exe");
+        let engine = madi_platform::windows_shell::engine(&locations.bundle_executables);
         let assets = locations.bundle_executables.join("assets");
         let events = app.clone();
-        let worker = FileWorkflow::new(
+        let workspace = crate::workspace_host::service(app)?;
+        let preferences = workspace.snapshot();
+        let saved_revision = Mutex::new(None);
+        let worker = FileWorkflow::with_translation(
             madi_platform::file_session::Configuration {
                 resources: madi_platform::asr_config::Resources {
-                    executable: executable.clone(),
+                    executable: engine.transcribe,
                     model: locations.transcription_model(),
                     bpe: assets.join("WHISPER_BPE.bin"),
                     assets,
-                    speaker_model: None,
+                    speaker_model: engine.live.then(|| locations.speaker_model()),
                 },
-                // Preparation and inference are separate supervised invocations.
-                decoder: executable,
+                decoder: engine.decoder,
                 scratch_parent: std::env::temp_dir(),
             },
+            Some(madi_platform::file_workflow::ArchiveSettings {
+                enabled: preferences.auto_save,
+                folder: preferences.folder,
+            }),
+            Some(
+                madi_platform::file_workflow::translation::Resources::new(
+                    locations,
+                    crate::models_host::translation_variant(),
+                )
+                .with_faq_path(
+                    app.path()
+                        .data_dir()
+                        .map_err(|e| e.to_string())?
+                        .join("Sovereign/faq_translations.json"),
+                ),
+            ),
             move |snapshot| {
+                note_saved(&workspace, &saved_revision, &snapshot);
+                crate::caption_host::file_changed(&events, &snapshot);
                 let _ = events.emit_to("main", "file-session-changed", snapshot);
             },
         )
@@ -349,6 +375,62 @@ pub(crate) fn model_locations(
             .join("Madi"),
     })
 }
+#[cfg(any(target_os = "macos", windows))]
+async fn live_settings(
+    setup: &madi_core::setup::SetupState,
+    glossary: &madi_platform::glossary_service::GlossaryService,
+) -> Result<madi_platform::asr_config::LiveSettings, String> {
+    let current = glossary.current().await.map_err(|e| e.to_string())?;
+    madi_platform::asr_config::LiveSettings::from_setup(
+        setup,
+        crate::models_host::physical_memory(),
+        madi_core::personal_vocabulary::bias_terms(&current.glossary),
+    )
+    .map_err(str::to_owned)
+}
+/// Loads the speech model before anyone presses Record. A PC needs seconds for
+/// that, more with a cold disk. Call it whenever the engine's settings may have
+/// changed: calls in a row count once, and equal settings keep the engine.
+#[cfg(windows)]
+pub(crate) fn prepare_live(app: &tauri::AppHandle) {
+    static LATEST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let turn = LATEST.fetch_add(1, Ordering::AcqRel) + 1;
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        if LATEST.load(Ordering::Acquire) != turn {
+            return;
+        }
+        let prepared = async {
+            let locations = model_locations(&app)?;
+            // The waiting engine keeps about 1 GB, too much for a small PC.
+            if crate::models_host::physical_memory() < 7 << 30
+                || !madi_platform::windows_shell::engine(&locations.bundle_executables).live
+                || !madi_platform::model_assets::fast_size_matches(
+                    &locations.transcription_model(),
+                    madi_core::assets::TRANSCRIPTION,
+                )
+            {
+                return Ok::<_, String>(());
+            }
+            let setup = crate::setup_host::service(&app).await?.snapshot().setup;
+            let glossary = crate::glossary_host::service(&app).await?;
+            let settings = live_settings(&setup, &glossary).await?;
+            service(&app)?.prepare_live(settings);
+            Ok(())
+        };
+        if let Err(error) = prepared.await {
+            madi_platform::diagnostics::note(format_args!("speech model not prepared: {error}"));
+        }
+    });
+}
+#[cfg(any(target_os = "macos", windows))]
+fn missing_model() -> String {
+    let shortcut = if cfg!(windows) { "Ctrl+," } else { "⌘," };
+    format!(
+        "음성 인식 모델이 준비되지 않았어요. 설정({shortcut}) → 모델에서 먼저 다운로드해주세요."
+    )
+}
 pub async fn start_native(
     app: &tauri::AppHandle,
     path: std::path::PathBuf,
@@ -365,10 +447,7 @@ pub async fn start_native(
         .set_glossary(glossary.clone())
         .await
         .map_err(|error| error.to_string())?;
-    #[cfg(target_os = "macos")]
-    let memory = madi_platform::model_presentation::physical_memory();
-    #[cfg(not(target_os = "macos"))]
-    let memory = 0;
+    let memory = crate::models_host::physical_memory();
     let saved_glossary = glossary
         .current()
         .await
@@ -381,9 +460,7 @@ pub async fn start_native(
         &model_locations(app)?.transcription_model(),
         madi_core::assets::TRANSCRIPTION,
     ))
-    .then(|| {
-        "음성 인식 모델이 준비되지 않았어요. 설정(⌘,) → 모델에서 먼저 다운로드해주세요.".to_owned()
-    });
+    .then(missing_model);
     #[cfg(not(any(target_os = "macos", windows)))]
     let admission_error = None;
     worker
@@ -445,7 +522,7 @@ pub async fn live_start(
     if window.label() != "main" {
         return Err("unsupported window".into());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     return tauri::async_runtime::spawn(async move {
         if app.state::<SetupHost>().picker_open.load(Ordering::Acquire) {
             return Ok(app.state::<FilesHost>().snapshot());
@@ -456,13 +533,7 @@ pub async fn live_start(
             return Ok(app.state::<FilesHost>().snapshot());
         }
         let glossary = crate::glossary_host::service(&app).await?;
-        let terms = madi_core::personal_vocabulary::bias_terms(
-            &glossary
-                .current()
-                .await
-                .map_err(|e| e.to_string())?
-                .glossary,
-        );
+        let settings = live_settings(&current.setup, &glossary).await?;
         let worker = service(&app)?;
         worker
             .set_preferences(preferences)
@@ -474,12 +545,7 @@ pub async fn live_start(
             .map_err(|e| e.to_string())?;
         let request = madi_platform::live_session::Request {
             recovery_settings: None,
-            settings: madi_platform::asr_config::LiveSettings::from_setup(
-                &current.setup,
-                madi_platform::model_presentation::physical_memory(),
-                terms,
-            )
-            .map_err(str::to_owned)?,
+            settings,
             capture: madi_core::capture_stream::Configuration::from_settings(
                 &current.settings,
                 &current.setup,
@@ -495,9 +561,14 @@ pub async fn live_start(
             &model_locations(&app)?.transcription_model(),
             madi_core::assets::TRANSCRIPTION,
         ))
-        .then(|| {
-            "음성 인식 모델이 준비되지 않았어요. 설정(⌘,) → 모델에서 먼저 다운로드해주세요."
-                .to_owned()
+        .then(missing_model);
+        #[cfg(windows)]
+        let admission_error = admission_error.or_else(|| {
+            let folder = model_locations(&app).ok()?.bundle_executables;
+            (!madi_platform::windows_shell::engine(&folder).live).then(|| {
+                "이 PC의 프로세서(AVX2 없음)에서는 실시간 녹음을 할 수 없어요. 파일 전사는 사용할 수 있어요."
+                    .to_owned()
+            })
         });
         worker
             .start_live(request, admission_error)
@@ -506,7 +577,7 @@ pub async fn live_start(
     })
     .await
     .map_err(|e| e.to_string())?;
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = app;
         Err("native live capture is not implemented on this platform".into())
@@ -523,7 +594,7 @@ pub async fn live_control(
     if window.label() != "main" {
         return Err("unsupported window".into());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     return tauri::async_runtime::spawn(async move {
         let worker = service(&app)?;
         let current = worker.snapshot();
@@ -549,7 +620,7 @@ pub async fn live_control(
     })
     .await
     .map_err(|e| e.to_string())?;
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = (app, generation, command);
         Err("native live capture is not implemented on this platform".into())
@@ -596,7 +667,7 @@ pub async fn file_leave(
             }
             if !receiver.recv().await.ok_or("confirmation closed without a result")?? { return Ok(worker.snapshot()); }
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if stop { return worker.live_control(generation, LiveControl::Stop).await.map_err(|e|e.to_string()); }
         worker.reset(generation).await.map_err(|e|e.to_string())
     }).await.map_err(|e|e.to_string())?

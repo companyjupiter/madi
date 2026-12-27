@@ -1,4 +1,5 @@
 import type { ModelArtwork, ModelCommand, ModelDownload, ModelSnapshot } from './models';
+import { localized } from './platformText';
 import copy from './model-strings.generated.json';
 import './model-gate.css';
 
@@ -11,7 +12,7 @@ export function ModelGate({ snapshot: s, artwork, language, send }: {
   snapshot: ModelSnapshot; artwork: ModelArtwork; language: Language; send: (command: ModelCommand) => void;
 }) {
   const t = (key: string, values: Record<string, string | number> = {}) => {
-    const template = strings[key]?.[language] ?? key;
+    const template = localized(key, strings[key]?.[language] ?? key, language);
     return template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`));
   };
   function symbol(name: keyof ModelArtwork) {

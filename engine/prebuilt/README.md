@@ -37,3 +37,13 @@ git add engine/prebuilt && git commit
 The script copies the two binaries, requires arm64 + the app's minimum macOS +
 system-only linkage, and rewrites `SHA256SUMS` and `MANIFEST.json`. The builds
 committed on 2026-09-19 are the ones shipped in Madi 0.4.0 (same LC_UUID).
+
+## Windows
+
+`windows/translate-engine.exe` runs either model on Windows x64 with AVX2. It speaks the
+same line protocol, and translates on the CPU or on a Direct3D 11 graphics chip where that
+is faster. It was written for Windows and is not a build of `sovereignLLM`, but the same
+applies to it: the source is not here, and [`LICENSE.md`](LICENSE.md) covers it.
+`scripts/prepare_windows_cpu.py` refuses a file that does not match `windows/SHA256SUMS`, and
+puts the license into the package. CI compares its graphics code with its CPU code on an
+invented model. The Mac's update script does not touch this folder.

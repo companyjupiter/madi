@@ -1847,6 +1847,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-nspanel",
+ "tokio",
 ]
 
 [[package]]
@@ -1869,6 +1870,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "tokio",
+ "windows",
  "windows-sys 0.61.2",
 ]
 

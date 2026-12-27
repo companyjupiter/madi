@@ -37,7 +37,7 @@ the current parity harness is debug-only and not a product distribution.
 
 | Component | Use | License |
 |---|---|---|
-| **DNA3.0-2B / 4B** (dnotitia; Qwen3.5-2B / 4B base) — translation + summary/Q&A | downloaded GGUF · `Contents/MacOS/translate-engine-{2b,4b}` | Apache-2.0 (§A) |
+| **DNA3.0-2B / 4B** (dnotitia; Qwen3.5-2B / 4B base) — translation + summary/Q&A | downloaded GGUF · `Contents/MacOS/translate-engine-{2b,4b}` (Windows: `translate-engine.exe`) | Apache-2.0 (§A) |
 | **WeSpeaker** ResNet34 (diarization) | `metal/diar_resnet.zig`, `assets/resnet34_diar.bin` | Apache-2.0 (§A) · pretrained weights CC BY 4.0 (§E) |
 | **OpenAI Whisper** large-v3-turbo (transcription) | `metal/transcribe.zig`, `encoder.zig`, `decoder.zig`, `mel.zig` | MIT (§B) |
 | **Silero VAD** (voice-activity detection) | `assets/silero_vad.bin` | MIT (§C) |

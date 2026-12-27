@@ -43,7 +43,7 @@ test('the first-screen button is labelled in all three interface languages', () 
   }
 });
 
-test('nothing is shown without a workspace, as on Windows', () => {
+test('nothing is shown without a workspace', () => {
   assert.equal(render({ open: true }, null), '');
 });
 

@@ -109,7 +109,18 @@ impl Workspace {
                             .as_secs_f64(),
                     )
                 }
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(windows)]
+                {
+                    workspace_scan::portable::statistics(
+                        nodes,
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs_f64(),
+                        &workspace_scan::portable::native_calendar(),
+                    )
+                }
+                #[cfg(not(any(target_os = "macos", windows)))]
                 {
                     let _ = nodes;
                     Stats::default()
@@ -232,8 +243,20 @@ pub fn total_words_label(value: usize) -> String {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        value.to_string()
+        grouped(value)
     }
+}
+#[cfg(any(not(target_os = "macos"), test))]
+fn grouped(value: usize) -> String {
+    let digits = value.to_string();
+    let mut label = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            label.push(',');
+        }
+        label.push(digit);
+    }
+    label
 }
 fn folder_name(folder: &Path) -> String {
     #[cfg(target_os = "macos")]
@@ -432,6 +455,17 @@ impl Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn word_totals_are_grouped_by_thousands() {
+        for (value, label) in [
+            (0, "0"),
+            (999, "999"),
+            (1000, "1,000"),
+            (1234567, "1,234,567"),
+        ] {
+            assert_eq!(grouped(value), label);
+        }
+    }
     use std::time::Duration;
     async fn ready(workspace: &Workspace) -> Snapshot {
         tokio::time::timeout(Duration::from_secs(5), async {

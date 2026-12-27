@@ -254,6 +254,9 @@ impl<T> Scheduler<T> {
         self.latest = None;
         self.building.clear();
     }
+    pub fn in_flight(&self) -> bool {
+        self.in_flight
+    }
     /// When each word of the last completed preview was spoken, in session time.
     pub fn times(&self) -> &[f64] {
         &self.times

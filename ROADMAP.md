@@ -21,7 +21,7 @@ are the source of truth for work in progress.
 
 ## Later / research
 
-- live transcription, speaker labels, export and translation on Windows
+- compressed audio and video files, and line playback, on Windows
 - a Linux version, without weakening the macOS experience
 - broader model and hardware coverage backed by measured quality and memory gates
 - contributor-friendly benchmark corpora and reproducible performance reports

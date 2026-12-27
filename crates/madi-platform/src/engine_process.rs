@@ -1,7 +1,11 @@
 //! Token-tagged ASR process transport. Only trusted Rust configuration can spawn
 //! it; this is not a frontend shell command or the complete session executor.
+use crate::diagnostics;
 use madi_core::session::Token;
-use madi_protocol::stream::{EventStream, Output};
+use madi_protocol::{
+    stream::{EventStream, Output},
+    transcribe,
+};
 use std::{
     collections::{BTreeMap, VecDeque},
     ffi::OsString,
@@ -21,8 +25,13 @@ use tokio::{
     time::Instant,
 };
 
+/// Set when an engine died on its own. A broken graphics driver is the likely
+/// reason, so later engines of this app run stay on the CPU.
+static CRASHED: AtomicBool = AtomicBool::new(false);
+
 /// Paths and environment resolved by the native host, never deserialized from
 /// UI messages. EVENTS_FILE is always replaced with an adapter-owned path.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Launch {
     pub executable: PathBuf,
     pub arguments: Vec<OsString>,
@@ -61,6 +70,7 @@ pub struct EngineProcess {
     input_closed: AtomicBool,
     task: Option<JoinHandle<io::Result<()>>>,
     events_path: PathBuf,
+    token: Token,
 }
 
 impl EngineProcess {
@@ -90,9 +100,18 @@ impl EngineProcess {
         }
         // This path is owned regardless of configuration/environment overrides.
         command.env("EVENTS_FILE", &events_path);
+        if cfg!(windows) && CRASHED.load(Ordering::Acquire) {
+            diagnostics::note(format_args!("graphics off after an engine crash"));
+            command.env("MADI_GRAPHICS", "off");
+        }
         #[cfg(windows)]
-        command.creation_flags(0x08000000); // CREATE_NO_WINDOW: no console flash.
-        let child = command.spawn()?;
+        command.creation_flags(crate::windows_shell::ENGINE_FLAGS);
+        let child = command.spawn().inspect_err(|error| {
+            diagnostics::note(format_args!("speech engine did not start: {error}"))
+        })?;
+        #[cfg(windows)]
+        crate::windows_shell::full_speed(&child);
+        diagnostics::note(format_args!("speech engine started"));
         let (commands, control) = mpsc::unbounded_channel();
         let (output, events) = mpsc::unbounded_channel();
         let task = tokio::spawn(supervise(child, token, scratch, control, output));
@@ -102,6 +121,7 @@ impl EngineProcess {
             input_closed: AtomicBool::new(false),
             task: Some(task),
             events_path,
+            token,
         })
     }
 
@@ -143,7 +163,11 @@ impl EngineProcess {
     }
 
     pub async fn next(&mut self) -> Option<Message> {
-        self.events.recv().await
+        let message = self.events.recv().await?;
+        Some(Message {
+            token: self.token,
+            ..message
+        })
     }
 
     /// Wait for the child, stdout tail and owned-file cleanup. Output remains
@@ -157,6 +181,14 @@ impl EngineProcess {
         // not detach supervision or make the next wait report premature success.
         self.task.take();
         result.map_err(io::Error::other)?
+    }
+
+    /// Hands a process that was started early to the session that will use it.
+    pub fn adopt(&mut self, token: Token) {
+        self.token = token;
+    }
+    pub fn running(&self) -> bool {
+        self.task.as_ref().is_some_and(|task| !task.is_finished())
     }
 
     pub fn events_path(&self) -> &Path {
@@ -316,7 +348,15 @@ async fn supervise(
                             capabilities = current;
                             emit(Event::Capabilities(capabilities.clone()));
                         }
-                        for event in parsed { emit(Event::Protocol(event)); }
+                        for event in parsed {
+                            match &event {
+                                Output::Stdout(transcribe::Event::Other(line)) if diagnostics::engine_timing(line) =>
+                                    diagnostics::note(format_args!("speech engine {line}")),
+                                Output::Stdout(transcribe::Event::Ready) => diagnostics::note(format_args!("speech engine ready")),
+                                _ => {}
+                            }
+                            emit(Event::Protocol(event));
+                        }
                     }
                     Err(error) => {
                         fault("read stdout", error);
@@ -349,10 +389,15 @@ async fn supervise(
             }
         }
     }
-    for event in parser.finish(
-        exit_code(status.expect("exit status before finish")),
-        || events.read_appended(),
-    ) {
+    let code = exit_code(status.expect("exit status before finish"));
+    diagnostics::note(format_args!(
+        "speech engine ended{}, code {code:#x}",
+        if terminating { " as asked" } else { "" }
+    ));
+    if !terminating && code != 0 {
+        CRASHED.store(true, Ordering::Release);
+    }
+    for event in parser.finish(code, || events.read_appended()) {
         emit(Event::Protocol(event));
     }
     drop(stdout);

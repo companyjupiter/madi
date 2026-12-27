@@ -11,8 +11,20 @@ pub(super) struct LivePreview {
     pub labelled: bool,
     enabled: bool,
     source: SourceGate,
+    /// When the running preview was sent, and when the next one may be.
+    sent: Option<Instant>,
+    resume: Option<Instant>,
     /// When each word behind `Snapshot::partial` was spoken.
     times: Vec<f64>,
+}
+/// A sentence that just ended waits for the running preview. A fast engine
+/// never notices; a slow one leaves a third of its time to finished sentences.
+fn pause_after(cost: Duration) -> Duration {
+    if cost < Duration::from_millis(700) {
+        Duration::ZERO
+    } else {
+        cost / 2
+    }
 }
 impl LivePreview {
     pub fn new(enabled: bool, language_selected: bool) -> Self {
@@ -26,6 +38,8 @@ impl LivePreview {
             segments_pending: 0,
             labelled: false,
             source: SourceGate::default(),
+            sent: None,
+            resume: None,
             times: Vec::new(),
         }
     }
@@ -46,6 +60,7 @@ impl Worker {
         preview.scheduler.set_admitted(
             self.state.phase == ViewPhase::Recording
                 && preview.segments_pending == 0
+                && preview.resume.is_none_or(|at| Instant::now() >= at)
                 && (!self.translations.dna_busy || aged)
                 && !self.closing,
         );
@@ -64,6 +79,7 @@ impl Worker {
             {
                 Ok(true) => {
                     preview.scheduler.submitted(forced);
+                    preview.sent = Some(Instant::now());
                     self.translations.last_preview_admit = Some(Instant::now());
                 }
                 Ok(false) => {
@@ -109,7 +125,15 @@ impl Worker {
         let Some(preview) = &mut self.live_preview else {
             return false;
         };
-        if let Some(text) = preview.scheduler.consume(event) {
+        let running = preview.scheduler.in_flight();
+        let consumed = preview.scheduler.consume(event);
+        if running
+            && !preview.scheduler.in_flight()
+            && let Some(sent) = preview.sent.take()
+        {
+            preview.resume = Some(Instant::now() + pause_after(sent.elapsed()));
+        }
+        if let Some(text) = consumed {
             if let Some(text) = text {
                 let times = preview.scheduler.times().to_vec();
                 self.live_partial(text, times);
@@ -137,5 +161,15 @@ impl Worker {
             _ => (),
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_slow_previews_are_spaced_out() {
+        assert_eq!(pause_after(Duration::from_millis(450)), Duration::ZERO);
+        assert_eq!(pause_after(Duration::from_secs(2)), Duration::from_secs(1));
     }
 }

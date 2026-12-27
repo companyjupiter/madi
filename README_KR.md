@@ -22,8 +22,7 @@
   <a href="LICENSE"><img alt="라이선스 Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-Mac에서는 회의를 실시간으로 받아쓰고, 화자를 구분하고, 번역하고 요약합니다. Windows에서는
-WAV 파일을 단어별 시각과 함께 전사합니다. 두 버전은 하나의 [Tauri](https://tauri.app) 앱이며
+Mac과 Windows PC에서 회의를 실시간으로 받아쓰고, 화자를 구분하고, 번역하고 요약합니다. 두 버전은 하나의 [Tauri](https://tauri.app) 앱이며
 같은 Whisper large-v3-turbo 모델을 씁니다.
 
 ## 지원 플랫폼
@@ -34,12 +33,13 @@ WAV 파일을 단어별 시각과 함께 전사합니다. 두 버전은 하나�
 | 받는 방법 | [내려받기](https://github.com/companyjupiter/madi/releases/latest) 또는 Homebrew, Apple 공증 완료 | [소스에서 빌드](#windows), 설치 파일은 아직 없음 |
 | 파일 전사 | 오디오, 영상 | WAV(PCM, float) |
 | 단어 타임스탬프, 언어 자동 감지 | ✓ | ✓ |
-| 실시간 전사(마이크, 시스템 오디오) | ✓ | — |
-| 화자 구분 | ✓ | — |
-| 내보내기, 자동 저장 | ✓ | — (줄 단위 복사) |
-| 번역, 요약 | ✓ | — |
+| 실시간 전사(마이크, 시스템 오디오) | ✓ | ✓ |
+| 화자 구분 | ✓ | ✓ |
+| 자동 저장, 지난 회의, 내보내기 | ✓ | ✓ |
+| 번역, 요약 | ✓ | ✓ |
+| 줄 단위 오디오 재생 | ✓ | — |
 | 앱 안에서 업데이트 | ✓ | — |
-| 실행 장치 | Metal GPU | CPU. Intel·AMD GPU가 더 빠르면 GPU |
+| 실행 장치 | Metal GPU | CPU(AVX2). 내장·외장 그래픽이 더 빠르면 음성 인식과 번역은 그래픽 |
 
 Windows 버전은 CI에서 테스트하지만, 여러 실제 PC에서는 아직 확인하지 않았습니다. 다음 계획은
 [로드맵](ROADMAP.md)에 있습니다. Linux 버전은 시작하지 않았습니다.
@@ -74,8 +74,8 @@ ZIP이나 설치 프로그램을 만듭니다. 코드 서명이 없어 Windows �
 
 1. ZIP 전체를 풀고 **Madi.exe**를 열거나, 설치 프로그램을 실행합니다. ZIP에는 Microsoft
    WebView2 Runtime이 필요하고, 설치 프로그램은 없을 때 함께 설치합니다.
-2. 음성·화자 모델(약 975 MB)을 한 번 내려받습니다.
-3. WAV 파일을 열고 전사를 시작합니다. **상세**를 누르면 단어마다 시작과 끝 시각이 보입니다.
+2. 음성·화자 모델(약 975 MB)을 한 번 내려받습니다. 번역이 필요하면 번역 모델도 받습니다.
+3. 녹음을 시작하거나 WAV 파일을 엽니다.
 
 나머지는 설명서의 [Windows에서 쓰기](docs/manual/ko/08-windows.md)에 있습니다.
 
@@ -135,8 +135,8 @@ cd apps/desktop && npm ci && npm run test:ui
 | 앱 호스트 | `apps/desktop/src-tauri` | Tauri 창, 메뉴, 명령 |
 | 공통 로직 | `crates/` | `madi-core`는 전사문 규칙, `madi-platform`은 운영체제 연동, `madi-protocol`은 엔진 출력 해석 |
 | Mac 음성 엔진 | `engine/metal` | Zig와 Metal, 화자 구분 포함 |
-| Windows 음성 엔진 | `engine/cpu` | Zig와 C++. CPU는 OpenBLAS, Intel·AMD GPU는 DirectCompute |
-| 번역 엔진 | `engine/prebuilt` | Mac 전용, 바이너리로 제공 |
+| Windows 음성 엔진 | `engine/cpu` | Mac 엔진과 같은 Zig 소스에 CPU 백엔드(`engine/metal/cpu_backend.zig`)와 인코더용 Direct3D 11 셰이더. 오디오 파일을 여는 부분은 이전 C++ 엔진 |
+| 번역 엔진 | `engine/prebuilt` | Mac과 Windows용, 바이너리로 제공 |
 | 1.0.0 이전 | `apps/macos` | 더는 배포하지 않는 SwiftUI 앱과, 지금도 Mac 앱을 배포하는 스크립트 |
 
 음성 엔진은 별도 프로세스로 실행됩니다. M4 Pro에서 Mac 엔진의 최대 메모리는 1.05 GB이고,
@@ -167,8 +167,8 @@ Madi 자체 코드는 1.0.0부터 [Apache License 2.0](LICENSE)입니다. 0.4.0�
 AGPL-3.0-only로 유지되고, 그 이전 리비전에는 라이선스가 없습니다. 이 라이선스는 “Madi”라는 이름,
 로고, 앱 아이콘에는 적용되지 않습니다.
 
-Mac 앱에 든 번역 엔진은 별도의 [무료 바이너리 라이선스](engine/prebuilt/LICENSE.md)를 따르는 별개
-프로그램입니다. 그래서 Mac용 배포 파일 전체가 오픈소스는 아닙니다. 정확한 경계는
+앱에 든 번역 엔진은 별도의 [무료 바이너리 라이선스](engine/prebuilt/LICENSE.md)를 따르는 별개
+프로그램입니다. 그래서 배포 파일 전체가 오픈소스는 아닙니다. 정확한 경계는
 [docs/PROVENANCE.md](docs/PROVENANCE.md)에 있습니다.
 
 Madi는 OpenAI Whisper(MIT), WeSpeaker(Apache-2.0, 가중치 CC BY 4.0), Silero VAD(MIT), pyannote

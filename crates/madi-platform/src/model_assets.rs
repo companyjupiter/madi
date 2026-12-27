@@ -35,11 +35,19 @@ impl Locations {
         self.support.join(variant.asset().name)
     }
     pub fn translation_engine(&self, variant: TranslationVariant) -> Option<PathBuf> {
-        let path = self.bundle_executables.join(format!(
-            "{}{}",
-            variant.engine_name(),
-            std::env::consts::EXE_SUFFIX
-        ));
+        // The Windows engine reads the model size from the file it is given.
+        let name = if cfg!(windows) {
+            "translate-engine"
+        } else {
+            variant.engine_name()
+        };
+        let path = self
+            .bundle_executables
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+        #[cfg(windows)]
+        if !crate::windows_shell::modern_processor() {
+            return None;
+        }
         path.exists().then_some(path)
     }
     pub fn translation_available(&self, variant: TranslationVariant) -> bool {

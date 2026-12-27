@@ -1,0 +1,639 @@
+//! Runs the Whisper encoder on the graphics chip when that is faster than the
+//! CPU, and the live speaker model beside it, which has the same layers with
+//! rotary positions. Weights stay on the chip, so one window costs one upload
+//! and one read.
+//!
+//! Integrated and external chips take the same path but qualify differently:
+//! an integrated chip borrows system memory, an external one must hold the model
+//! in its own. Every candidate then encodes one real layer. It has to agree with
+//! the CPU and beat it, whatever its maker or driver. `device.h` is the only
+//! part that knows the graphics API.
+const std = @import("std");
+const builtin = @import("builtin");
+const whisper = @import("whisper");
+const enc = whisper.encoder;
+const host = whisper.host;
+const speaker = whisper.nemotron;
+const cpu = whisper.cpu;
+const D = enc.D;
+const MLP = enc.MLP;
+const gpa = std.heap.page_allocator;
+export const madi_encoder_hlsl: [*:0]const u8 = @embedFile("encoder.hlsl");
+
+const Info = extern struct {
+    name: [256]u8,
+    driver: u64,
+    dedicated: u64,
+    shared: u64,
+    integrated: u32,
+};
+const Device = opaque {};
+const Buffer = opaque {};
+const Shader = opaque {};
+extern fn madi_gfx_list(out: [*]Info, max: u32) u32;
+extern fn madi_gfx_open(index: u32) ?*Device;
+extern fn madi_gfx_close(device: *Device) void;
+extern fn madi_gfx_compile(entry: [*:0]const u8, shape: *const [4]u32, half: u32, bytes: *u32) ?[*]u8;
+extern fn madi_gfx_free(data: *anyopaque) void;
+extern fn madi_gfx_shader(device: *Device, code: [*]const u8, bytes: u32) ?*Shader;
+extern fn madi_gfx_shader_free(shader: *Shader) void;
+extern fn madi_gfx_buffer(device: *Device, bytes: u32, stride: u32, data: ?*const anyopaque) ?*Buffer;
+extern fn madi_gfx_buffer_free(buffer: *Buffer) void;
+extern fn madi_gfx_write(device: *Device, buffer: *Buffer, data: *const anyopaque, bytes: u32) void;
+extern fn madi_gfx_read(device: *Device, buffer: *Buffer, data: *anyopaque, bytes: u32) u32;
+extern fn madi_gfx_run(device: *Device, shader: *Shader, args: *const [8]u32, inputs: *const [4]?*Buffer, outputs: *const [2]?*Buffer, x: u32, y: u32) void;
+extern fn madi_gfx_flush(device: *Device) void;
+extern fn madi_gfx_error() [*:0]const u8;
+
+const Shape = struct { size: [4]u32, half: bool };
+/// GR, GC, RB, CB of encoder.hlsl. A tile is GR * RB rows by GC * CB * 4
+/// columns. Wide tiles read the input from memory half as often.
+const shapes = [_]Shape{
+    .{ .size = .{ 16, 8, 4, 2 }, .half = false },
+    .{ .size = .{ 16, 16, 4, 1 }, .half = false },
+    .{ .size = .{ 8, 8, 8, 2 }, .half = false },
+    .{ .size = .{ 16, 8, 4, 2 }, .half = true },
+    .{ .size = .{ 8, 8, 8, 2 }, .half = true },
+    .{ .size = .{ 8, 16, 8, 2 }, .half = false },
+    .{ .size = .{ 8, 16, 8, 2 }, .half = true },
+    .{ .size = .{ 8, 8, 8, 4 }, .half = true },
+};
+/// Long enough for the chip to reach its working clock, short enough to repeat.
+const SAMPLE_ROWS = 576;
+const GiB = 1 << 30;
+
+/// Compiling takes Windows seconds, so the bytecode is kept for the next start.
+fn compiled(device: *Device, entry: [:0]const u8, shape: Shape) !*Shader {
+    var hash: std.hash.Wyhash = .init(1);
+    for ([_][]const u8{ std.mem.span(madi_encoder_hlsl), entry, std.mem.asBytes(&shape.size), &.{@intFromBool(shape.half)} }) |part| hash.update(part);
+    var buffer: [32]u8 = undefined;
+    const name = std.fmt.bufPrint(&buffer, "shader-{x:0>16}.bin", .{hash.final()}) catch unreachable;
+    var path: [1024]u8 = undefined;
+    if (folder(&path, name)) |file| if (host.readFile(u8, gpa, file, 1 << 22)) |code| {
+        defer gpa.free(code);
+        if (madi_gfx_shader(device, code.ptr, @intCast(code.len))) |shader| return shader;
+    } else |_| {};
+    var timer = host.Timer.start();
+    var bytes: u32 = 0;
+    const code = madi_gfx_compile(entry, &shape.size, @intFromBool(shape.half), &bytes) orelse return error.Shader;
+    defer madi_gfx_free(code);
+    note("compiled {s} {any}{s} in {d:.0} ms\n", .{ entry, shape.size, if (shape.half) " half" else "", ms(timer.read()) });
+    save(name, code[0..bytes]);
+    return madi_gfx_shader(device, code, bytes) orelse error.Shader;
+}
+
+const Weights = struct { q: *Buffer, scales: *Buffer, params: *Buffer };
+const Scratch = struct { x: *Buffer, ln: *Buffer, qkv: *Buffer, ao: *Buffer, mo: *Buffer, mh: *Buffer };
+/// Layers on the chip: `d` wide, heads of 64, MLP of 4 `d`.
+const Network = struct {
+    d: u32 = D,
+    layers: [@max(enc.ENL, speaker.N_LAYERS)]Weights = undefined,
+    loaded: usize = 0,
+    /// Cosines and sines for every row, when positions are rotary.
+    rotary: ?*Buffer = null,
+};
+
+const Encoder = struct {
+    device: *Device,
+    gemm: *Shader,
+    norm: *Shader,
+    attention: *Shader,
+    rope: ?*Shader = null,
+    shape: Shape,
+    words: Network = .{},
+    speakers: Network = .{ .d = speaker.state.D },
+    scratch: ?Scratch = null,
+
+    fn open(index: u32) !Encoder {
+        const device = madi_gfx_open(index) orelse return error.Device;
+        errdefer madi_gfx_close(device);
+        const norm = try compiled(device, "norm", shapes[0]);
+        errdefer madi_gfx_shader_free(norm);
+        const attention = try compiled(device, "attention", shapes[0]);
+        errdefer madi_gfx_shader_free(attention);
+        const gemm = try compiled(device, "gemm", shapes[0]);
+        return .{ .device = device, .gemm = gemm, .norm = norm, .attention = attention, .shape = shapes[0] };
+    }
+    fn close(s: *Encoder) void {
+        s.unload(&s.words);
+        s.unload(&s.speakers);
+        if (s.scratch) |t| for ([_]*Buffer{ t.x, t.ln, t.qkv, t.ao, t.mo, t.mh }) |b| madi_gfx_buffer_free(b);
+        for ([_]*Shader{ s.gemm, s.norm, s.attention }) |shader| madi_gfx_shader_free(shader);
+        if (s.rope) |shader| madi_gfx_shader_free(shader);
+        madi_gfx_close(s.device);
+    }
+    fn use(s: *Encoder, shape: Shape) !void {
+        const next = try compiled(s.device, "gemm", shape);
+        madi_gfx_shader_free(s.gemm);
+        s.gemm = next;
+        s.shape = shape;
+    }
+    fn unload(_: *Encoder, net: *Network) void {
+        for (net.layers[0..net.loaded]) |l| for ([_]*Buffer{ l.q, l.scales, l.params }) |b| madi_gfx_buffer_free(b);
+        net.loaded = 0;
+        if (net.rotary) |b| madi_gfx_buffer_free(b);
+        net.rotary = null;
+    }
+    fn buffer(s: *Encoder, bytes: usize, stride: u32, data: ?*const anyopaque) !*Buffer {
+        return madi_gfx_buffer(s.device, @intCast(bytes), stride, data) orelse error.Memory;
+    }
+
+    /// Joins the projections of a layer. `gemm` finds each by its offset.
+    fn load(s: *Encoder, net: *Network, layers: []const enc.Layer, lnp_w: [*]const f32, lnp_b: [*]const f32) !void {
+        const d: usize = net.d;
+        const q = try gpa.alloc(i8, Q_SQUARES * d * d);
+        defer gpa.free(q);
+        const scales = try gpa.alloc(f16, q.len / 32);
+        defer gpa.free(scales);
+        const params = try gpa.alloc(f32, P_ROWS * d);
+        defer gpa.free(params);
+        while (net.loaded < layers.len) {
+            const l = layers[net.loaded];
+            var at: usize = 0;
+            for ([_]?enc.Q8{ l.qkv_w, l.o_w, l.m0_w, l.m2_w }, [_]usize{ 3, 1, 4, 4 }) |weight, squares| {
+                const w = weight orelse return error.Weights;
+                const n = squares * d * d;
+                @memcpy(q[at..][0..n], w.qs[0..n]);
+                @memcpy(scales[at / 32 ..][0 .. n / 32], w.scales[0 .. n / 32]);
+                at += n;
+            }
+            at = 0;
+            // The norm that follows this layer belongs to the next one.
+            const next = net.loaded + 1;
+            const after = if (next < layers.len) .{ layers[next].aln_w, layers[next].aln_b } else .{ lnp_w, lnp_b };
+            for ([_][*]const f32{ l.aln_w, l.aln_b, l.q_b, l.k_b, l.v_b, l.o_b, l.mln_w, l.mln_b, l.m0_b, l.m2_b, after[0], after[1] }, [_]usize{ 1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1 }) |values, squares| {
+                @memcpy(params[at..][0 .. squares * d], values[0 .. squares * d]);
+                at += squares * d;
+            }
+            const a = try s.buffer(q.len, 16, q.ptr);
+            errdefer madi_gfx_buffer_free(a);
+            const b = try s.buffer(scales.len * 2, 4, scales.ptr);
+            errdefer madi_gfx_buffer_free(b);
+            net.layers[net.loaded] = .{ .q = a, .scales = b, .params = try s.buffer(params.len * 4, 16, params.ptr) };
+            net.loaded += 1;
+        }
+    }
+    /// The speaker model differs in width, positions and the lack of a bias
+    /// for queries, keys and values.
+    fn loadSpeakers(s: *Encoder, model: *const speaker.Model) !void {
+        const none: [speaker.state.D]f32 = @splat(0);
+        const zero = @constCast(&none);
+        var layers: [speaker.N_LAYERS]enc.Layer = undefined;
+        for (&layers, &model.layers) |*to, l| to.* = .{
+            .aln_w = l.norm1.gamma, .aln_b = l.norm1.beta,
+            .qkv_w = .{ .qs = l.qkv.qs, .scales = l.qkv.scales },
+            .q_b = zero, .k_b = zero, .v_b = zero,
+            .o_w = .{ .qs = l.out.qs, .scales = l.out.scales }, .o_b = l.out_bias,
+            .mln_w = l.norm2.gamma, .mln_b = l.norm2.beta,
+            .m0_w = .{ .qs = l.ff1.qs, .scales = l.ff1.scales }, .m0_b = l.ff1_bias,
+            .m2_w = .{ .qs = l.ff2.qs, .scales = l.ff2.scales }, .m2_b = l.ff2_bias,
+        };
+        const table = try gpa.alloc([2][32]f32, model.max_frames);
+        defer gpa.free(table);
+        for (table, 0..) |*row, t| for (0..32) |j| {
+            row[0][j] = model.rot[t * 32 + j][0];
+            row[1][j] = model.rot[t * 32 + j][1];
+        };
+        s.rope = try compiled(s.device, "rope", shapes[0]);
+        s.speakers.rotary = try s.buffer(table.len * 256, 16, table.ptr);
+        try s.load(&s.speakers, &layers, model.final_norm.gamma, model.final_norm.beta);
+    }
+    fn reserve(s: *Encoder) !Scratch {
+        if (s.scratch) |ready| return ready;
+        const row = enc.ENC_SEQ * D * 4;
+        const t: Scratch = .{
+            .x = try s.buffer(row, 16, null),
+            .ln = try s.buffer(row, 16, null),
+            .qkv = try s.buffer(3 * row, 16, null),
+            .ao = try s.buffer(row, 16, null),
+            .mo = try s.buffer(row, 16, null),
+            .mh = try s.buffer(4 * row, 16, null),
+        };
+        s.scratch = t;
+        return t;
+    }
+
+    /// Offsets of `load`, in the units of the shader.
+    const P = struct {
+        const aln = 0;
+        const qkv = 2;
+        const o = 5;
+        const mln = 6;
+        const m0 = 8;
+        const m2 = 12;
+        const next = 13;
+    };
+    fn run(s: *Encoder, net: *const Network, x: [*]const f32, seq: u32, out: [*]f32) !void {
+        const t = try s.reserve();
+        const d = net.d;
+        madi_gfx_write(s.device, t.x, x, seq * d * 4);
+        s.normalize(t, null, net.layers[0], seq, d, 0, P.aln);
+        for (net.layers[0..net.loaded]) |l| {
+            s.multiply(t.ln, l, t.qkv, seq, 3 * d, d, d, 0, P.qkv, 1);
+            if (net.rotary) |table| madi_gfx_run(s.device, s.rope.?, &.{ seq, d, 0, 0, 0, 0, 0, 0 }, &.{ table, null, null, null }, &.{ t.qkv, null }, d / 256, seq);
+            madi_gfx_run(s.device, s.attention, &.{ seq, d, 0, 0, 0, 0, 0, 0 }, &.{ t.qkv, null, null, null }, &.{ t.ao, null }, d / 64, (seq + 31) / 32);
+            s.multiply(t.ao, l, t.mo, seq, d, d, d, 3, 0, 0);
+            s.normalize(t, t.mo, l, seq, d, P.o, P.mln);
+            s.multiply(t.ln, l, t.mh, seq, 4 * d, d, d, 4, P.m0, 3);
+            s.multiply(t.mh, l, t.mo, seq, d, 4 * d, d, 8, 0, 0);
+            s.normalize(t, t.mo, l, seq, d, P.m2, P.next);
+            // Hands work over in small pieces, so the screen stays responsive.
+            madi_gfx_flush(s.device);
+        }
+        if (madi_gfx_read(s.device, t.ln, out, seq * d * 4) == 0) return error.Lost;
+    }
+    fn multiply(s: *Encoder, in: *Buffer, l: Weights, out: *Buffer, m: u32, n: u32, k: u32, d: u32, square: u32, bias: u32, flags: u32) void {
+        const g = s.shape.size;
+        const rows = g[0] * g[2];
+        const cols = g[1] * g[3] * 4;
+        const at = square * d * d;
+        madi_gfx_run(s.device, s.gemm, &.{ m, n, k, at / 16, at / 32, bias * d / 4, flags, 0 }, &.{ in, l.params, l.q, l.scales }, &.{ out, null }, (n + cols - 1) / cols, (m + rows - 1) / rows);
+    }
+    fn normalize(s: *Encoder, t: Scratch, add: ?*Buffer, l: Weights, seq: u32, d: u32, bias: u32, gain: u32) void {
+        madi_gfx_run(s.device, s.norm, &.{ seq, d, 0, 0, bias * d / 4, gain * d / 4, @intFromBool(add != null), 0 }, &.{ add orelse t.mo, l.params, null, null }, &.{ t.x, t.ln }, @min(seq, 1024), (seq + 1023) / 1024);
+    }
+};
+const Q_SQUARES = 12; // weights of a layer, in d x d
+const P_ROWS = 15; // biases and norms of a layer, in d
+
+var active: ?Encoder = null;
+var windows: usize = 0;
+var spent: u64 = 0; // nanoseconds in those windows
+var spent_rows: u64 = 0; // encoder rows in those windows
+var fastest_row: f64 = std.math.inf(f64); // nanoseconds a row, best and worst window
+var slowest_row: f64 = 0;
+var report: std.ArrayList(u8) = .empty;
+
+fn note(comptime format: []const u8, args: anytype) void {
+    report.print(gpa, format, args) catch {};
+}
+
+const Sample = struct {
+    x: []f32,
+    expected: []f32,
+    result: []f32,
+    cpu_ns: u64,
+
+    fn init(kernels: enc.Kernels, layer: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32) !Sample {
+        const n = SAMPLE_ROWS * D;
+        const s: Sample = .{ .x = try gpa.alloc(f32, n), .expected = try gpa.alloc(f32, n), .result = try gpa.alloc(f32, n), .cpu_ns = 0 };
+        var random = std.Random.DefaultPrng.init(107);
+        const work = try gpa.alloc(f32, n);
+        defer gpa.free(work);
+        const half = try gpa.alloc(f16, 11 * n);
+        defer gpa.free(half);
+        const scratch: enc.Scratch = .{ .x_ln = half.ptr, .qkv = half.ptr + n, .ao = half.ptr + 4 * n, .mo = half.ptr + 5 * n, .mh = half.ptr + 6 * n, .wdq = undefined, .wdq2 = undefined };
+        const out = half.ptr + 10 * n;
+        for (s.x) |*v| v.* = random.random().floatNorm(f32);
+        // The chip multiplies floats, so it is held against floats. The time to
+        // beat is that of the 8-bit product, which rounds more.
+        @memcpy(work, s.x);
+        cpu.exact = true;
+        defer cpu.exact = false;
+        try enc.forwardCpu(kernels, layer, lnp_w, lnp_b, work.ptr, out, s.expected.ptr, scratch, 1, SAMPLE_ROWS);
+        cpu.exact = false;
+        var best: u64 = std.math.maxInt(u64);
+        for (0..4) |_| {
+            @memcpy(work, s.x);
+            var timer = host.Timer.start();
+            try enc.forwardCpu(kernels, layer, lnp_w, lnp_b, work.ptr, out, s.result.ptr, scratch, 1, SAMPLE_ROWS);
+            best = @min(best, timer.read());
+        }
+        var copy = s;
+        copy.cpu_ns = best;
+        return copy;
+    }
+    fn deinit(s: Sample) void {
+        for ([_][]f32{ s.x, s.expected, s.result }) |v| gpa.free(v);
+    }
+    /// Mean difference from the CPU, relative to the mean value.
+    fn difference(s: Sample) f64 {
+        var off: f64 = 0;
+        var size: f64 = 0;
+        for (s.expected, s.result) |a, b| {
+            off += @abs(a - b);
+            size += @abs(a);
+        }
+        return off / size;
+    }
+    /// Nanoseconds for one layer without the transfers around the 32 layers.
+    fn measure(s: Sample, e: *Encoder) !u64 {
+        try e.run(&e.words, s.x.ptr, SAMPLE_ROWS, s.result.ptr); // compiles and warms up
+        // NaN fails this comparison too.
+        if (!(s.difference() < 0.001)) return error.WrongResult;
+        var best: u64 = std.math.maxInt(u64);
+        for (0..3) |_| {
+            var timer = host.Timer.start();
+            try e.run(&e.words, s.x.ptr, SAMPLE_ROWS, s.result.ptr);
+            best = @min(best, timer.read());
+        }
+        return best;
+    }
+};
+
+const Mode = enum { auto, off, integrated, external };
+/// Which chips may be tried. The model needs about 0.75 GB beside the display.
+fn qualifies(info: Info, mode: Mode) bool {
+    const kind: Mode = if (info.integrated != 0) .integrated else .external;
+    if (mode != .auto and mode != kind) return false;
+    return if (kind == .integrated) info.shared + info.dedicated >= 2 * GiB else info.dedicated >= 3 * GiB / 2;
+}
+
+pub const accelerator: enc.Accelerator = .{ .start = start, .encode = encode };
+
+/// True once `active` holds the whole model. Until then the CPU encodes.
+var available: std.atomic.Value(bool) = .init(false);
+/// Windows the engine has begun, so that a measurement can avoid them.
+var begun: std.atomic.Value(u32) = .init(0);
+
+/// Returns at once: a meeting must never wait for shaders or measurements.
+fn start(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32, speakers: ?*speaker.Model) void {
+    if (speakers != null) speaker.accelerator = encodeSpeakers;
+    const thread = std.Thread.spawn(.{}, prepare, .{ kernels, layers, lnp_w, lnp_b, speakers }) catch return;
+    thread.detach();
+}
+
+/// Picks the processor for the encoder. Never fails: the CPU is the fallback.
+fn prepare(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32, speakers: ?*speaker.Model) void {
+    const mode = std.meta.stringToEnum(Mode, host.getenv("MADI_GRAPHICS") orelse "auto") orelse .auto;
+    var timer = host.Timer.start();
+    // After a driver took the engine down with it five times, one start skips it.
+    const attempts = unfinished();
+    note("CPU: {d} threads, 8-bit product: {s}\n", .{ cpu.describe()[1], cpu.describe()[0] });
+    if (mode == .off) {
+        note("Graphics are turned off.\n", .{});
+    } else if (attempts >= 5) {
+        note("Graphics did not finish {d} times and are skipped once.\n", .{attempts});
+    } else {
+        var text: [4]u8 = undefined;
+        save("graphics.attempts", std.fmt.bufPrint(&text, "{d}", .{attempts + 1}) catch unreachable);
+        select(kernels, layers, lnp_w, lnp_b, mode) catch |failure| note("graphics: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
+    }
+    if (active) |*e| {
+        e.load(&e.words, layers, lnp_w, lnp_b) catch |failure| {
+            note("loading the model: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
+            e.close();
+            active = null;
+        };
+    }
+    if (active) |*e| if (speakers) |model| e.loadSpeakers(model) catch |failure| {
+        note("loading the speaker model: {s} {s}\n", .{ @errorName(failure), madi_gfx_error() });
+        e.unload(&e.speakers);
+    };
+    if (mode != .off) save("graphics.attempts", "0");
+    note("Encoder: {s}. Ready after {d} ms.\n", .{ if (active != null) "graphics chip" else "CPU", timer.read() / std.time.ns_per_ms });
+    save("graphics.txt", report.items);
+    if (host.getenv("MADI_GRAPHICS") != null) std.debug.print("{s}", .{report.items});
+    available.store(active != null, .release);
+}
+
+fn select(kernels: enc.Kernels, layers: []const enc.Layer, lnp_w: [*]f32, lnp_b: [*]f32, mode: Mode) !void {
+    var list: [8]Info = undefined;
+    const count = madi_gfx_list(&list, list.len);
+    var key: std.ArrayList(u8) = .empty;
+    defer key.deinit(gpa);
+    try key.print(gpa, "4 {s}", .{@tagName(mode)});
+    for (list[0..count]) |info| {
+        const name = std.mem.sliceTo(&info.name, 0);
+        try key.print(gpa, "|{s} {x}", .{ name, info.driver });
+        note("{s}: {s}, {d} MB own memory, {d} MB shared\n", .{ name, if (info.integrated != 0) "integrated" else "external", info.dedicated >> 20, info.shared >> 20 });
+    }
+    if (count == 0) return note("No graphics chip found.\n", .{});
+    var remembered: [2048]u8 = undefined;
+    const previous = recall(&remembered, key.items);
+
+    // A meeting that starts now would make the CPU look slow.
+    const sample = for (0..60) |_| {
+        const before = begun.load(.acquire);
+        const s = try Sample.init(kernels, layers[0..1], lnp_w, lnp_b);
+        if (previous != null or begun.load(.acquire) == before) break s;
+        s.deinit();
+        host.process.io.sleep(.fromSeconds(2), .awake) catch {};
+    } else return error.Busy;
+    defer sample.deinit();
+    // One layer of 32, so transfers count 32 times too much for the chip.
+    const cpu_ms = ms(sample.cpu_ns);
+    note("CPU: {d:.1} ms a layer\n", .{cpu_ms});
+    // A chip that is somewhat slower still wins: it leaves the CPU to the
+    // translation, which would slow the encoder more. The window (11 s) must be
+    // done in 2 s though, or a meeting would fall behind.
+    var best: f64 = @max(cpu_ms, @min(2 * cpu_ms, 2000.0 / @as(f64, @floatFromInt(layers.len))));
+    var chosen: [2]i64 = .{ -1, 0 };
+    for (list[0..count], 0..) |info, index| {
+        if (!qualifies(info, mode)) continue;
+        if (previous) |choice| if (choice[0] != index) continue;
+        const name = std.mem.sliceTo(&info.name, 0);
+        var e = Encoder.open(@intCast(index)) catch |failure| {
+            note("{s}: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
+            continue;
+        };
+        var keep = false;
+        defer if (!keep) e.close();
+        var fastest: ?usize = null;
+        e.load(&e.words, layers[0..1], lnp_w, lnp_b) catch |failure| {
+            note("{s}: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
+            continue;
+        };
+        for (shapes, 0..) |shape, i| {
+            if (previous) |choice| if (choice[1] != i) continue;
+            e.use(shape) catch {
+                note("{s} shape {d}: {s}\n", .{ name, i, madi_gfx_error() });
+                continue;
+            };
+            const time = sample.measure(&e) catch |failure| {
+                note("{s} shape {d}: {s} (difference {d:.4})\n", .{ name, i, @errorName(failure), sample.difference() });
+                continue;
+            };
+            note("{s} shape {d}{s}: {d:.1} ms a layer, difference {d:.5}\n", .{ name, i, if (shape.half) " half" else "", ms(time), sample.difference() });
+            if (ms(time) < best or previous != null) {
+                best = ms(time);
+                fastest = i;
+            }
+        }
+        const i = fastest orelse continue;
+        try e.use(shapes[i]);
+        e.unload(&e.words);
+        if (active) |*other| other.close();
+        active = e;
+        keep = true;
+        chosen = .{ @intCast(index), @intCast(i) };
+    }
+    if (previous != null and active == null) {
+        // A driver that stopped working must not disable graphics for good.
+        return save("graphics.choice", "");
+    }
+    // Only a chip is remembered. The CPU may have won because a chip was busy
+    // for a moment, and the compiled shaders make another try cheap.
+    if (previous == null and active != null) {
+        try key.print(gpa, "\n{d} {d}", .{ chosen[0], chosen[1] });
+        save("graphics.choice", key.items);
+    }
+}
+fn ms(ns: u64) f64 {
+    return @as(f64, @floatFromInt(ns)) / std.time.ns_per_ms;
+}
+
+/// Encodes one window. False means the caller has to use the CPU.
+fn encode(x: [*]const f32, seq: u32, out_f16: [*]f16, out: [*]f32) bool {
+    const count = begun.fetchAdd(1, .acq_rel) + 1;
+    if (!available.load(.acquire)) return false;
+    const e = if (active) |*value| value else return false;
+    var timer = host.Timer.start();
+    e.run(&e.words, x, seq, out) catch |failure| return lost(failure);
+    for (0..seq * D) |i| out_f16[i] = @floatCast(out[i]);
+    const took = timer.read();
+    windows += 1;
+    spent += took;
+    spent_rows += seq;
+    const row = @as(f64, @floatFromInt(took)) / @as(f64, @floatFromInt(seq));
+    fastest_row = @min(fastest_row, row);
+    slowest_row = @max(slowest_row, row);
+    if (windows == 1 or windows % 16 == 0) publish(count);
+    return true;
+}
+fn lost(failure: anyerror) bool {
+    note("After {d} windows: {s} {s}. Continuing on the CPU.\n", .{ windows, @errorName(failure), madi_gfx_error() });
+    save("graphics.txt", report.items);
+    if (active) |*e| e.close();
+    active = null;
+    return false;
+}
+/// The report shows whether the chip really does the work, and how fast. A layer
+/// time far above the one measured at the start means that something else, such
+/// as the translation, took the memory or the power.
+fn publish(count: u32) void {
+    const length = report.items.len;
+    defer report.shrinkRetainingCapacity(length);
+    const layer = @as(f64, SAMPLE_ROWS) / enc.ENL / std.time.ns_per_ms;
+    if (windows > 0) note("{d} of {d} windows on the graphics chip, {d:.0} ms each for {d} rows. A layer took {d:.1} to {d:.1} ms.\n", .{ windows, count, ms(spent) / @as(f64, @floatFromInt(windows)), spent_rows / windows, fastest_row * layer, slowest_row * layer });
+    if (steps > 0) note("Speakers: {d} steps on the graphics chip, {d:.0} ms each.\n", .{ steps, ms(steps_ns) / @as(f64, @floatFromInt(steps)) });
+    save("graphics.txt", report.items);
+}
+
+/// The first step of the speaker model runs on both processors. The CPU's
+/// result is still in `y` when the next step comes, and decides.
+const Trial = union(enum) { waiting, ran: []f32, accepted, rejected };
+var trial: Trial = .waiting;
+var steps: usize = 0;
+var steps_ns: u64 = 0; // nanoseconds in those steps
+
+fn encodeSpeakers(x: [*]const f32, seq: u32, y: [*]f16) bool {
+    if (!available.load(.acquire)) return false;
+    const e = if (active) |*value| value else return false;
+    if (e.speakers.loaded == 0 or trial == .rejected) return false;
+    if (trial == .ran) {
+        const mine = trial.ran;
+        defer gpa.free(mine);
+        var off: f64 = 0;
+        var size: f64 = 0;
+        for (mine, y[0..mine.len]) |a, b| {
+            off += @abs(a - b);
+            size += @abs(b);
+        }
+        // Over all layers the 8-bit product of the CPU alone is about 1% off.
+        const agrees = off < 0.05 * size; // NaN fails this comparison too
+        trial = if (agrees) .accepted else .rejected;
+        note("Speakers: {s}, difference {d:.4}.\n", .{ if (agrees) "graphics chip" else "CPU", off / size });
+        save("graphics.txt", report.items);
+        if (!agrees) return false;
+    }
+    const d = e.speakers.d;
+    const out = gpa.alloc(f32, seq * d) catch return false;
+    var timer = host.Timer.start();
+    e.run(&e.speakers, x, seq, out.ptr) catch |failure| {
+        gpa.free(out);
+        return lost(failure);
+    };
+    if (trial == .waiting) {
+        trial = .{ .ran = out };
+        return false;
+    }
+    defer gpa.free(out);
+    for (out, y[0..out.len]) |v, *o| o.* = @floatCast(v);
+    steps += 1;
+    steps_ns += timer.read();
+    return true;
+}
+
+/// Encodes one invented layer on every chip in every shape and compares it with
+/// the CPU. Needs no model, so it also runs on Windows' software renderer.
+pub fn check() !void {
+    var random = std.Random.DefaultPrng.init(29);
+    const r = random.random();
+    const q = try gpa.alloc(i8, Q_SQUARES * D * D);
+    for (q) |*v| v.* = r.intRangeAtMost(i8, -127, 127);
+    const scales = try gpa.alloc(f16, q.len / 32);
+    // Large queries and keys, so that a wrong softmax shows in the result.
+    for (scales, 0..) |*v, i| v.* = @floatCast(0.0002 * (1 + r.float(f32)) * @as(f32, if (i < 2 * D * D / 32) 5 else 1));
+    const values = try gpa.alloc(f32, MLP);
+    for (values) |*v| v.* = 0.1 + 0.2 * r.float(f32);
+    const v = values.ptr;
+    const at = struct {
+        fn at(weights: []i8, s: []f16, square: usize) enc.Q8 {
+            return .{ .qs = weights.ptr + square * D * D, .scales = s.ptr + square * D * D / 32 };
+        }
+    }.at;
+    const layers = [_]enc.Layer{.{
+        .aln_w = v, .aln_b = v + 7 * 16, .qkv_w = at(q, scales, 0), .q_b = v, .k_b = v + 16, .v_b = v + 32,
+        .o_w = at(q, scales, 3), .o_b = v + 48, .mln_w = v + 64, .mln_b = v + 80,
+        .m0_w = at(q, scales, 4), .m0_b = v, .m2_w = at(q, scales, 8), .m2_b = v + 96,
+    }};
+    const sample = try Sample.init(try enc.Kernels.load(), &layers, v + 128, v + 144);
+    var list: [8]Info = undefined;
+    const count = madi_gfx_list(&list, list.len);
+    var failures: usize = @intFromBool(count == 0);
+    for (list[0..count], 0..) |info, index| {
+        const name = std.mem.sliceTo(&info.name, 0);
+        var e = Encoder.open(@intCast(index)) catch |failure| {
+            std.debug.print("{s}: {s} {s}\n", .{ name, @errorName(failure), madi_gfx_error() });
+            failures += 1;
+            continue;
+        };
+        defer e.close();
+        try e.load(&e.words, &layers, v + 128, v + 144);
+        for (shapes, 0..) |shape, i| {
+            const time = if (e.use(shape)) |_| sample.measure(&e) else |failure| failure;
+            if (time) |ns| {
+                std.debug.print("{s} shape {d}: difference {d:.5}, {d:.1} ms (CPU {d:.1} ms)\n", .{ name, i, sample.difference(), ms(ns), ms(sample.cpu_ns) });
+            } else |failure| {
+                std.debug.print("{s} shape {d}: {s}, difference {d:.5} {s}\n", .{ name, i, @errorName(failure), sample.difference(), madi_gfx_error() });
+                // Half precision is optional; `start` skips it the same way.
+                if (!shape.half) failures += 1;
+            }
+        }
+    }
+    std.debug.print("{d} chips, {d} failures\n", .{ count, failures });
+    if (failures != 0) return error.GraphicsCheckFailed;
+}
+
+fn folder(buffer: []u8, name: []const u8) ?[]const u8 {
+    const root = host.getenv(if (builtin.os.tag == .windows) "LOCALAPPDATA" else "MADI_GRAPHICS_DIR") orelse return null;
+    const separator = std.fs.path.sep_str;
+    const directory = std.fmt.bufPrint(buffer, "{s}" ++ separator ++ "Madi", .{root}) catch return null;
+    std.Io.Dir.cwd().createDirPath(host.process.io, directory) catch {};
+    return std.fmt.bufPrint(buffer, "{s}" ++ separator ++ "Madi" ++ separator ++ "{s}", .{ root, name }) catch null;
+}
+/// Reports and remembered choices never interrupt a transcription.
+fn save(name: []const u8, text: []const u8) void {
+    var path: [1024]u8 = undefined;
+    const file = host.createFile(folder(&path, name) orelse return) catch return;
+    defer file.close(host.process.io);
+    file.writeStreamingAll(host.process.io, text) catch {};
+}
+fn unfinished() u32 {
+    var path: [1024]u8 = undefined;
+    const text = host.readFile(u8, gpa, folder(&path, "graphics.attempts") orelse return 0, 16) catch return 0;
+    defer gpa.free(text);
+    return std.fmt.parseInt(u32, text, 10) catch 0;
+}
+fn recall(buffer: []u8, key: []const u8) ?[2]i64 {
+    var path: [1024]u8 = undefined;
+    const text = host.readFile(u8, gpa, folder(&path, "graphics.choice") orelse return null, buffer.len) catch return null;
+    defer gpa.free(text);
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    if (!std.mem.eql(u8, lines.next() orelse return null, key)) return null;
+    var numbers = std.mem.splitScalar(u8, lines.next() orelse return null, ' ');
+    const index = std.fmt.parseInt(i64, numbers.next() orelse return null, 10) catch return null;
+    const shape = std.fmt.parseInt(i64, numbers.next() orelse return null, 10) catch return null;
+    return .{ index, shape };
+}

@@ -497,10 +497,10 @@
 <li>그 줄이 말해진 정확한 순간이 원본 미디어에서 재생됩니다.</li>
 </ol>
 <blockquote><strong>참고:</strong> 실시간 마이크 녹음 세션에는 원본 파일이 없으므로 줄별 재생 버튼이 나타나지 않습니다.</blockquote></section>
-<section id="ko-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Windows에서 쓰기</h1><p>Windows x64에서는 Madi가 PC 안에서 WAV 파일을 전사하고, 단어마다 시작과 끝 시각을 표시합니다. 오디오와 전사문을 업로드하지 않습니다.</p>
+<section id="ko-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Windows에서 쓰기</h1><p>Windows x64에서도 Madi가 회의를 실시간으로 받아쓰고, 화자를 나누고, 번역합니다. 모두 PC 안에서 처리하며 오디오와 전사문을 업로드하지 않습니다.</p>
 <h2 id="지금-되는-것">지금 되는 것</h2>
-<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>WAV 파일 전사(PCM, float)</td><td>✓</td></tr><tr><td>단어 타임스탬프, 언어 자동 감지</td><td>✓</td></tr><tr><td>CPU로 실행, Intel·AMD GPU가 더 빠르면 GPU로 실행</td><td>✓</td></tr><tr><td>실시간 전사, 화자 구분</td><td>—</td></tr><tr><td>번역, AI 요약</td><td>—</td></tr><tr><td>내보내기, 자동 저장</td><td>— (줄 단위 복사)</td></tr><tr><td>앱 안에서 업데이트</td><td>—</td></tr></tbody></table>
-<p>다른 장은 모두 Mac 앱을 설명합니다. Windows 버전은 자동 테스트를 거치지만, 여러 실제 PC에서는 아직 확인하지 않았습니다.</p>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>실시간 전사(마이크, 시스템 오디오, 둘 다)</td><td>✓</td></tr><tr><td>화자 구분</td><td>✓</td></tr><tr><td>번역, AI 요약</td><td>✓</td></tr><tr><td>WAV 파일 전사(PCM, float)</td><td>✓</td></tr><tr><td>단어 타임스탬프, 언어 자동 감지</td><td>✓</td></tr><tr><td>CPU로 실행, 내장·외장 그래픽이 더 빠르면 그래픽으로 음성 인식</td><td>✓</td></tr><tr><td>자동 저장, 지난 회의, 내보내기</td><td>✓</td></tr><tr><td>줄 단위 오디오 재생, MP3·M4A·영상 열기</td><td>—</td></tr><tr><td>앱 안에서 업데이트</td><td>—</td></tr></tbody></table>
+<p>다른 장은 Mac 앱을 설명하지만 녹음, 화자, 번역, 요약 화면은 같습니다. 단축키의 ⌘는 Ctrl로 읽으십시오. Windows 버전은 자동 테스트를 거치지만, 여러 실제 PC에서는 아직 확인하지 않았습니다.</p>
 <h2 id="준비하기">준비하기</h2>
 <p>아직 공개된 Windows 설치 파일이 없습니다. <a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">빌드 안내</a>를 따라 ZIP이나 설치 프로그램을 직접 만듭니다.</p>
 <ul>
@@ -508,29 +508,53 @@
 <li><strong>설치 프로그램:</strong> 현재 사용자에게 Madi를 설치하고, WebView2가 없으면 함께 설치합니다.</li>
 </ul>
 <p>빌드에 코드 서명이 없어 열 때 Windows 경고가 나올 수 있습니다.</p>
+<h2 id="필요한-사양">필요한 사양</h2>
+<ul>
+<li><strong>프로세서:</strong> AVX2를 지원하는 x64 CPU(2013년 이후 대부분의 PC). 그보다 오래된 CPU에서는 파일 전사만 됩니다.</li>
+<li><strong>메모리:</strong> 16 GB를 권합니다. 메모리가 8 GB 이상이면 앱을 켤 때 음성 모델을 미리 올려 두며, 이때 약 1 GB를 씁니다. 번역에는 실시간에 맞는 작은 모델(DNA 3.0 2B, 약 1.3 GB)을 씁니다.</li>
+<li><strong>속도:</strong> 음성 인식과 번역이 CPU를 함께 씁니다. PC가 느리면 글과 번역이 늦게 나타나며, 확정 전 미리보기를 줄여 확정된 문장을 먼저 처리합니다.</li>
+</ul>
 <h2 id="처음-실행">처음 실행</h2>
 <ol>
-<li>Madi를 열면 <strong>음성 모델 설치</strong>가 나타납니다.</li>
-<li><strong>모델 다운로드</strong>를 누릅니다(약 867 MB). 한 번만 내려받고 파일을 검증합니다.</li>
-<li>끝나면 파일 화면이 열립니다. 이후에는 인터넷 없이 동작합니다.</li>
+<li>Madi를 열면 <strong>이 PC에 맞게 Madi 준비하기</strong>가 나타납니다.</li>
+<li>번역과 요약까지 쓰려면 <strong>추천 구성 다운로드</strong>, 전사만 쓰려면 <strong>전사만 준비</strong>를 누릅니다. 음성 모델은 약 867 MB이고 화자 모델 107 MB를 함께 받습니다. 한 번만 내려받고 파일을 검증합니다.</li>
+<li>끝나면 첫 화면이 열립니다. 이후에는 인터넷 없이 동작합니다.</li>
 </ol>
+<h2 id="회의-녹음하기">회의 녹음하기</h2>
+<ol>
+<li><strong>지금 녹음 시작</strong> 왼쪽 메뉴에서 마이크, <strong>시스템 오디오</strong>(PC에서 나는 소리), <strong>마이크 + 시스템</strong> 중 하나를 고릅니다. 온라인 회의에는 <strong>마이크 + 시스템</strong>을 고릅니다.</li>
+<li>번역이 필요하면 <strong>출력 언어</strong>를 고릅니다.</li>
+<li><strong>지금 녹음 시작</strong>(Ctrl+R)을 누릅니다. 녹음 중에는 Ctrl+P로 일시 정지, Ctrl+R로 정지합니다.</li>
+</ol>
+<p><strong>참고</strong></p>
+<ul>
+<li>Windows는 시스템 오디오에 별도 권한을 묻지 않습니다. 마이크가 막혀 있으면 Windows 설정 → 개인 정보 및 보안 → 마이크에서 데스크톱 앱의 액세스를 켜십시오.</li>
+<li>스피커로 들으면 상대 목소리가 마이크에도 들어갑니다. 이어폰을 쓰면 더 정확합니다.</li>
+</ul>
 <h2 id="파일-전사하기">파일 전사하기</h2>
 <ol>
-<li><strong>음성 언어</strong>를 고르거나 <strong>자동 감지</strong>로 둡니다. 한국어, 영어, 일본어, 중국어를 고를 수 있습니다.</li>
-<li><strong>WAV 파일 열기</strong>를 누르고 파일을 고릅니다.</li>
-<li><strong>전사 시작</strong>을 누릅니다.</li>
+<li><strong>입력 언어</strong>를 고르거나 <strong>자동</strong>으로 둡니다. 한국어, 영어, 일본어, 중국어를 고를 수 있습니다.</li>
+<li><strong>WAV 파일 선택 또는 드래그 앤 드롭</strong>을 눌러 파일을 고르거나, 파일을 창에 끌어다 놓습니다.</li>
+<li><strong>파일로 시작하기</strong>를 누릅니다.</li>
 <li>끝나면 <strong>상세</strong>를 눌러 단어마다 시작과 끝을 초 단위로 확인합니다.</li>
 <li><strong>상세</strong> 보기에서 줄의 복사 버튼을 누르면 그 줄이 복사됩니다.</li>
 </ol>
 <p><strong>참고</strong></p>
 <ul>
-<li>Windows에서는 전사문이 저장되지 않습니다. 닫기 전에 필요한 내용을 복사하십시오.</li>
+<li>줄의 재생 버튼은 Windows에 아직 없습니다.</li>
 <li>MP3, M4A, 영상은 먼저 WAV로 변환하십시오.</li>
+</ul>
+<h2 id="저장하고-다시-열기">저장하고 다시 열기</h2>
+<ul>
+<li><strong>자동저장</strong>이 켜져 있으면 전사가 끝날 때 문서 폴더의 <code>madi</code>에 Markdown 파일로 저장합니다. 고친 내용도 같은 파일에 반영합니다. <strong>지난 회의</strong>나 설정의 <strong>저장</strong>에서 끄거나 폴더를 바꿀 수 있습니다.</li>
+<li>첫 화면 오른쪽 위의 <strong>지난 회의</strong>에서 저장한 회의를 다시 엽니다. <strong>통계</strong>에는 회의 수와 시간이 나옵니다.</li>
+<li>전사 화면의 <strong>내보내기</strong>에서 Markdown, SRT, VTT, 텍스트, JSON 중 하나를 고릅니다.</li>
 </ul>
 <h2 id="pc에-저장되는-파일">PC에 저장되는 파일</h2>
 <ul>
-<li><strong>음성 모델:</strong> <code>%APPDATA%\Madi</code></li>
-<li><strong>그래픽 보고서:</strong> 전사가 끝난 뒤 시작 메뉴에서 <strong>Madi Graphics Report</strong>(설치 프로그램 버전)를 열거나 <code>%LOCALAPPDATA%\Madi\graphics.txt</code>를 엽니다. CPU와 GPU 중 무엇을 썼는지 보여 줍니다. 오디오, 파일 이름, 전사문은 들어 있지 않습니다.</li>
+<li><strong>전사문:</strong> 문서 폴더의 <code>madi</code>, 또는 직접 고른 폴더</li>
+<li><strong>모델:</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>진단 정보:</strong> 느리거나 멈추면 설정 → <strong>모델</strong> → <strong>진단 정보 복사</strong>를 누르고 받은 내용을 보내 주십시오. 모델을 올린 시간, 전사와 번역 속도, 찾은 그래픽 칩과 고른 이유가 들어 있습니다. 회의 내용, 오디오, 파일 이름은 들어 있지 않습니다. 앱이 열리지 않으면 시작 메뉴의 <strong>Madi Diagnostics</strong>(설치 프로그램 버전)나 <code>%LOCALAPPDATA%\Madi</code>의 <code>diagnostics.txt</code>와 <code>graphics.txt</code>를 여십시오.</li>
 </ul>
 <p>설치 프로그램 버전은 Windows 설정에서 제거합니다. 내려받은 모델은 남으므로, 함께 지우려면 <code>%APPDATA%\Madi</code> 폴더를 삭제하십시오.</p></section>
 <section id="ko-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">설정</h1><p>설정 창은 <strong>⌘,(Command + 쉼표)</strong> 로 엽니다. 전사문이 열려 있으면 왼쪽 패널의 톱니 버튼으로도 열 수 있습니다. 매 회의마다 만지는 것이 아니라 <strong>“한 번 정해 두는”</strong> 항목들이 여기에 모여 있습니다. 창 위쪽 탭으로 <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong> 을 오갑니다.</p>
@@ -1154,10 +1178,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>The original media plays from the exact moment that line was spoken.</li>
 </ol>
 <blockquote><strong>Note:</strong> Live mic sessions have no source file, so per-line play buttons don't appear.</blockquote></section>
-<section id="en-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Madi on Windows</h1><p>On Windows x64, Madi transcribes WAV files on your PC, with the start and end time of every word. Your audio and transcripts are not uploaded.</p>
+<section id="en-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Madi on Windows</h1><p>On Windows x64, Madi also writes down a meeting while people talk, tells the speakers apart and translates. Everything runs on your PC. Your audio and transcripts are not uploaded.</p>
 <h2 id="what-works-today">What works today</h2>
-<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>Transcribe a WAV file (PCM or float)</td><td>✓</td></tr><tr><td>Word timestamps, automatic language detection</td><td>✓</td></tr><tr><td>Runs on the CPU, or on an Intel or AMD GPU when it is faster</td><td>✓</td></tr><tr><td>Live transcription, speaker labels</td><td>—</td></tr><tr><td>Translation, AI summary</td><td>—</td></tr><tr><td>Export and automatic saving</td><td>— (copy line by line)</td></tr><tr><td>Updates inside the app</td><td>—</td></tr></tbody></table>
-<p>The other chapters describe the Mac app. The Windows version is tested automatically, but it has not been checked on a range of real PCs yet.</p>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>Live transcription (microphone, system audio, or both)</td><td>✓</td></tr><tr><td>Speaker labels</td><td>✓</td></tr><tr><td>Translation, AI summary</td><td>✓</td></tr><tr><td>Transcribe a WAV file (PCM or float)</td><td>✓</td></tr><tr><td>Word timestamps, automatic language detection</td><td>✓</td></tr><tr><td>Runs on the CPU, with speech recognition on integrated or discrete graphics when that is faster</td><td>✓</td></tr><tr><td>Automatic saving, past meetings, export</td><td>✓</td></tr><tr><td>Play a line's audio; open MP3, M4A or video</td><td>—</td></tr><tr><td>Updates inside the app</td><td>—</td></tr></tbody></table>
+<p>The other chapters describe the Mac app, but recording, speakers, translation and summaries look the same here. Where they say ⌘, use Ctrl. The Windows version is tested automatically, but it has not been checked on a range of real PCs yet.</p>
 <h2 id="getting-it">Getting it</h2>
 <p>There is no published Windows download yet. You build the ZIP or the installer yourself by following the <a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">build guide</a>.</p>
 <ul>
@@ -1165,29 +1189,53 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>Installer:</strong> installs Madi for the current user, and adds WebView2 if it is missing.</li>
 </ul>
 <p>The build is not code-signed, so Windows may show a warning when you open it.</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li><strong>Processor:</strong> an x64 CPU with AVX2, which most PCs since 2013 have. Older processors can only transcribe files.</li>
+<li><strong>Memory:</strong> 16 GB is recommended. With 8 GB or more, Madi loads the speech model when it opens, which takes about 1 GB. Translation uses the small DNA 3.0 2B model (about 1.3 GB), which suits live meetings.</li>
+<li><strong>Speed:</strong> speech recognition and translation share the CPU. On a slow PC, text and translations appear later, and Madi shows fewer previews so that finished sentences come first.</li>
+</ul>
 <h2 id="first-run">First run</h2>
 <ol>
-<li>Open Madi. <strong>Set up the speech model</strong> appears.</li>
-<li>Press <strong>Download model</strong> (~867 MB). Madi downloads it once and verifies it.</li>
-<li>When it finishes, the file screen opens. After this Madi works without the internet.</li>
+<li>Open Madi. <strong>Set up Madi for this PC</strong> appears.</li>
+<li>Press <strong>Download recommended setup</strong> to include translation and summaries, or <strong>Set up transcription only</strong>. The speech model is about 867 MB, and the 107 MB speaker model comes with it. Madi downloads them once and verifies them.</li>
+<li>When it finishes, the first screen opens. After this Madi works without the internet.</li>
 </ol>
+<h2 id="recording-a-meeting">Recording a meeting</h2>
+<ol>
+<li>In the menu to the left of <strong>Start recording now</strong>, choose a microphone, <strong>System audio</strong> (whatever the PC plays) or <strong>Mic + system</strong>. Use <strong>Mic + system</strong> for online meetings.</li>
+<li>Choose an <strong>Output language</strong> if you want a translation.</li>
+<li>Press <strong>Start recording now</strong> (Ctrl+R). While recording, Ctrl+P pauses and Ctrl+R stops.</li>
+</ol>
+<p><strong>Note</strong></p>
+<ul>
+<li>Windows asks for no permission for system audio. If the microphone is blocked, turn on access for desktop apps in Windows Settings → Privacy &amp; security → Microphone.</li>
+<li>Through loudspeakers, the other side also reaches your microphone. Earphones give a more accurate transcript.</li>
+</ul>
 <h2 id="transcribing-a-file">Transcribing a file</h2>
 <ol>
-<li>Choose the <strong>Audio language</strong>, or leave it on <strong>Detect automatically</strong>. You can pick Korean, English, Japanese or Chinese.</li>
-<li>Press <strong>Open WAV file</strong> and choose a file.</li>
-<li>Press <strong>Start transcription</strong>.</li>
+<li>Choose the <strong>Input language</strong>, or leave it on <strong>Auto</strong>. You can pick Korean, English, Japanese or Chinese.</li>
+<li>Press <strong>Choose a WAV file or drag &amp; drop</strong> and pick a file, or drop one on the window.</li>
+<li>Press <strong>Start from file</strong>.</li>
 <li>When it finishes, select <strong>Detail</strong> to see the start and end of each word, in seconds.</li>
 <li>In <strong>Detail</strong>, use the copy button on a line to copy its text.</li>
 </ol>
 <p><strong>Note</strong></p>
 <ul>
-<li>Madi does not save the transcript on Windows. Copy what you need before you close it.</li>
+<li>Playing a line's audio is not on Windows yet.</li>
 <li>For MP3, M4A or video, convert the file to WAV first.</li>
+</ul>
+<h2 id="saving-and-reopening">Saving and reopening</h2>
+<ul>
+<li>With <strong>Auto-save</strong> on, Madi writes a Markdown file to <code>madi</code> in your Documents folder when transcription finishes, and updates it when you correct the text. Turn it off or change the folder under <strong>Past meetings</strong> or in Settings → <strong>Save</strong>.</li>
+<li><strong>Past meetings</strong>, at the top right of the first screen, reopens a saved meeting. <strong>Stats</strong> shows how many meetings you have and how long they were.</li>
+<li><strong>Export</strong>, beside the transcript, writes Markdown, SRT, VTT, plain text or JSON.</li>
 </ul>
 <h2 id="files-on-your-pc">Files on your PC</h2>
 <ul>
-<li><strong>Speech model:</strong> <code>%APPDATA%\Madi</code></li>
-<li><strong>Graphics report:</strong> after a transcription, open <strong>Madi Graphics Report</strong> from the Start menu (installer version), or open <code>%LOCALAPPDATA%\Madi\graphics.txt</code>. It shows whether the CPU or a GPU was used. It contains no audio, file name or transcript.</li>
+<li><strong>Transcripts:</strong> <code>madi</code> in your Documents folder, or the folder you chose</li>
+<li><strong>Models:</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>Diagnostics:</strong> if Madi is slow or stops, press Settings → <strong>Model</strong> → <strong>Copy diagnostics</strong> and send the result. It holds model loading times, transcription and translation speed, the graphics chips found and which one was chosen. It holds no words, audio or file names. If the app does not open, use <strong>Madi Diagnostics</strong> in the Start menu (installer version), or <code>diagnostics.txt</code> and <code>graphics.txt</code> in <code>%LOCALAPPDATA%\Madi</code>.</li>
 </ul>
 <p>Remove the installer version in Windows Settings. The downloaded model stays; delete the <code>%APPDATA%\Madi</code> folder to remove it too.</p></section>
 <section id="en-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">Settings</h1><p>Open Settings with <strong>⌘, (Command + comma)</strong>, or with the gear button in the left panel when a transcript is open. This is where the <strong>"set it once"</strong> options live, rather than the things you touch every meeting. The tabs across the top are <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong> (Recording · Save · Translation · Glossary · Model).</p>
@@ -1812,10 +1860,10 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>その行が話された正確な瞬間から、元のメディアが再生されます。</li>
 </ol>
 <blockquote><strong>参考：</strong> リアルタイムのマイク録音セッションには元のファイルがないため、行ごとの再生ボタンは表示されません。</blockquote></section>
-<section id="ja-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Windows で使う</h1><p>Windows x64 では、Madi が PC の中で WAV ファイルを文字起こしし、単語ごとに開始と終了の時刻を表示します。音声と文字起こしはアップロードされません。</p>
+<section id="ja-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">Windows で使う</h1><p>Windows x64 でも、Madi が会議をリアルタイムで文字起こしし、話者を分け、翻訳します。すべて PC の中で処理し、音声と文字起こしはアップロードされません。</p>
 <h2 id="現在できること">現在できること</h2>
-<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>WAV ファイルの文字起こし（PCM、float）</td><td>✓</td></tr><tr><td>単語のタイムスタンプ、言語の自動検出</td><td>✓</td></tr><tr><td>CPU で実行。Intel・AMD の GPU のほうが速ければ GPU で実行</td><td>✓</td></tr><tr><td>リアルタイム文字起こし、話者の区別</td><td>—</td></tr><tr><td>翻訳、AI 要約</td><td>—</td></tr><tr><td>エクスポート、自動保存</td><td>—（行ごとにコピー）</td></tr><tr><td>アプリ内アップデート</td><td>—</td></tr></tbody></table>
-<p>ほかの章はすべて Mac 版の説明です。Windows 版は自動テストを行っていますが、さまざまな実機の PC ではまだ確認していません。</p>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>リアルタイム文字起こし（マイク、システム音声、両方）</td><td>✓</td></tr><tr><td>話者の区別</td><td>✓</td></tr><tr><td>翻訳、AI 要約</td><td>✓</td></tr><tr><td>WAV ファイルの文字起こし（PCM、float）</td><td>✓</td></tr><tr><td>単語のタイムスタンプ、言語の自動検出</td><td>✓</td></tr><tr><td>CPU で実行。内蔵・外付けグラフィックスのほうが速ければ音声認識はそちらで実行</td><td>✓</td></tr><tr><td>自動保存、過去の会議、エクスポート</td><td>✓</td></tr><tr><td>行ごとの音声再生、MP3・M4A・動画を開く</td><td>—</td></tr><tr><td>アプリ内アップデート</td><td>—</td></tr></tbody></table>
+<p>ほかの章は Mac 版の説明ですが、録音、話者、翻訳、要約の画面は同じです。⌘ は Ctrl と読み替えてください。Windows 版は自動テストを行っていますが、さまざまな実機の PC ではまだ確認していません。</p>
 <h2 id="入手方法">入手方法</h2>
 <p>公開された Windows 版の配布ファイルはまだありません。<a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">ビルド手順</a>に従って、ZIP またはインストーラーを自分でビルドします。</p>
 <ul>
@@ -1823,29 +1871,53 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>インストーラー:</strong> 現在のユーザーに Madi をインストールし、WebView2 がなければ一緒に入れます。</li>
 </ul>
 <p>コード署名がないため、開くときに Windows の警告が出ることがあります。</p>
+<h2 id="必要な環境">必要な環境</h2>
+<ul>
+<li><strong>プロセッサー:</strong> AVX2 対応の x64 CPU（2013 年以降のほとんどの PC）。それより古い CPU ではファイルの文字起こしだけが使えます。</li>
+<li><strong>メモリ:</strong> 16 GB を推奨します。8 GB 以上なら、起動時に音声モデルを読み込んでおき、約 1 GB を使います。翻訳にはリアルタイム向けの小さいモデル（DNA 3.0 2B、約 1.3 GB）を使います。</li>
+<li><strong>速度:</strong> 音声認識と翻訳は CPU を共有します。PC が遅いと文字と翻訳の表示が遅れ、確定した文を優先するためプレビューが減ります。</li>
+</ul>
 <h2 id="初回起動">初回起動</h2>
 <ol>
-<li>Madi を開くと <strong>音声モデルの設定</strong> が表示されます。</li>
-<li><strong>モデルをダウンロード</strong> を押します（約 867 MB）。ダウンロードは一度だけで、ファイルは検証されます。</li>
-<li>完了するとファイル画面が開きます。以後はインターネットなしで動作します。</li>
+<li>Madi を開くと <strong>この PC に合わせて Madi を準備</strong> が表示されます。</li>
+<li>翻訳と要約も使うなら推奨構成を、文字起こしだけなら文字起こしのみの構成をダウンロードします。音声モデルは約 867 MB で、107 MB の話者モデルも一緒に入ります。ダウンロードは一度だけで、ファイルは検証されます。</li>
+<li>完了すると最初の画面が開きます。以後はインターネットなしで動作します。</li>
 </ol>
+<h2 id="会議を録音する">会議を録音する</h2>
+<ol>
+<li>録音開始ボタンの左のメニューで、マイク、システム音声（PC で再生される音）、マイク＋システムのいずれかを選びます。オンライン会議ではマイク＋システムを選びます。</li>
+<li>翻訳が必要なら出力言語を選びます。</li>
+<li>録音開始ボタン（Ctrl+R）を押します。録音中は Ctrl+P で一時停止、Ctrl+R で停止します。</li>
+</ol>
+<p><strong>参考</strong></p>
+<ul>
+<li>Windows ではシステム音声の許可は求められません。マイクがブロックされている場合は、Windows の設定 → プライバシーとセキュリティ → マイクでデスクトップ アプリのアクセスをオンにしてください。</li>
+<li>スピーカーで聞くと相手の声がマイクにも入ります。イヤホンを使うとより正確です。</li>
+</ul>
 <h2 id="ファイルを文字起こしする">ファイルを文字起こしする</h2>
 <ol>
-<li><strong>音声の言語</strong> を選ぶか、<strong>自動検出</strong> のままにします。韓国語、英語、日本語、中国語を選べます。</li>
-<li><strong>WAVファイルを開く</strong> を押してファイルを選びます。</li>
-<li><strong>文字起こしを開始</strong> を押します。</li>
+<li><strong>入力言語</strong> を選ぶか、<strong>自動</strong> のままにします。韓国語、英語、日本語、中国語を選べます。</li>
+<li><strong>WAV ファイルを選択またはドラッグ＆ドロップ</strong> を押してファイルを選ぶか、ウインドウにドロップします。</li>
+<li><strong>ファイルから開始</strong> を押します。</li>
 <li>終わったら <strong>詳細</strong> を選び、単語ごとの開始と終了を秒単位で確認します。</li>
 <li><strong>詳細</strong> 表示で行のコピーボタンを押すと、その行をコピーできます。</li>
 </ol>
 <p><strong>参考</strong></p>
 <ul>
-<li>Windows では文字起こしは保存されません。閉じる前に必要な内容をコピーしてください。</li>
+<li>行の再生ボタンは Windows にはまだありません。</li>
 <li>MP3、M4A、動画は先に WAV へ変換してください。</li>
+</ul>
+<h2 id="保存して開き直す">保存して開き直す</h2>
+<ul>
+<li><strong>自動保存</strong> がオンなら、文字起こしが終わるとドキュメントフォルダの <code>madi</code> に Markdown で保存し、修正した内容も同じファイルに反映します。<strong>過去の会議</strong> または設定の保存タブで、オフにしたりフォルダを変えたりできます。</li>
+<li>最初の画面の右上にある <strong>過去の会議</strong> から、保存した会議を開き直せます。<strong>統計</strong> には会議の数と時間が表示されます。</li>
+<li>文字起こし画面の <strong>エクスポート</strong> から、Markdown、SRT、VTT、テキスト、JSON を選べます。</li>
 </ul>
 <h2 id="pc-に保存されるファイル">PC に保存されるファイル</h2>
 <ul>
-<li><strong>音声モデル:</strong> <code>%APPDATA%\Madi</code></li>
-<li><strong>グラフィックスレポート:</strong> 文字起こしの後、スタートメニューの <strong>Madi Graphics Report</strong>（インストーラー版）を開くか、<code>%LOCALAPPDATA%\Madi\graphics.txt</code> を開きます。CPU と GPU のどちらを使ったかが分かります。音声、ファイル名、文字起こしは含まれません。</li>
+<li><strong>文字起こし:</strong> ドキュメントフォルダの <code>madi</code>、または自分で選んだフォルダ</li>
+<li><strong>モデル:</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>診断情報:</strong> 遅いときや止まるときは、設定 → モデル → <strong>診断情報をコピー</strong> を押し、その内容を送ってください。モデルの読み込み時間、文字起こしと翻訳の速度、見つかったグラフィックスチップと選択結果が入っています。会議の内容、音声、ファイル名は含まれません。アプリが開かない場合は、スタートメニューの <strong>Madi Diagnostics</strong>（インストーラー版）か、<code>%LOCALAPPDATA%\Madi</code> の <code>diagnostics.txt</code> と <code>graphics.txt</code> を開きます。</li>
 </ul>
 <p>インストーラー版は Windows の設定から削除します。ダウンロードしたモデルは残るため、一緒に消すには <code>%APPDATA%\Madi</code> フォルダを削除してください。</p></section>
 <section id="ja-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">設定</h1><p>設定は <strong>⌘,（Command + カンマ）</strong> で開きます。文字起こしが開いているときは、左パネルの歯車ボタンでも開けます。ここには、会議のたびに操作するものではなく、<strong>「一度だけ決めておく」</strong> 項目がまとまっています。ウィンドウ上部のタブで <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong>（録音 · 保存 · 翻訳 · 用語集 · モデル）を切り替えます。</p>
@@ -2470,11 +2542,11 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li>原始媒体会从这一行被说出的那一刻开始播放。</li>
 </ol>
 <blockquote><strong>说明：</strong> 实时麦克风会话没有源文件，因此不会出现逐行播放按钮。</blockquote></section>
-<section id="zh-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">在 Windows 上使用</h1><p>在 Windows x64 上，Madi 在你的电脑中转写 WAV 文件，并显示每个词的开始和结束时间。音频和转写稿不会上传。</p>
+<section id="zh-08-windows" class="doc"><div class="doc-num">08</div><h1 class="doc-title">在 Windows 上使用</h1><p>在 Windows x64 上，Madi 同样可以实时转写会议、区分说话人并翻译。一切都在你的电脑中处理，音频和转写稿不会上传。</p>
 <p>App 界面没有中文，下面以英文界面为准。</p>
 <h2 id="目前可用的功能">目前可用的功能</h2>
-<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>转写 WAV 文件（PCM、float）</td><td>✓</td></tr><tr><td>词级时间戳、语言自动检测</td><td>✓</td></tr><tr><td>使用 CPU 运行；Intel 或 AMD GPU 更快时使用 GPU</td><td>✓</td></tr><tr><td>实时转写、说话人区分</td><td>—</td></tr><tr><td>翻译、AI 摘要</td><td>—</td></tr><tr><td>导出、自动保存</td><td>—（可逐行复制）</td></tr><tr><td>App 内更新</td><td>—</td></tr></tbody></table>
-<p>其他章节介绍的都是 Mac 版。Windows 版经过自动测试，但尚未在多种真实电脑上验证。</p>
+<table><thead><tr><th></th><th>Windows</th></tr></thead><tbody><tr><td>实时转写（麦克风、系统音频或两者）</td><td>✓</td></tr><tr><td>说话人区分</td><td>✓</td></tr><tr><td>翻译、AI 摘要</td><td>✓</td></tr><tr><td>转写 WAV 文件（PCM、float）</td><td>✓</td></tr><tr><td>词级时间戳、语言自动检测</td><td>✓</td></tr><tr><td>使用 CPU 运行；集成或独立显卡更快时用显卡识别语音</td><td>✓</td></tr><tr><td>自动保存、以往会议、导出</td><td>✓</td></tr><tr><td>逐行播放音频；打开 MP3、M4A 或视频</td><td>—</td></tr><tr><td>App 内更新</td><td>—</td></tr></tbody></table>
+<p>其他章节介绍的是 Mac 版，但录音、说话人、翻译和摘要的界面相同。文中的 ⌘ 请换成 Ctrl。Windows 版经过自动测试，但尚未在多种真实电脑上验证。</p>
 <h2 id="获取方式">获取方式</h2>
 <p>目前还没有公开发布的 Windows 安装包。请按照<a href="https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription">构建说明</a>自行构建 ZIP 或安装程序。</p>
 <ul>
@@ -2482,29 +2554,53 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <li><strong>安装程序：</strong> 为当前用户安装 Madi；如果缺少 WebView2，会一并安装。</li>
 </ul>
 <p>构建结果没有代码签名，打开时 Windows 可能会显示警告。</p>
+<h2 id="所需配置">所需配置</h2>
+<ul>
+<li><strong>处理器：</strong> 支持 AVX2 的 x64 CPU（2013 年以后的大多数电脑）。更旧的处理器只能转写文件。</li>
+<li><strong>内存：</strong> 建议 16 GB。内存达到 8 GB 时，Madi 会在启动时预先加载语音模型，约占 1 GB。翻译使用适合实时会议的小模型（DNA 3.0 2B，约 1.3 GB）。</li>
+<li><strong>速度：</strong> 语音识别和翻译共用 CPU。电脑较慢时，文字和译文会晚一些出现，并且会减少预览，优先处理已确定的句子。</li>
+</ul>
 <h2 id="首次运行">首次运行</h2>
 <ol>
-<li>打开 Madi，会出现 <strong>Set up the speech model</strong>（设置语音模型）。</li>
-<li>按 <strong>Download model</strong>（下载模型，约 867 MB）。只需下载一次，文件会经过校验。</li>
-<li>完成后会打开文件界面。此后无需联网即可使用。</li>
+<li>打开 Madi，会出现 <strong>Set up Madi for this PC</strong>（为这台电脑准备 Madi）。</li>
+<li>如需翻译和摘要，按 <strong>Download recommended setup</strong>（下载推荐配置）；只需转写则按 <strong>Set up transcription only</strong>（仅转写）。语音模型约 867 MB，并会一同下载 107 MB 的说话人模型。只需下载一次，文件会经过校验。</li>
+<li>完成后会打开首屏。此后无需联网即可使用。</li>
 </ol>
+<h2 id="录制会议">录制会议</h2>
+<ol>
+<li>在 <strong>Start recording now</strong>（立即开始录音）左侧的菜单中选择麦克风、<strong>System audio</strong>（系统音频，即电脑播放的声音）或 <strong>Mic + system</strong>（麦克风 + 系统）。在线会议请选 <strong>Mic + system</strong>。</li>
+<li>需要翻译时选择 <strong>Output language</strong>（输出语言）。</li>
+<li>按 <strong>Start recording now</strong>（Ctrl+R）。录音时按 Ctrl+P 暂停，按 Ctrl+R 停止。</li>
+</ol>
+<p><strong>说明</strong></p>
+<ul>
+<li>Windows 不会为系统音频请求权限。如果麦克风被禁用，请在 Windows 设置 → 隐私和安全性 → 麦克风中允许桌面应用访问。</li>
+<li>用扬声器收听时，对方的声音也会进入麦克风。使用耳机会更准确。</li>
+</ul>
 <h2 id="转写文件">转写文件</h2>
 <ol>
-<li>选择 <strong>Audio language</strong>（音频语言），或保留 <strong>Detect automatically</strong>（自动检测）。可选韩语、英语、日语和中文。</li>
-<li>按 <strong>Open WAV file</strong>（打开 WAV 文件）并选择文件。</li>
-<li>按 <strong>Start transcription</strong>（开始转写）。</li>
+<li>选择 <strong>Input language</strong>（输入语言），或保留 <strong>Auto</strong>（自动）。可选韩语、英语、日语和中文。</li>
+<li>按 <strong>Choose a WAV file or drag &amp; drop</strong>（选择 WAV 文件或拖放）并选择文件，也可以把文件拖到窗口中。</li>
+<li>按 <strong>Start from file</strong>（从文件开始）。</li>
 <li>完成后选择 <strong>Detail</strong>（详细），以秒为单位查看每个词的开始和结束时间。</li>
 <li>在 <strong>Detail</strong> 视图中，按某一行的复制按钮即可复制该行。</li>
 </ol>
 <p><strong>说明</strong></p>
 <ul>
-<li>在 Windows 上不会保存转写稿。关闭前请复制你需要的内容。</li>
+<li>Windows 上还没有逐行播放音频。</li>
 <li>MP3、M4A 或视频请先转换为 WAV。</li>
+</ul>
+<h2 id="保存与重新打开">保存与重新打开</h2>
+<ul>
+<li>开启 <strong>Auto-save</strong>（自动保存）后，转写完成时会在“文档”文件夹的 <code>madi</code> 中保存 Markdown 文件，你修改的内容也会写入同一个文件。可以在 <strong>Past meetings</strong> 或设置的 <strong>Save</strong> 中关闭它或更换文件夹。</li>
+<li>首屏右上角的 <strong>Past meetings</strong>（以往会议）可以重新打开已保存的会议。<strong>Stats</strong>（统计）显示会议数量和时长。</li>
+<li>转写界面的 <strong>Export</strong>（导出）可以导出 Markdown、SRT、VTT、纯文本或 JSON。</li>
 </ul>
 <h2 id="保存在电脑上的文件">保存在电脑上的文件</h2>
 <ul>
-<li><strong>语音模型：</strong> <code>%APPDATA%\Madi</code></li>
-<li><strong>图形报告：</strong> 转写完成后，从开始菜单打开 <strong>Madi Graphics Report</strong>（安装程序版本），或打开 <code>%LOCALAPPDATA%\Madi\graphics.txt</code>。它显示使用的是 CPU 还是 GPU，不包含音频、文件名或转写稿。</li>
+<li><strong>转写稿：</strong> “文档”文件夹中的 <code>madi</code>，或你自己选择的文件夹</li>
+<li><strong>模型：</strong> <code>%APPDATA%\Madi</code></li>
+<li><strong>诊断信息：</strong> 如果 Madi 很慢或停住，请按设置 → <strong>Model</strong> → <strong>Copy diagnostics</strong>，并把内容发给我们。其中有模型加载时间、转写和翻译速度、找到的显卡以及选择结果，不包含会议内容、音频或文件名。如果应用打不开，请从开始菜单打开 <strong>Madi Diagnostics</strong>（安装程序版本），或打开 <code>%LOCALAPPDATA%\Madi</code> 中的 <code>diagnostics.txt</code> 和 <code>graphics.txt</code>。</li>
 </ul>
 <p>安装程序版本可在 Windows 设置中卸载。已下载的模型会保留；如需一并删除，请删除 <code>%APPDATA%\Madi</code> 文件夹。</p></section>
 <section id="zh-09-settings" class="doc"><div class="doc-num">09</div><h1 class="doc-title">设置</h1><p>用 <strong>⌘,（Command + 逗号）</strong>打开设置；打开转写稿时，也可以按左侧面板的齿轮按钮。这里放的是<strong>“设一次就好”</strong>的选项，而不是每场会议都要动的东西。顶部的标签页依次是 <strong>녹음 · 저장 · 번역 · 단어장 · 모델</strong>（录音 · 保存 · 翻译 · 词汇表 · 模型）。</p>
