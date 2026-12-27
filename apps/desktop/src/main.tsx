@@ -1,9 +1,11 @@
-import { WindowsFileSetup, WindowsModelSetup } from "./WindowsFile";
+import { GraphicsGauge } from "./GraphicsGauge";
+import { WindowsNotice, WindowsRename } from "./WindowsFile";
 import { windowsFileRuntime } from "./bridge";
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { audioInputs, browserFixture, chooseFile, command, snapshot, watchSetup, type InputDevices, type Language, type MeetingMode, type SetupCommand, type SetupState } from './bridge';
 import { MiddleText } from './MiddleText';
+import { shortcutKey } from './platformText';
 import { ModelGate } from './ModelGate';
 import { FileTranscript } from './FileTranscript';
 import { WorkspacePanel } from './WorkspacePanel';
@@ -62,7 +64,7 @@ function App() {
   }, []);
   const needsGuide = Boolean(models && !models.canEnterApp);
   useEffect(() => {
-    if (!needsGuide || artwork || windowsFileRuntime) return;
+    if (!needsGuide || artwork) return;
     let active = true;
     void modelArtwork().then(value => {
       if (!value) throw new Error('native model artwork unavailable');
@@ -78,7 +80,6 @@ function App() {
   }
   if (error) return <pre role="alert" className="harness-error">{error}</pre>;
   if (models === undefined) return null;
-  if (windowsFileRuntime && models && !models.canEnterApp) return <WindowsModelSetup state={models} locale={uiLanguage} send={send} />;
   if (models && !models.canEnterApp) return artwork
     ? <ModelGate snapshot={models} artwork={artwork} language={uiLanguage} send={send} /> : null;
   return <FileSessionScreen />;
@@ -90,6 +91,7 @@ function FileSessionScreen() {
   const [artwork, setArtwork] = useState<FileArtwork | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot | null>(null);
   const [error, setError] = useState('');
+  const [renaming, setRenaming] = useState<number | null>(null);
   const queue = useRef(Promise.resolve());
   const workspaceQueue = useRef(Promise.resolve());
   const receive = (value: FileSnapshot) => setState(previous => previous && previous.revision > value.revision ? previous : value);
@@ -132,25 +134,30 @@ function FileSessionScreen() {
   function perform(action: () => Promise<FileSnapshot>) {
     queue.current = queue.current.then(async () => receive(await action())).catch(reason => setError(String(reason)));
   }
-  if (error) return <pre className="harness-error" role="alert">{error}</pre>;
+  // Windows keeps the transcript on screen: a refused save or copy can be retried.
+  if (error && !(windowsFileRuntime && state)) return <pre className="harness-error" role="alert">{error}</pre>;
   if (!state) return null;
-  // Null on Windows, which has no workspace.
+  const notice = error && <WindowsNotice locale={uiLanguage} message={error} close={() => setError('')} />;
+  const setAutoSave = (value: boolean) => changeWorkspace(() => workspaceCommand({ type: 'autoSave', value }));
+  const chooseFolder = () => changeWorkspace(chooseWorkspaceFolder);
   const workspacePanel = workspace && <WorkspacePanel state={workspace} artwork={artwork} language={uiLanguage} text={text} hasLines={state.lines.length > 0}
     open={id => perform(() => openWorkspaceEntry(workspace.generation, id, state.generation))}
-    setAutoSave={value => changeWorkspace(() => workspaceCommand({ type: 'autoSave', value }))}
+    setAutoSave={setAutoSave}
     showStats={value => changeWorkspace(() => workspaceCommand({ type: 'showStats', value }))}
-    chooseFolder={() => changeWorkspace(chooseWorkspaceFolder)}
+    chooseFolder={chooseFolder}
     exportFile={format => { void exportWorkspace(format, state.generation).catch(reason => setError(String(reason))); }} />;
-  if (state.phase.kind === 'idle' && !state.lines.length) return <SetupScreen workspace={workspacePanel} start={() => perform(startFile)} startLive={() => perform(startLive)} pending={state.admissionPending} />;
-  return <FileTranscript snapshot={state} artwork={artwork} language={uiLanguage} text={text}
+  if (state.phase.kind === 'idle' && !state.lines.length) return <>{notice}<SetupScreen workspace={workspacePanel} start={() => perform(startFile)} startLive={() => perform(startLive)} pending={state.admissionPending} /></>;
+  return <>{notice}<FileTranscript snapshot={state} artwork={artwork} language={uiLanguage} text={text}
     workspace={workspacePanel}
     reset={() => perform(() => resetFile(state.generation))}
     leave={close => perform(() => leaveFile(state.generation, close))}
     control={command => perform(() => controlLive(state.generation, command))}
     permission={action => { void permissionAction(state.generation, action).catch(reason => setError(String(reason))); }}
     copy={id => { void copyLine(state.generation, id).catch(reason => setError(String(reason))); }}
-    rename={speaker => perform(() => renameSpeaker(state.generation, speaker, text))}
-    edit={(edit: FileEdit) => perform(() => editFile(state.generation, edit))} />;
+    rename={speaker => windowsFileRuntime ? setRenaming(speaker) : perform(() => renameSpeaker(state.generation, speaker, text))}
+    edit={(edit: FileEdit) => perform(() => editFile(state.generation, edit))} />
+    {renaming !== null && <WindowsRename key={`${state.generation}:${renaming}`} current={state.speakerNames[renaming] ?? ''} text={text} close={() => setRenaming(null)}
+      save={name => perform(() => editFile(state.generation, { type: 'speakerName', speaker: renaming, name }))} />}</>;
 }
 
 function SetupScreen({ workspace, start, startLive, pending }: { workspace: ReactNode; start: () => void; startLive: () => void; pending: boolean }) {
@@ -166,7 +173,7 @@ function SetupScreen({ workspace, start, startLive, pending }: { workspace: Reac
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (!windowsFileRuntime && event.metaKey && !event.altKey && !event.ctrlKey && !event.repeat && event.key.toLowerCase() === 'r' && state && !state.stagedFile && !pending) {
+      if (shortcutKey(event) && !event.repeat && event.key.toLowerCase() === 'r' && state && !state.stagedFile && !pending) {
         event.preventDefault(); void queue.enqueue(startLive);
       }
     };
@@ -254,10 +261,9 @@ function SetupScreen({ workspace, start, startLive, pending }: { workspace: Reac
     </div>;
   }
 
-  if (error) return <pre role="alert" className="harness-error">{error}</pre>;
+  if (error && !(windowsFileRuntime && state)) return <pre role="alert" className="harness-error">{error}</pre>;
   if (!state) return null;
-  if (windowsFileRuntime) return <WindowsFileSetup state={state} locale={uiLanguage} picking={picking} pending={pending}
-    pick={pickFile} start={() => { void queue.enqueue(start); }} select={value => send({ type: 'inputLanguage', value })} languageLabel={languageLabel} />;
+  const meetings = <PastMeetings language={uiLanguage} open={open === 'meetings'} toggle={() => setOpen(open === 'meetings' ? null : 'meetings')}>{workspace}</PastMeetings>;
   const picked = state.translateTargets.map(languageLabel);
   const outputLabel = picked.length === 0 ? text('No translation') : picked.length === 1 ? picked[0]
     : picked.length === 2 ? picked.join(' · ') : uiLanguage === 'ko' ? `${picked[0]} 외 ${picked.length - 1}`
@@ -267,8 +273,10 @@ function SetupScreen({ workspace, start, startLive, pending }: { workspace: Reac
   const micLabel = state.audioSource === 'system' ? text('System audio') : state.audioSource === 'both'
     ? `${micDeviceLabel} + ${uiLanguage === 'ko' ? '시스템' : uiLanguage === 'ja' ? 'システム' : 'system'}` : micDeviceLabel;
 
-  return <main ref={root} className="setup-viewport" data-revision={state.revision}>
-    <PastMeetings language={uiLanguage} open={open === 'meetings'} toggle={() => setOpen(open === 'meetings' ? null : 'meetings')}>{workspace}</PastMeetings>
+  return <main ref={root} className={`setup-viewport${windowsFileRuntime ? ' windows-setup' : ''}`} data-revision={state.revision}>
+    {windowsFileRuntime && error && <WindowsNotice locale={uiLanguage} message={error} close={() => setError('')} />}
+    {meetings}
+    <GraphicsGauge language={uiLanguage} />
     <div className="setup-centering"><div className="setup-content">
       <header>
         <div className="wordmark" role="img" aria-label="Madi" />
@@ -353,6 +361,10 @@ function SetupScreen({ workspace, start, startLive, pending }: { workspace: Reac
   </main>;
 }
 
+// WebView2 reloads the page on these keys, which would end a recording.
+if (windowsFileRuntime) window.addEventListener('keydown', event => {
+  if (event.key === 'F5' || (event.ctrlKey && event.key.toLowerCase() === 'r')) event.preventDefault();
+}, { capture: true });
 const captionWindow = location.hash === '#caption-staff' || location.hash === '#caption-patient';
 if (captionWindow) document.documentElement.dataset.window = 'caption';
 createRoot(document.getElementById('root')!).render(<StrictMode>{captionWindow ? <CaptionWindow /> : <PreferencesProvider>{location.hash === '#settings' ? <SettingsWindow /> : <App />}</PreferencesProvider>}</StrictMode>);

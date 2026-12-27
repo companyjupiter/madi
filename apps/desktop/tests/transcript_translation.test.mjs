@@ -14,6 +14,8 @@ const server = await createServer({
   appType: 'custom',
 });
 after(() => server.close());
+// bridge.ts reads the page URL to detect its browser fixture.
+globalThis.location ??= { search: '' };
 const { TranscriptEditor, TranscriptTranslation } = await server.ssrLoadModule('/src/TranscriptTranslation.tsx');
 const text = key => key;
 const elements = node => [node, ...[node?.props?.children].flat(Infinity).filter(child => child?.props).flatMap(elements)];

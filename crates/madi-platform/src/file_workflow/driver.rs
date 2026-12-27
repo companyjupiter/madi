@@ -8,7 +8,7 @@ use std::{io, path::PathBuf};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunId {
     File(file_session::RunId),
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     Live(crate::live_session::RunId),
 }
 pub enum Kind {
@@ -17,7 +17,7 @@ pub enum Kind {
     Finished,
     Failed,
     Fault(String),
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     Live(crate::live_session::UpdateKind),
     Other,
 }
@@ -27,7 +27,7 @@ pub struct Update {
 }
 pub enum Driver {
     File(FileSession),
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     Live(crate::live_session::LiveSession),
 }
 impl Driver {
@@ -40,37 +40,39 @@ impl Driver {
         path: PathBuf,
         settings: crate::asr_config::FileSettings,
     ) -> io::Result<Option<RunId>> {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if matches!(self, Self::Live(_)) {
             self.shutdown().await?;
             *self = Self::new(configuration.clone())?;
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", windows)))]
         let _ = configuration;
         match self {
             Self::File(file) => file
                 .start(path, settings)
                 .await
                 .map(|run| run.map(RunId::File)),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             Self::Live(_) => unreachable!("mode replaced above"),
         }
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub async fn start_live(
         &mut self,
         configuration: &Configuration,
+        standby: &crate::standby::Standby,
         request: crate::live_session::Request,
     ) -> io::Result<Option<RunId>> {
         if matches!(self, Self::File(_)) {
             self.shutdown().await?;
-            *self = Self::Live(crate::live_session::LiveSession::new(
+            *self = Self::Live(crate::live_session::LiveSession::with_standby(
                 crate::live_session::Configuration {
-                    #[cfg(test)]
+                    #[cfg(all(test, target_os = "macos"))]
                     wall_clock: request.wall_clock.clone(),
                     resources: configuration.resources.clone(),
                     scratch_parent: configuration.scratch_parent.clone(),
                 },
+                standby.clone(),
             )?);
         }
         match self {
@@ -81,18 +83,18 @@ impl Driver {
     pub async fn reset(&self) -> io::Result<()> {
         match self {
             Self::File(file) => file.reset().await,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             Self::Live(live) => live.reset().await,
         }
     }
     pub async fn shutdown(&mut self) -> io::Result<()> {
         match self {
             Self::File(file) => file.shutdown().await,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             Self::Live(live) => live.shutdown().await,
         }
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub fn control(&self, run: RunId, command: super::LiveControl) -> io::Result<()> {
         if let (Self::Live(live), RunId::Live(run)) = (self, run) {
             match command {
@@ -125,7 +127,7 @@ impl Driver {
                     kind,
                 })
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             Self::Live(live) => {
                 use crate::live_session::UpdateKind;
                 let update = live.next().await?;
@@ -144,7 +146,7 @@ impl Driver {
             }
         }
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub async fn preview(
         &self,
         run: RunId,

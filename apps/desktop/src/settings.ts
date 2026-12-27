@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { AudioSource, Language } from './bridge';
+import { windowsFileRuntime, type AudioSource, type Language } from './bridge';
+import { windowsSettingsArtwork } from './windowsArtwork';
 import type { ModelSnapshot } from './models';
 export interface SessionSettings {
   liveWindowSeconds: number; translateTailSeconds: number; livePreviewEnabled: boolean;
@@ -19,9 +20,13 @@ export interface SettingsMetadata { nativeToolbar?: boolean; artwork: Record<str
 export interface ModelLocations { transcription: string; translation: string; transcriptionInstalled: boolean; translationInstalled: boolean; translationDiskGb: string }
 export type ManagementCommand = {type: 'download'; value: 'transcription' | 'translation'} | {type: 'refreshTranslation' | 'cancelTranslation'};
 export const openSettings = () => invoke<void>('settings_open');
-export const settingsMetadata = () => invoke<SettingsMetadata>('settings_metadata');
+export const settingsMetadata = async (): Promise<SettingsMetadata> => {
+  const metadata = await invoke<SettingsMetadata>('settings_metadata');
+  return windowsFileRuntime ? { ...metadata, artwork: windowsSettingsArtwork } : metadata;
+};
 export const glossarySnapshot = () => invoke<GlossarySnapshot>('glossary_snapshot');
 export const glossaryCommand = (command: GlossaryCommand) => invoke<GlossarySnapshot>('glossary_command', {command});
 export const modelLocations = () => invoke<ModelLocations | null>('settings_model_locations');
 export const manageModels = (command: ManagementCommand) => invoke<ModelSnapshot>('settings_models_command', {command});
+export const copyDiagnostics = () => invoke<void>('settings_copy_diagnostics');
 export const revealSettings = (destination: 'transcription' | 'translation') => invoke<void>('settings_reveal', {destination});

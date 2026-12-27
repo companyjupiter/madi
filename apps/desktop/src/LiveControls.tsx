@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { audioInputs, type InputDevices } from './bridge';
 import type { FileArtwork, FileSnapshot, LiveControl } from './files';
 import { MiddleText } from './MiddleText';
+import { shortcutKey } from './platformText';
 
 type Language = 'ko' | 'en' | 'ja';
 export function liveLabel(language: Language, ko: string, en: string, ja = en) { return language === 'ko' ? ko : language === 'ja' ? ja : en; }
@@ -27,9 +28,9 @@ export function LiveControls({ state, artwork, language, control, reset }: { sta
   const active = state.phase.kind === 'recording' || state.phase.kind === 'paused';
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.repeat || event.isComposing || event.altKey || event.ctrlKey) return;
-      if (state.phase.kind === 'countingDown' && event.key === 'Escape') { event.preventDefault(); control({ type: 'cancelCountdown' }); }
-      if (active && event.metaKey) {
+      if (event.repeat || event.isComposing || event.altKey) return;
+      if (state.phase.kind === 'countingDown' && event.key === 'Escape' && !event.ctrlKey) { event.preventDefault(); control({ type: 'cancelCountdown' }); }
+      if (active && shortcutKey(event)) {
         if (event.key.toLowerCase() === 'p') { event.preventDefault(); control({ type: state.phase.kind === 'paused' ? 'resume' : 'pause' }); }
         if (event.key.toLowerCase() === 'r') { event.preventDefault(); control({ type: 'stop' }); }
       }

@@ -6,8 +6,7 @@ import { liveLabel } from './LiveControls';
 type Props = {
   state: Pick<FileSnapshot, 'speakerActivity' | 'lines' | 'live' | 'phase'>;
   language: 'ko' | 'en' | 'ja'; text: (key: string) => string;
-  // Windows has no speaker separation yet, so its single label means nothing.
-  separated: boolean; name: (speaker: number) => string; rename: (speaker: number) => void; seek: (line: string) => void;
+  name: (speaker: number) => string; rename: (speaker: number) => void; seek: (line: string) => void;
 };
 export const UNKNOWN_SPEAKER = 255;
 const slot = (speaker: number) => ((speaker % 8) + 8) % 8;
@@ -20,7 +19,7 @@ function Dots({ dots }: { dots: Dot[] }) {
   return dots.map((dot, i) => <circle key={i} cx={dot.x} cy={dot.y} r={GRAPH.radius} opacity={dot.opacity} style={{ fill: dot.speaker === null ? 'var(--text-tertiary)' : speakerColor(dot.speaker) }} />);
 }
 
-export function SpeakerPanel({ state, language, text, separated, name, rename, seek }: Props) {
+export function SpeakerPanel({ state, language, text, name, rename, seek }: Props) {
   const l = (ko: string, en: string, ja: string) => liveLabel(language, ko, en, ja);
   const { shares, energy, speakersFound: found } = state.speakerActivity;
   const live = state.live && (state.phase.kind === 'recording' || state.phase.kind === 'paused') ? state.live : null;
@@ -30,7 +29,7 @@ export function SpeakerPanel({ state, language, text, separated, name, rename, s
   const history = useMemo(() => <Dots dots={historyDots(energy, live !== null)} />, [key, live !== null]);
   const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
   return <>
-    {separated && shares.length > 0 && <section className="speaker-panel">
+    {shares.length > 0 && <section className="speaker-panel">
       <h2>{found === 0 ? l('화자', 'Speakers', '話者') : l(`화자 ${found}명`, `${found} speaker${found === 1 ? '' : 's'}`, `話者 ${found}名`)}</h2>
       <div className="speaker-share-bar" role="img" aria-label={text('Speaking share — by speaker')}>
         {shares.map(share => <i key={share.speaker} title={`${name(share.speaker)} · ${percent(share.fraction)}`} style={{ flexGrow: share.fraction, background: `var(--speaker-gradient-${slot(share.speaker)})` }} />)}

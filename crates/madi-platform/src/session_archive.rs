@@ -19,6 +19,19 @@ pub fn live_fallback_title(date: f64) -> String {
     )
 }
 
+#[cfg(target_os = "macos")]
+pub fn live_title_now() -> String {
+    live_fallback_title(objc2_foundation::NSDate::date().timeIntervalSince1970())
+}
+#[cfg(windows)]
+pub fn live_title_now() -> String {
+    let now = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+    format!(
+        "회의 {:04}-{:02}-{:02} {:02}{:02}",
+        now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute
+    )
+}
+
 #[derive(Debug, Default)]
 pub struct SessionArchiveWriter {
     transcript: Option<PathBuf>,

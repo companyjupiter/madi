@@ -33,8 +33,8 @@ const activity = {
 };
 const names = { 0: 'Speaker 1', 2: 'Kim <PM>', 255: '미확인' };
 const state = { speakerActivity: activity, lines: [], live: null, phase: { kind: 'done' } };
-const render = (value, language = 'en', separated = true) => renderToStaticMarkup(createElement(SpeakerPanel, {
-  state: { ...state, ...value }, language, separated, text: key => strings[key][language],
+const render = (value, language = 'en') => renderToStaticMarkup(createElement(SpeakerPanel, {
+  state: { ...state, ...value }, language, text: key => strings[key][language],
   name: speaker => names[speaker], rename: () => {}, seek: () => {},
 }));
 
@@ -49,12 +49,6 @@ test('speakers are listed longest first with time and percent', () => {
 test('the unknown bucket cannot be renamed', () => {
   const buttons = [...render({}).matchAll(/<button([^>]*)>/g)].map(match => match[1].includes('disabled'));
   assert.deepEqual(buttons, [false, false, true]);
-});
-
-test('without speaker separation only the graph is shown', () => {
-  const html = render({}, 'en', false);
-  assert.doesNotMatch(html, /speaker-panel|Speaker 1/);
-  assert.match(html, /<svg/);
 });
 
 test('the heading follows the interface language and the speaker count', () => {

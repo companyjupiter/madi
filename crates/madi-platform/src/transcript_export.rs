@@ -162,7 +162,16 @@ pub fn choose(
             .URL()
             .map(|url| crate::workspace_scan::macos::path(&url)))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        let name = saved.unwrap_or(Path::new(file_name)).file_stem();
+        crate::windows_shell::choose_export(
+            folder,
+            &name.map_or("transcript".into(), |name| name.to_string_lossy()),
+            format.extension(),
+        )
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = (format, folder, saved, file_name);
         Err(io::Error::new(

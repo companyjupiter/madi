@@ -1,11 +1,12 @@
 import { cloneElement, isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { audioInputs, type AudioSource, type InputDevices, type Language } from './bridge';
+import { localized } from './platformText';
+import { audioInputs, windowsFileRuntime, type AudioSource, type InputDevices, type Language } from './bridge';
 import { modelSnapshot, type ModelDownload } from './models';
 import { workspaceSnapshot, workspaceCommand, chooseWorkspaceFolder } from './workspace';
 import { usePreferences, type UILanguage } from './preferences';
 import { MiddleText } from './MiddleText';
-import { glossarySnapshot, glossaryCommand, manageModels, modelLocations, revealSettings, settingsMetadata, type SettingsMetadata, type ModelLocations } from './settings';
+import { copyDiagnostics, glossarySnapshot, glossaryCommand, manageModels, modelLocations, revealSettings, settingsMetadata, type SettingsMetadata, type ModelLocations } from './settings';
 import strings from './settings-strings.generated.json';
 import './settings.css';
 const table = strings as Record<string, Record<UILanguage, string>>;
@@ -41,6 +42,21 @@ function Range({label, value, min, max, step = .01, change, display, disabled}: 
     onPointerDown={() => {dragging.current = true;}} onPointerUp={() => {dragging.current = false;}} onPointerCancel={() => {dragging.current = false;}}
     onChange={event => {const next = Number(event.target.value); setDraft(next); change(next);}} /><output>{display(draft)}</output></Row>;
 }
+const diagnostics = {
+  title: {ko: '문제 해결', en: 'Troubleshooting', ja: 'トラブルシューティング'},
+  copy: {ko: '진단 정보 복사', en: 'Copy diagnostics', ja: '診断情報をコピー'},
+  copied: {ko: '복사했어요', en: 'Copied', ja: 'コピーしました'},
+  note: {ko: '모델을 올린 시간, 전사와 번역 속도, 그래픽 칩 정보예요. 회의 내용, 오디오, 파일 이름은 들어 있지 않아요.',
+    en: 'Model loading times, transcription and translation speed, and the graphics chips. It holds no words, audio or file names.',
+    ja: 'モデルの読み込み時間、文字起こしと翻訳の速度、グラフィックスの情報です。会議の内容、音声、ファイル名は含まれません。'},
+};
+export function Diagnostics({language, failed}: {language: UILanguage; failed: (reason: unknown) => void}) {
+  const [copied, setCopied] = useState(false);
+  return <Section title={diagnostics.title[language]}>
+    <div className="settings-button-row"><button className="settings-action" onClick={() => {copyDiagnostics().then(() => setCopied(true), failed);}}>{diagnostics[copied ? 'copied' : 'copy'][language]}</button></div>
+    <p className="settings-note">{diagnostics.note[language]}</p>
+  </Section>;
+}
 export function SettingsWindow() {
   const {state, settings: change, setupSettings, send, language} = usePreferences();
   const {setup, settings, presentation} = state;
@@ -56,7 +72,7 @@ export function SettingsWindow() {
   const glossary = useSnapshot('glossary-changed', glossarySnapshot, fail);
   const queue = useRef(Promise.resolve());
   function act(action: () => Promise<unknown>) {queue.current = queue.current.then(action).then(() => {}, fail);}
-  const t = (key: string, values: Record<string,string> = {}) => Object.entries(values).reduce((text,[name,value]) => text.replaceAll(`{${name}}`,value),table[key]?.[language] ?? key);
+  const t = (key: string, values: Record<string,string> = {}) => Object.entries(values).reduce((text,[name,value]) => text.replaceAll(`{${name}}`,value),localized(key,table[key]?.[language] ?? key,language));
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
@@ -174,6 +190,7 @@ export function SettingsWindow() {
         {button('Re-download model',()=>manageModels({type:'download',value:'transcription'}))}
         {button('Show in Finder',()=>revealSettings('transcription'))}
       </Section>}
+      {tab==='model'&&windowsFileRuntime&&<Diagnostics language={language} failed={fail}/>}
     </div>
   </main>;
 }

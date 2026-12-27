@@ -7,7 +7,7 @@ use std::sync::{
     Mutex,
     atomic::{AtomicBool, Ordering},
 };
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 use tauri::Emitter;
 use tauri::Manager;
 
@@ -43,11 +43,22 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<Workspace, String> {
     if let Some(service) = slot.as_ref() {
         return Ok(service.clone());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         use madi_platform::workspace_preferences::{self, Preferences, Store};
+        #[cfg(target_os = "macos")]
         let (legacy, default_folder) =
             workspace_preferences::legacy_and_default().map_err(|error| error.to_string())?;
+        // Windows had no earlier application whose settings could be read.
+        #[cfg(windows)]
+        let (legacy, default_folder) = (
+            workspace_preferences::Legacy::default(),
+            app.path()
+                .document_dir()
+                .or_else(|_| app.path().home_dir())
+                .map_err(|error| error.to_string())?
+                .join("madi"),
+        );
         let fallback = Preferences::from_legacy(legacy, default_folder.clone());
         let path = app
             .path()
@@ -75,7 +86,7 @@ pub(crate) fn service(app: &tauri::AppHandle) -> Result<Workspace, String> {
         *slot = Some(worker.clone());
         Ok(worker)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = &mut slot;
         Err("native workspace is not implemented on this platform".into())
@@ -94,11 +105,11 @@ pub async fn workspace_snapshot(
     app: tauri::AppHandle,
 ) -> Result<Option<Snapshot>, String> {
     crate::settings_host::known_window(&window)?;
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         Ok(Some(service(&app)?.snapshot()))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = app;
         Ok(None)
@@ -179,7 +190,9 @@ pub async fn workspace_choose_folder(
                 .as_ref()
                 .map(|(prompt, message)| (prompt.as_str(), message.as_str())),
         );
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(windows)]
+        let result = madi_platform::windows_shell::choose_folder(&current.folder);
+        #[cfg(not(any(target_os = "macos", windows)))]
         let result: std::io::Result<Option<std::path::PathBuf>> = Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
             "native folder picker is not implemented on this platform",

@@ -8,7 +8,7 @@ compile_error!("macOS release builds require the product feature; use make_relea
 compile_error!("The product build supports macOS only.");
 
 use madi_core::setup::{SetupCommand, SetupState};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 mod caption_host;
 use caption_host::{
     CaptionHost, caption_close, caption_resize, caption_snapshot, caption_status, caption_toggle,
@@ -21,8 +21,8 @@ mod models_host;
 mod settings_host;
 mod setup_host;
 use settings_host::{
-    settings_metadata, settings_model_locations, settings_models_command, settings_open,
-    settings_reveal,
+    settings_copy_diagnostics, settings_metadata, settings_model_locations,
+    settings_models_command, settings_open, settings_reveal,
 };
 mod workspace_host;
 use files_host::{
@@ -144,6 +144,22 @@ fn audio_inputs(
     Ok(madi_platform::audio_devices::snapshot())
 }
 
+/// Percent of the speech engine's move to the graphics chip; Windows only.
+#[tauri::command]
+fn graphics_progress(window: tauri::WebviewWindow) -> Result<Option<u8>, String> {
+    settings_host::known_window(&window)?;
+    Ok(*madi_platform::graphics_progress::watch().borrow())
+}
+fn announce_graphics_progress(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let mut progress = madi_platform::graphics_progress::watch();
+        while progress.changed().await.is_ok() {
+            let percent = *progress.borrow_and_update();
+            let _ = app.emit_to("main", "graphics-progress-changed", percent);
+        }
+    });
+}
+
 fn main() {
     #[cfg(all(target_os = "macos", debug_assertions))]
     {
@@ -208,12 +224,19 @@ fn main() {
         .manage(WorkspaceHost::default())
         .on_webview_event(setup_host::handle_drop)
         .setup(|app| {
+            #[cfg(windows)]
+            madi_platform::windows_shell::start_diagnostics(
+                &app.package_info().version.to_string(),
+            );
             models_host::install(app)?;
             // An installed Q8 model takes time to verify. Register its command
             // state before WebView2 loads the frontend and requests a snapshot.
             #[cfg(windows)]
             for config in &app.config().app.windows {
                 tauri::WebviewWindowBuilder::from_config(app, config)?.build()?;
+            }
+            if cfg!(windows) {
+                announce_graphics_progress(app.handle().clone());
             }
             settings_host::install(app)?;
             let window = app
@@ -254,6 +277,8 @@ fn main() {
                 }
                 // Initial native appearance was queued before this show. A bad
                 // preference file still opens the window to expose the error.
+                #[cfg(windows)]
+                files_host::prepare_live(&handle);
                 let _ = handle.run_on_main_thread(move || {
                     let _ = window.show();
                 });
@@ -274,6 +299,7 @@ fn main() {
             settings_model_locations,
             settings_models_command,
             settings_reveal,
+            settings_copy_diagnostics,
             glossary_snapshot,
             glossary_command,
             settings_command,
@@ -282,6 +308,7 @@ fn main() {
             setup_snapshot,
             setup_command,
             audio_inputs,
+            graphics_progress,
             choose_file,
             models_snapshot,
             models_command,

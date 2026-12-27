@@ -1,5 +1,6 @@
 # prebuilt engine executables: never diff, merge, or normalize line endings
 engine/prebuilt/translate-engine-* binary
+engine/prebuilt/windows/translate-engine.exe binary
 # Pinned parser source hashes must be identical in Windows and macOS checkouts.
 apps/macos/Sovereign/Engine/*.swift text eol=lf
 apps/macos/Sovereign/Transcript/*.swift text eol=lf
@@ -47,3 +48,6 @@ crates/madi-core/src/reconcile/name_fold.rs text eol=lf
 # Preserve the published crate/official patch byte-for-byte for the backport audit.
 vendor/glib/** -text
 patches/glib-0.18.5-variant-str-iter.patch -text
+# The shipped bytecode is identified by a hash of these exact source bytes.
+engine/cpu/encoder.hlsl text eol=lf
+engine/cpu/encoder.dxbc binary

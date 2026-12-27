@@ -98,6 +98,16 @@ pub fn melSpectrogramRaw(
 
     ensureTwiddles();
 
+    // A filter covers a few bins, and a short window ends in silence. Skipping
+    // the zeros of both leaves every sum the same.
+    var bands: [N_MELS][2]usize = undefined;
+    for (&bands, 0..) |*band, m| {
+        const row = mel_filters[m * MEL_FILTER_STRIDE ..][0..FFT_BINS];
+        band[0] = std.mem.findNonePos(f32, row, 0, &.{0}) orelse 0;
+        band[1] = if (std.mem.findLastNone(f32, row, &.{0})) |last| last + 1 else 0;
+    }
+    const sound = if (std.mem.findLastNone(f32, samples[0..CHUNK_SAMPLES], &.{0})) |last| last + 1 else 0;
+
     // The frame loop is embarrassingly parallel — each frame extracts its own
     // window, rfft's it, and writes its OWN mel column [*][f] (no overlap). Fan
     // it across cores: combined with the twiddle table this is the file-mode win.
@@ -105,6 +115,8 @@ pub fn melSpectrogramRaw(
         samples: []const f32,
         mel_filters: []const f32,
         mel: []f32,
+        bands: *const [N_MELS][2]usize,
+        sound: usize,
         lo: usize,
         hi: usize,
         fn run(j: @This()) void {
@@ -115,6 +127,11 @@ pub fn melSpectrogramRaw(
             const padding = N_FFT / 2; // center=True reflect padding
             for (j.lo..j.hi) |f| {
                 const start_idx = f * HOP_LENGTH;
+                // Far enough from the right edge to reflect only silence.
+                if (start_idx >= j.sound + padding and j.sound + 2 * N_FFT < CHUNK_SAMPLES) {
+                    for (0..N_MELS) |m| j.mel[m * N_FRAMES + f] = 0;
+                    continue;
+                }
                 for (0..N_FFT) |t| {
                     const si = @as(isize, @intCast(start_idx + t)) - @as(isize, @intCast(padding));
                     var ri: usize = 0;
@@ -131,7 +148,7 @@ pub fn melSpectrogramRaw(
                 for (0..FFT_BINS) |k| power[k] = re_out[k] * re_out[k] + im_out[k] * im_out[k];
                 for (0..N_MELS) |m| {
                     var sum: f32 = 0.0;
-                    for (0..FFT_BINS) |k| sum += power[k] * j.mel_filters[m * MEL_FILTER_STRIDE + k];
+                    for (j.bands[m][0]..j.bands[m][1]) |k| sum += power[k] * j.mel_filters[m * MEL_FILTER_STRIDE + k];
                     j.mel[m * N_FRAMES + f] = sum;
                 }
             }
@@ -145,7 +162,7 @@ pub fn melSpectrogramRaw(
     while (ti < nthreads) : (ti += 1) {
         const lo = ti * per;
         if (lo >= N_FRAMES) break;
-        const job = FrameJob{ .samples = samples, .mel_filters = mel_filters, .mel = mel, .lo = lo, .hi = @min(lo + per, N_FRAMES) };
+        const job = FrameJob{ .samples = samples, .mel_filters = mel_filters, .mel = mel, .bands = &bands, .sound = sound, .lo = lo, .hi = @min(lo + per, N_FRAMES) };
         if (std.Thread.spawn(.{}, FrameJob.run, .{job})) |th| {
             threads[nt] = th;
             nt += 1;

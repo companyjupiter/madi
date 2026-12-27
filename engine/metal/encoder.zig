@@ -9,6 +9,7 @@
 const std = @import("std");
 const host = @import("host.zig");
 const mtl = @import("metal_backend.zig");
+const nemotron = @import("diar_nemotron.zig");
 
 pub const D: u32 = 1280;
 pub const NH: u32 = 20;
@@ -34,6 +35,7 @@ pub const Kernels = struct {
     m4_bias: ?mtl.Function,
     m4_bias_gelu: ?mtl.Function,
     m4_flash: ?mtl.Function,
+    q8: ?mtl.Function, // CPU build: one call per projection, Q8 weights as stored
 
     pub fn load() mtl.Error!Kernels {
         const m4_off = if (host.getenv("ENC_M4")) |v| v[0] == '0' else false;
@@ -50,6 +52,7 @@ pub const Kernels = struct {
             .m4_bias = if (m4_off) null else mtl.getFunction("m4_gemm_bias") catch null,
             .m4_bias_gelu = if (m4_off) null else mtl.getFunction("m4_gemm_bias_gelu") catch null,
             .m4_flash = if (m4_off or m4f_off) null else mtl.getFunction("m4_flash_enc") catch null,
+            .q8 = if (mtl.cpu_build) try mtl.getFunction("cpu_gemm_q8_bias") else null,
         };
     }
 };
@@ -224,6 +227,50 @@ pub fn releaseQuantizedWeights(layers: []Layer) !usize {
     return released;
 }
 
+/// out[M][N] = in[M][K] · w + bias, then GELU if asked.
+fn kQ8(K: Kernels, out: [*]f16, in: [*]f16, w: ?Q8, bias: ?[*]f32, gelu: bool, m: u32, n: u32, k: u32) !void {
+    const q = w orelse return error.MissingQuantizedWeight;
+    var a0 = out; var a1 = in; var a2 = q.qs; var a3 = q.scales; var a7 = bias; var mm = m; var nn = n; var kk = k; var g: u32 = @intFromBool(gelu);
+    const p = [_]?*const anyopaque{ P(&a0), P(&a1), P(&a2), P(&a3), P(&mm), P(&nn), P(&kk), P(&a7), P(&g) };
+    const sz = [_]usize{ PS, PS, PS, PS, U, U, U, PS, U };
+    try mtl.dispatch(K.q8.?, .{ 1, 1, 1 }, .{ 1, 1, 1 }, &p, &sz);
+}
+
+/// A graphics chip that can take over from the CPU build. `encode` leaves `x`
+/// alone and returns false when the CPU has to do the window after all.
+pub const Accelerator = struct {
+    /// `speakers` is the live speaker model, when there is one. Its layers can
+    /// move to the chip as well.
+    start: *const fn (K: Kernels, layers: []const Layer, lnp_w: [*]f32, lnp_b: [*]f32, speakers: ?*nemotron.Model) void,
+    encode: *const fn (x: [*]const f32, seq: u32, out_f16: [*]f16, out: [*]f32) bool,
+};
+pub var accelerator: ?Accelerator = null;
+
+/// `forward` for the CPU build: the same steps without dequantized weights.
+pub fn forwardCpu(K: Kernels, layers: []const Layer, lnp_w: [*]f32, lnp_b: [*]f32, x: [*]f32, out_f16: [*]f16, enc_out: [*]f32, s: Scratch, batch_count: u32, seq: u32) !void {
+    const M = batch_count * seq;
+    const d2 = @as(usize, D) * D;
+    const md = @as(usize, M) * D;
+    const dnb = d2 / 32;
+    try kLN(K, x, s.x_ln, layers[0].aln_w, layers[0].aln_b, D, M);
+    for (layers, 0..) |L, li| {
+        const w = L.qkv_w orelse return error.MissingQuantizedWeight;
+        for ([3][*]f32{ L.q_b, L.k_b, L.v_b }, 0..) |bias, i|
+            try kQ8(K, s.qkv + i * md, s.x_ln, .{ .qs = w.qs + i * d2, .scales = w.scales + i * dnb }, bias, false, M, D, D);
+        for (0..batch_count) |bi| {
+            const off = bi * seq * D;
+            try kFlash(K, s.ao + off, s.qkv + off, s.qkv + md + off, s.qkv + 2 * md + off, seq);
+        }
+        try kQ8(K, s.mo, s.ao, L.o_w, null, false, M, D, D);
+        try kBRLN(K, x, s.mo, L.o_b, s.x_ln, L.mln_w, L.mln_b, D, M);
+        try kQ8(K, s.mh, s.x_ln, L.m0_w, L.m0_b, true, M, MLP, D);
+        try kQ8(K, s.mo, s.mh, L.m2_w, null, false, M, D, MLP);
+        const last = li + 1 == layers.len;
+        try kBRLN(K, x, s.mo, L.m2_b, if (last) out_f16 else s.x_ln, if (last) lnp_w else layers[li + 1].aln_w, if (last) lnp_b else layers[li + 1].aln_b, D, M);
+    }
+    try kCvt(K, enc_out, out_f16, M * D);
+}
+
 /// Run the encoder. `x` (F32 residual, pos-emb already added) in/out; final
 /// ln_post written F16 into `out_f16` then converted to F32 `enc_out`.
 /// One batched command buffer per layer, single sync at the layer boundary.
@@ -246,6 +293,13 @@ pub fn forward(
     seq: u32,
 ) !void {
     std.debug.assert(seq == ENC_SEQ or batch_count == 1);
+    if (comptime mtl.cpu_build) {
+        if (accelerator) |a| for (0..batch_count) |i| {
+            const at = i * seq * D;
+            if (!a.encode(x + at, seq, out_f16 + at, enc_out + at)) break;
+        } else return;
+        return forwardCpu(K, layers, lnp_w, lnp_b, x, out_f16, enc_out, s, batch_count, seq);
+    }
     const M = batch_count * seq;
     const q = s.qkv;
     const k = s.qkv + @as(usize, M) * D;

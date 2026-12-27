@@ -6,12 +6,15 @@ use crate::session::Phase;
 pub struct Watchdog {
     last_activity: f64,
     pub recoveries: usize,
+    /// Seconds without progress that count as a hang.
+    pub patience: f64,
 }
 impl Watchdog {
     pub fn new(now: f64) -> Self {
         Self {
             last_activity: now,
             recoveries: 0,
+            patience: 45.0,
         }
     }
     pub fn activity(&mut self, now: f64) {
@@ -22,7 +25,7 @@ impl Watchdog {
             return false;
         };
         if matches!(phase, Phase::Recording | Phase::Paused)
-            && now - fed_at.max(self.last_activity) > 45.0
+            && now - fed_at.max(self.last_activity) > self.patience
         {
             self.recoveries += 1;
             return true;

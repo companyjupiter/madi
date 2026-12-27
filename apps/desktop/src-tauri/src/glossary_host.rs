@@ -47,6 +47,8 @@ pub async fn service(app: &tauri::AppHandle) -> Result<GlossaryService, String> 
         for label in ["main", "settings"] {
             let _ = events.emit_to(label, "glossary-changed", &snapshot);
         }
+        #[cfg(windows)]
+        crate::files_host::prepare_live(&events);
     })
     .map_err(|error| error.to_string())?;
     *slot = Some(worker.clone());

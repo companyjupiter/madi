@@ -1,4 +1,4 @@
-"""Build and stage Madi's Windows x64 file runtime. Requires Python 3 and the Zig in .zigversion."""
+"""Build and stage Madi's Windows x64 engines. Requires Python 3 and the Zig in .zigversion."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / "out" / "desktop-native" / "windows"
 WHEEL = "https://files.pythonhosted.org/packages/31/0a/f354fb7176b81747d870f7991dc763e157a934c717b67b58456bc63da3df/numpy-2.2.6-cp311-cp311-win_amd64.whl"
 WHEEL_HASH = "e8213002e427c69c45a52bbd94163084025f533a55a59d6f9c5b820774ef3303"
-ASSETS = ("WHISPER_BPE.bin", "mel_filters.bin", "suppress_tokens.bin")
+ASSETS = ("WHISPER_BPE.bin", "mel_filters.bin", "suppress_tokens.bin",
+          "resnet34_diar.bin", "kaldi_melbank.bin", "silero_vad.bin", "pyannote_osd.bin")
+# madi-engine.exe does everything and needs AVX2. madi-cpu.exe decodes audio
+# files, and transcribes them on processors without AVX2.
+RUNTIME = ("madi-engine.exe", "translate-engine.exe", "madi-cpu.exe", "madi-openblas.dll", "OpenBLAS-LICENSE.txt")
 
 
 def download(url, digest, cache):
@@ -83,13 +87,28 @@ def prepare(zig, target):
                         "-Mroot=engine/cpu/transcribe.zig", "-Mwhisper=engine/metal/transcribe.zig",
                         "-femit-bin="+str(executable)], cwd=ROOT, check=True)
         shutil.copyfile(executable, target / executable.name)
+        modern = ["-target", "x86_64-windows-gnu", "-mcpu", "x86_64_v3", "-O", "fast", "-fstrip", "-lc"]
+        (build / "options.zig").write_text("pub const graphics_test = false;\n", encoding="utf-8")
+        engine = build / "madi-engine.exe"
+        subprocess.run([zig, "build-exe", *modern, "engine/cpu/device_d3d11.c", "-ld3d11", "-ldxgi",
+                        "--dep", "whisper", "--dep", "options", "-Mroot=engine/cpu/engine.zig",
+                        "-Mwhisper=engine/metal/transcribe.zig", "-Moptions=" + str(build / "options.zig"),
+                        "-femit-bin=" + str(engine)], cwd=ROOT, check=True)
+        shutil.copyfile(engine, target / engine.name)
+    # Shipped as a binary, like the Mac's translation engines.
+    prebuilt = ROOT / "engine/prebuilt/windows"
+    digest, name = (prebuilt / "SHA256SUMS").read_text(encoding="utf-8").split()
+    if hashlib.sha256((prebuilt / name).read_bytes()).hexdigest() != digest:
+        raise ValueError(f"{name} does not match engine/prebuilt/windows/SHA256SUMS")
+    shutil.copyfile(prebuilt / name, target / name)
 
 
 def package(host, runtime, dest):
     entries = [(host, "Madi.exe")]
-    entries.extend((runtime / name, name) for name in ("madi-cpu.exe", "madi-openblas.dll", "OpenBLAS-LICENSE.txt"))
+    entries.extend((runtime / name, name) for name in RUNTIME)
     entries.extend((runtime / "assets" / name, "assets/"+name) for name in ASSETS)
     entries.extend((ROOT / name, name) for name in ("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"))
+    entries.append((ROOT / "engine/prebuilt/LICENSE.md", "TRANSLATE_ENGINE_LICENSE.md"))
     entries.extend((f, "licenses/"+f.name) for f in (ROOT/"apps/desktop/licenses").iterdir() if f.is_file())
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
@@ -139,6 +158,8 @@ if __name__ == "__main__":
     if args.installer and not args.package_host:
         parser.error("--installer requires --package-host")
     if args.package_host:
+        # Stale bytecode would make every user's PC compile the shaders for minutes.
+        subprocess.run([args.zig, "test", "engine/cpu/shaders.zig"], cwd=ROOT, check=True)
         package(args.package_host, args.stage.resolve(), args.zip)
         if args.installer:
             make_installer(args.zip, args.installer, args.makensis)

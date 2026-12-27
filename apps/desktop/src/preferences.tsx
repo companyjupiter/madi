@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { browserFixture, type SetupState } from './bridge';
 import strings from './strings.generated.json';
+import { localized } from './platformText';
 import type {SessionSettings, SettingsCommand, SettingsSetupCommand} from './settings';
 
 export type UILanguage = 'ko' | 'en' | 'ja';
@@ -61,5 +62,5 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }
   if (error) return <pre className="harness-error" role="alert">{error}</pre>;
   if (!state) return null;
-  return <context.Provider value={{ state, settings, setupSettings, presentation: state.presentation, language, text: key => table[key]?.[language] ?? key, send }}>{children}</context.Provider>;
+  return <context.Provider value={{ state, settings, setupSettings, presentation: state.presentation, language, text: key => localized(key, table[key]?.[language] ?? key, language), send }}>{children}</context.Provider>;
 }

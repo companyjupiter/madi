@@ -158,8 +158,7 @@ impl ModelSetupService {
         let required_ready = fast_size_matches(&locations.transcription_model(), TRANSCRIPTION);
         let translation_ready =
             fast_size_matches(&locations.translation_model(variant), variant.asset());
-        // Only the Metal engine reads this model.
-        let speakers = cfg!(target_os = "macos").then(|| {
+        let speakers = cfg!(any(target_os = "macos", windows)).then(|| {
             if fast_size_matches(&locations.speaker_model(), SPEAKERS) {
                 DownloadState::Ready
             } else {

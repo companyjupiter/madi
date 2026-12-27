@@ -76,3 +76,75 @@ pub const Timer = struct {
         return @intCast(self.origin.durationTo(now).nanoseconds);
     }
 };
+
+/// The 8-bit dot products of newer x86 processors (Intel since 2020, AMD since
+/// 2022): acc + Σ unsigned · signed over four neighbouring bytes, eight lanes.
+/// Written as instructions because the engines are built for plain AVX2.
+pub const vnni = struct {
+    pub const Kind = enum { none, vex, evex };
+    const x86 = @import("builtin").cpu.arch == .x86_64;
+
+    pub inline fn dot(comptime kind: Kind, acc: @Vector(8, i32), unsigned: @Vector(32, u8), signed: @Vector(32, i8)) @Vector(8, i32) {
+        if (!x86 or kind == .none) return plain(acc, unsigned, signed);
+        return asm ("{" ++ @tagName(kind) ++ "} vpdpbusd %[signed], %[unsigned], %[acc]"
+            : [acc] "=x" (-> @Vector(8, i32)),
+            : [_] "0" (acc),
+              [unsigned] "x" (unsigned),
+              [signed] "xm" (signed),
+        );
+    }
+    fn plain(acc: [8]i32, unsigned: [32]u8, signed: [32]i8) [8]i32 {
+        var out = acc;
+        for (unsigned, signed, 0..) |u, s, i| out[i / 4] += @as(i32, u) * s;
+        return out;
+    }
+
+    /// Asks the processor, then checks one answer against plain arithmetic.
+    pub fn detect() Kind {
+        if (!x86 or getenv("MADI_CPU_PLAIN") != null) return .none;
+        if (cpuid(0, 0)[0] < 7) return .none;
+        const features = cpuid(7, 0);
+        const kind: Kind = if (features[0] >= 1 and cpuid(7, 1)[0] >> 4 & 1 == 1)
+            .vex
+        else if (features[1] >> 16 & 1 == 1 and features[1] >> 31 == 1 and features[2] >> 11 & 1 == 1 and savedState() & 0xe6 == 0xe6)
+            .evex
+        else
+            .none;
+        var u: [32]u8 = undefined;
+        var s: [32]i8 = undefined;
+        for (&u, &s, 0..) |*a, *b, i| {
+            a.* = @truncate(i * 57 + 200);
+            b.* = @bitCast(@as(u8, @truncate(i * 83 + 129)));
+        }
+        const start: @Vector(8, i32) = @splat(-12345);
+        const same = switch (kind) {
+            .none => true,
+            inline else => |k| @reduce(.And, dot(k, start, u, s) == @as(@Vector(8, i32), plain(start, u, s))),
+        };
+        return if (same) kind else .none;
+    }
+    fn cpuid(leaf: u32, sub: u32) [4]u32 {
+        if (!x86) return @splat(0);
+        var a: u32 = undefined;
+        var b: u32 = undefined;
+        var c: u32 = undefined;
+        var d: u32 = undefined;
+        asm volatile ("cpuid"
+            : [a] "={eax}" (a),
+              [b] "={ebx}" (b),
+              [c] "={ecx}" (c),
+              [d] "={edx}" (d),
+            : [leaf] "{eax}" (leaf),
+              [sub] "{ecx}" (sub),
+        );
+        return .{ a, b, c, d };
+    }
+    /// The registers Windows or Linux keeps when it switches threads.
+    fn savedState() u32 {
+        if (!x86) return 0;
+        return asm volatile ("xgetbv"
+            : [a] "={eax}" (-> u32),
+            : [c] "{ecx}" (@as(u32, 0)),
+            : .{ .edx = true });
+    }
+};

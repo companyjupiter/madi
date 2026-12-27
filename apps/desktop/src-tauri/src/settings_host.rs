@@ -170,13 +170,36 @@ pub async fn settings_models_command(
         .manage(command)
         .await
 }
+/// The timing log and the graphics report, for whoever helps from afar.
+#[tauri::command]
+pub async fn settings_copy_diagnostics(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.label() != "settings" {
+        return Err("unsupported window".into());
+    }
+    #[cfg(windows)]
+    {
+        let (sender, mut receiver) = tauri::async_runtime::channel(1);
+        window
+            .app_handle()
+            .run_on_main_thread(move || {
+                let report = madi_platform::windows_shell::diagnostics();
+                let result = madi_platform::windows_shell::copy(&report);
+                let _ = sender.try_send(result.map_err(|error| error.to_string()));
+            })
+            .map_err(|error| error.to_string())?;
+        receiver.recv().await.ok_or("clipboard worker stopped")?
+    }
+    #[cfg(not(windows))]
+    Err("diagnostics are collected on Windows only".into())
+}
+
 #[tauri::command]
 pub async fn settings_reveal(
     window: tauri::WebviewWindow,
     destination: String,
 ) -> Result<(), String> {
     known_window(&window)?;
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         let app = window.app_handle();
         if !matches!(destination.as_str(), "transcription" | "translation") {
@@ -192,14 +215,16 @@ pub async fn settings_reveal(
         };
         let (sender, mut receiver) = tauri::async_runtime::channel(1);
         app.run_on_main_thread(move || {
-            let _ = sender.try_send(
-                madi_platform::settings_native::reveal(&path).map_err(|error| error.to_string()),
-            );
+            #[cfg(target_os = "macos")]
+            let result = madi_platform::settings_native::reveal(&path);
+            #[cfg(windows)]
+            let result = madi_platform::windows_shell::reveal(&path);
+            let _ = sender.try_send(result.map_err(|error| error.to_string()));
         })
         .map_err(|error| error.to_string())?;
-        receiver.recv().await.ok_or("Finder worker stopped")?
+        receiver.recv().await.ok_or("file reveal worker stopped")?
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = destination;
         Err("native model reveal is unsupported on this platform".into())

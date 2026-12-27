@@ -37,7 +37,11 @@ pub fn scan(root: &Path) -> io::Result<Vec<Node>> {
     {
         macos::scan(root)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        Ok(portable::scan(root))
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = root;
         Err(io::Error::new(
@@ -46,6 +50,8 @@ pub fn scan(root: &Path) -> io::Result<Vec<Node>> {
         ))
     }
 }
+#[cfg(any(windows, test))]
+pub mod portable;
 #[cfg(target_os = "macos")]
 pub mod macos {
     use super::*;

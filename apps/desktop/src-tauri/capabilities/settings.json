@@ -10,6 +10,7 @@
     "allow-settings-model-locations",
     "allow-settings-models-command",
     "allow-settings-reveal",
+    "allow-settings-copy-diagnostics",
     "allow-preferences-snapshot",
     "allow-preferences-command",
     "allow-settings-command",

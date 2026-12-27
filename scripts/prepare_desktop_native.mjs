@@ -21,7 +21,7 @@ if (target === 'x86_64-pc-windows-msvc') {
   for (const profile of ['debug', 'release']) {
     const dest = join(metadata.target_directory, folder, profile);
     mkdirSync(dest, { recursive: true });
-    for (const name of ['madi-cpu.exe', 'madi-openblas.dll', 'OpenBLAS-LICENSE.txt']) {
+    for (const name of ['madi-engine.exe', 'translate-engine.exe', 'madi-cpu.exe', 'madi-openblas.dll', 'OpenBLAS-LICENSE.txt']) {
       copyFileSync(join(stage, name), join(dest, name));
     }
     cpSync(join(stage, 'assets'), join(dest, 'assets'), { recursive: true });

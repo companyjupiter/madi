@@ -1,10 +1,11 @@
-//! In-process macOS capture boundary. No raw pointers or PCM cross WebView IPC.
+//! In-process capture boundary. No raw pointers or PCM cross WebView IPC.
 //! Every handle owns a unique native endpoint; dropping it cancels only that
-//! endpoint. The app's main run loop must remain alive through `Stopped`.
+//! endpoint. On macOS the app's main run loop must stay alive through `Stopped`.
 use madi_core::setup::AudioSource;
+#[cfg(target_os = "macos")]
+use std::ffi::{CStr, c_char};
 use std::{
     collections::BTreeMap,
-    ffi::{CStr, c_char},
     io,
     sync::{
         Mutex, OnceLock,
@@ -12,6 +13,11 @@ use std::{
     },
 };
 use tokio::sync::mpsc;
+
+#[cfg(any(windows, test))]
+mod convert;
+#[cfg(windows)]
+mod windows;
 
 #[derive(Debug, PartialEq)]
 pub enum Event {
@@ -40,7 +46,39 @@ fn endpoints() -> std::sync::MutexGuard<'static, BTreeMap<u64, Endpoint>> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// Returns whether the endpoint still wants events. `Stopped` retires it.
+fn emit(id: u64, event: Event) -> bool {
+    let mut owners = endpoints();
+    if event == Event::Stopped {
+        return owners
+            .remove(&id)
+            .is_some_and(|owner| owner.sender.send(event).is_ok());
+    }
+    let Some(owner) = owners.get_mut(&id) else {
+        return false;
+    };
+    if owner.failed {
+        return false;
+    }
+    if let Event::Samples { pcm, .. } = &event {
+        if pcm.is_empty() {
+            return true;
+        }
+        if pcm.len() > MAX_QUEUED_SAMPLES - owner.queued {
+            owner.failed = true;
+            let _ = owner
+                .sender
+                .send(Event::Fault("native audio consumer fell behind".into()));
+            return false;
+        }
+        owner.queued += pcm.len();
+    }
+    owner.sender.send(event).is_ok()
+}
+
+#[cfg(target_os = "macos")]
 type Callback = extern "C" fn(u64, u32, *const i16, usize, *const c_char) -> u8;
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn madi_capture_start(id: u64, source: u32, device: u32, callback: Callback);
     fn madi_capture_stop(id: u64);
@@ -54,6 +92,7 @@ unsafe extern "C" {
 
 // Called only by the linked Swift bridge. Pointers are borrowed through return
 // and Swift's main actor serializes every callback, including final Stopped.
+#[cfg(target_os = "macos")]
 extern "C" fn receive(
     id: u64,
     kind: u32,
@@ -61,55 +100,34 @@ extern "C" fn receive(
     count: usize,
     error: *const c_char,
 ) -> u8 {
-    let mut owners = endpoints();
-    if kind == 5 {
-        return owners
-            .remove(&id)
-            .is_some_and(|owner| owner.sender.send(Event::Stopped).is_ok()) as u8;
-    }
-    let Some(owner) = owners.get_mut(&id) else {
-        return 0;
-    };
-    if owner.failed {
-        return 0;
-    }
     let event = match kind {
         1 => Event::Started,
         2 | 3 => {
-            if count == 0 {
-                return 1;
-            }
-            if pcm.is_null() || count > MAX_QUEUED_SAMPLES - owner.queued {
-                owner.failed = true;
-                let _ = owner
-                    .sender
-                    .send(Event::Fault("native audio consumer fell behind".into()));
-                return 0;
-            }
-            // SAFETY: the linked bridge passes a valid Int16 array for this call.
-            let samples = unsafe { std::slice::from_raw_parts(pcm, count) }.to_vec();
-            owner.queued += count;
+            let pcm = if pcm.is_null() || count == 0 {
+                Vec::new()
+            } else {
+                // SAFETY: the linked bridge passes a valid Int16 array for this call.
+                unsafe { std::slice::from_raw_parts(pcm, count) }.to_vec()
+            };
             Event::Samples {
                 microphone: kind == 2,
-                pcm: samples,
+                pcm,
             }
         }
-        4 => {
-            let message = if error.is_null() {
-                "native audio capture failed".into()
-            } else {
-                // SAFETY: Swift withCString keeps the NUL-terminated UTF-8 alive.
-                unsafe { CStr::from_ptr(error) }
-                    .to_string_lossy()
-                    .into_owned()
-            };
-            Event::Fault(message)
-        }
+        4 => Event::Fault(if error.is_null() {
+            "native audio capture failed".into()
+        } else {
+            // SAFETY: Swift withCString keeps the NUL-terminated UTF-8 alive.
+            unsafe { CStr::from_ptr(error) }
+                .to_string_lossy()
+                .into_owned()
+        }),
+        5 => Event::Stopped,
         6 => Event::Paused,
         7 => Event::Resumed,
         _ => return 0,
     };
-    owner.sender.send(event).is_ok() as u8
+    emit(id, event) as u8
 }
 
 pub struct Capture {
@@ -144,36 +162,61 @@ impl Capture {
     /// must wait for Started or Fault; enqueuing start is not capture readiness.
     pub fn start(source: AudioSource, input_device: Option<u32>) -> io::Result<Self> {
         let capture = Self::register()?;
-        let source = match source {
-            AudioSource::Mic => 0,
-            AudioSource::System => 1,
-            AudioSource::Both => 2,
-        };
-        // SAFETY: native commands copy scalar arguments and enqueue on main.
-        unsafe { madi_capture_start(capture.id, source, input_device.unwrap_or(0), receive) };
+        #[cfg(windows)]
+        windows::start(capture.id, source, input_device)?;
+        #[cfg(target_os = "macos")]
+        {
+            let source = match source {
+                AudioSource::Mic => 0,
+                AudioSource::System => 1,
+                AudioSource::Both => 2,
+            };
+            // SAFETY: native commands copy scalar arguments and enqueue on main.
+            unsafe { madi_capture_start(capture.id, source, input_device.unwrap_or(0), receive) };
+        }
         Ok(capture)
     }
 
     pub fn switch_input(&mut self, device: Option<u32>) {
+        #[cfg(windows)]
+        windows::switch_input(self.id, device);
         // SAFETY: the native registry looks up this unique, non-reused ID.
-        unsafe { madi_capture_switch_input(self.id, device.unwrap_or(0)) };
+        #[cfg(target_os = "macos")]
+        unsafe {
+            madi_capture_switch_input(self.id, device.unwrap_or(0))
+        };
     }
 
-    /// Ordered with native PCM on main; input devices remain running.
+    /// Ordered with native PCM; input devices remain running.
     pub fn pause(&mut self) {
+        #[cfg(windows)]
+        windows::pause(self.id, true);
         // SAFETY: only this endpoint ID is addressed; native code borrows no data.
-        unsafe { madi_capture_pause_marker(self.id, 1) };
+        #[cfg(target_os = "macos")]
+        unsafe {
+            madi_capture_pause_marker(self.id, 1)
+        };
     }
     pub fn resume(&mut self) {
+        #[cfg(windows)]
+        windows::pause(self.id, false);
         // SAFETY: the matching main-queue marker cannot address a newer endpoint.
-        unsafe { madi_capture_pause_marker(self.id, 0) };
+        #[cfg(target_os = "macos")]
+        unsafe {
+            madi_capture_pause_marker(self.id, 0)
+        };
     }
 
     /// Stops device input, not Rust segmentation. Drain through Stopped, flush
     /// the Rust mix/segment tail, then acknowledge capture_stopped to Session.
     pub fn stop(&mut self) {
+        #[cfg(windows)]
+        windows::stop(self.id);
         // SAFETY: stale/duplicate IDs are harmless native registry misses.
-        unsafe { madi_capture_stop(self.id) };
+        #[cfg(target_os = "macos")]
+        unsafe {
+            madi_capture_stop(self.id)
+        };
     }
 
     fn consumed(&self, event: &Event) {
@@ -196,7 +239,7 @@ impl Capture {
 
     /// Debug-only deterministic native conversion, with no microphone, screen
     /// capture or permissions. This API is deliberately absent from host IPC.
-    #[cfg(debug_assertions)]
+    #[cfg(all(target_os = "macos", debug_assertions))]
     pub fn replay(path: &std::path::Path, chunk_frames: u32) -> io::Result<Self> {
         use std::os::unix::ffi::OsStrExt;
         if chunk_frames == 0 || chunk_frames > 65_536 {
@@ -221,7 +264,7 @@ impl Drop for Capture {
 }
 
 /// Headless native verification only; production uses Tauri's main run loop.
-#[cfg(debug_assertions)]
+#[cfg(all(target_os = "macos", debug_assertions))]
 pub fn pump_verification_run_loop(_: objc2::MainThreadMarker) {
     // SAFETY: MainThreadMarker proves that Foundation's main loop is on main.
     unsafe { madi_capture_pump() };
@@ -229,7 +272,7 @@ pub fn pump_verification_run_loop(_: objc2::MainThreadMarker) {
 
 /// Headless installed-bundle check. Drives the same native ingress callback and
 /// converter without creating AVAudioEngine, SCStream, a window or permissions.
-#[cfg(debug_assertions)]
+#[cfg(all(target_os = "macos", debug_assertions))]
 pub fn verify_replay(path: &std::path::Path) -> io::Result<serde_json::Value> {
     use crate::capture_pipeline::{CapturePipeline, Event as PipelineEvent};
     use sha2::{Digest, Sha256};
@@ -320,7 +363,7 @@ pub fn verify_replay(path: &std::path::Path) -> io::Result<serde_json::Value> {
     ))
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
 

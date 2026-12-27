@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-graphics-progress"
+description = "Enables the graphics_progress command without any pre-configured scope."
+commands.allow = ["graphics_progress"]
+
+[[permission]]
+identifier = "deny-graphics-progress"
+description = "Denies the graphics_progress command without any pre-configured scope."
+commands.deny = ["graphics_progress"]

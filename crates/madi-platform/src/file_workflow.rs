@@ -5,7 +5,7 @@ use crate::{
     media_file, preferences_service::PreferencesService, session_archive::SessionArchiveWriter,
 };
 mod driver;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 mod live_preview;
 mod reconciliation;
 mod summary;
@@ -191,13 +191,15 @@ pub enum Edit {
 enum Command {
     #[cfg(all(test, target_os = "macos"))]
     InspectReconciliationTimer(oneshot::Sender<Option<Instant>>),
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     StartLive {
         request: crate::live_session::Request,
         admission_error: Option<String>,
         reply: oneshot::Sender<io::Result<Snapshot>>,
     },
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
+    PrepareLive(crate::asr_config::LiveSettings),
+    #[cfg(any(target_os = "macos", windows))]
     LiveControl {
         generation: u64,
         command: LiveControl,
@@ -303,6 +305,7 @@ impl FileWorkflow {
             Worker {
                 configuration,
                 session,
+                standby: Default::default(),
                 input,
                 output,
                 changed: Box::new(changed),
@@ -330,11 +333,11 @@ impl FileWorkflow {
                 permission: None,
                 countdown: None,
                 closing: false,
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", windows))]
                 last_meter: Instant::now(),
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", windows))]
                 pending_live: None,
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", windows))]
                 live_preview: None,
                 archive_settings,
                 archive_writer: Arc::new(std::sync::Mutex::new(SessionArchiveWriter::default())),
@@ -489,7 +492,13 @@ impl FileWorkflow {
             .map_err(|_| closed())?;
         result.await.map_err(|_| closed())?
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
+    /// Loads the speech model now, so that `start_live` with the same settings
+    /// begins at once. Between meetings a new engine waits for the next one.
+    pub fn prepare_live(&self, settings: crate::asr_config::LiveSettings) {
+        let _ = self.owner.commands.send(Command::PrepareLive(settings));
+    }
+    #[cfg(any(target_os = "macos", windows))]
     pub async fn start_live(
         &self,
         request: crate::live_session::Request,
@@ -506,7 +515,7 @@ impl FileWorkflow {
             .map_err(|_| closed())?;
         result.await.map_err(|_| closed())?
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub async fn live_control(
         &self,
         generation: u64,
@@ -559,6 +568,7 @@ async fn deadline(time: Option<Instant>) {
 struct Worker {
     configuration: Configuration,
     session: Driver,
+    standby: crate::standby::Standby,
     input: mpsc::UnboundedReceiver<Command>,
     output: watch::Sender<Snapshot>,
     changed: Box<dyn Fn(Snapshot) + Send + Sync>,
@@ -586,11 +596,11 @@ struct Worker {
     permission: Option<JoinHandle<io::Result<Option<crate::audio_permissions::Issue>>>>,
     countdown: Option<Instant>,
     closing: bool,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     last_meter: Instant,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pending_live: Option<crate::live_session::Request>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     live_preview: Option<live_preview::LivePreview>,
     archive_settings: Option<ArchiveSettings>,
     archive_writer: Arc<std::sync::Mutex<SessionArchiveWriter>>,
@@ -613,6 +623,7 @@ impl Worker {
         self.stop_reconciliation().await;
         self.stop_summary().await;
         let cleanup = self.session.shutdown().await;
+        let cleanup = cleanup.and(self.standby.shutdown().await);
         self.stop_translation().await;
         self.translations.broker.shutdown();
         let dna_cleanup = self.translations.broker.wait().await;
@@ -630,9 +641,9 @@ impl Worker {
             self.silence = None;
             self.silence_tick = None;
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         let segments = self.live_preview.as_ref().map_or(0, |p| p.segments_pending);
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", windows)))]
         let segments = 0;
         let signals = Signals {
             phase: self.state.phase.clone(),
@@ -691,7 +702,7 @@ impl Worker {
             })
             .collect();
         self.state.speaker_numbers = self.store.speaker_numbers.clone();
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             self.state.partial_speakers = self.partial_speakers();
         }
@@ -731,7 +742,7 @@ impl Worker {
         self.translations.finalized = false;
         self.translations.idle = None;
         self.translations.preview_tick = None;
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             self.live_preview = None;
         }
@@ -774,7 +785,7 @@ impl Worker {
         if self.state.phase != ViewPhase::Done {
             self.stop_reconciliation().await;
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             self.live_preview = None;
         }
@@ -827,11 +838,9 @@ impl Worker {
             .into_owned();
         let writer = self.archive_writer.clone();
         let saved = tokio::task::spawn_blocking(move || {
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             let base = if base.is_empty() {
-                crate::session_archive::live_fallback_title(
-                    objc2_foundation::NSDate::date().timeIntervalSince1970(),
-                )
+                crate::session_archive::live_title_now()
             } else {
                 base
             };
@@ -907,11 +916,21 @@ impl Worker {
             let preference_pending = self.preference_updates.is_some();
             let correction_pending = self.reconciliation.correction_active();
             let reconciliation_deadline = self.reconciliation.timer;
+            if !self.busy()
+                && let Err(error) = self.standby.ensure(
+                    &self.configuration.resources,
+                    &self.configuration.scratch_parent,
+                )
+            {
+                crate::diagnostics::note(format_args!("speech model not loaded early: {error}"));
+            }
             tokio::select! {
                 command=self.input.recv(),if !self.closing=>match command {
-                    #[cfg(target_os="macos")]
+                    #[cfg(any(target_os="macos",windows))]
                     Some(Command::StartLive {request,admission_error,reply})=>{let result=self.start_live(request,admission_error).await;let _=reply.send(result);},
-                    #[cfg(target_os="macos")]
+                    #[cfg(any(target_os="macos",windows))]
+                    Some(Command::PrepareLive(settings))=>self.standby.configure(settings),
+                    #[cfg(any(target_os="macos",windows))]
                     Some(Command::LiveControl {generation,command,reply})=>{let result=self.live_control(generation,command).await;let _=reply.send(result);},
                     Some(Command::Preferences(preferences, reply))=>{
                         self.preference_updates=Some(preferences.subscribe());
@@ -985,7 +1004,7 @@ impl Worker {
                         let _=reply.send(self.reconciliation.timer);
                     },
                     Some(Command::Shutdown)|None=>{
-                        #[cfg(target_os="macos")]
+                        #[cfg(any(target_os="macos",windows))]
                         if self.state.live.is_some() && (self.state.phase.is_recording() || self.state.phase==ViewPhase::Flushing) {
                             if self.state.phase.is_recording() && let Some(run)=self.run {self.session.control(run,LiveControl::Stop)?;}
                             self.closing=true; continue;
@@ -1026,11 +1045,11 @@ impl Worker {
                             self.session=Driver::new(self.configuration.clone())?;
                             self.run=None;
                         },
-                        #[cfg(target_os="macos")]
+                        #[cfg(any(target_os="macos",windows))]
                         UpdateKind::Live(event)=>self.live_event(event),
                         _=>(),
                     }
-                    #[cfg(target_os="macos")]
+                    #[cfg(any(target_os="macos",windows))]
                     self.pump_preview().await;
                 },
                 event=self.translations.broker.next()=>{
@@ -1091,7 +1110,7 @@ impl Worker {
                 },
             }
             self.schedule();
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             self.pump_preview().await;
         }
     }
@@ -1142,13 +1161,13 @@ impl Worker {
             let _ = task.await;
         }
         self.countdown = None;
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             self.pending_live = None;
         }
         self.state.admission_pending = false;
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     async fn start_live(
         &mut self,
         request: crate::live_session::Request,
@@ -1200,7 +1219,7 @@ impl Worker {
             Ok(None) => None,
         };
         if let Some(message) = error {
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             {
                 self.pending_live = None;
             }
@@ -1208,14 +1227,15 @@ impl Worker {
             self.publish();
             return Ok(());
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if let Some(request) = &self.pending_live {
             self.state.live = Some(LiveSnapshot {
                 source: request.capture.source,
                 input_device: match request.input {
                     crate::live_session::Input::Devices { device } => {
-                        device.map(|id| format!("coreaudio:{id}"))
+                        device.and_then(crate::audio_devices::device_id)
                     }
+                    #[allow(unreachable_patterns)]
                     _ => None,
                 },
                 seconds: 0.0,
@@ -1240,7 +1260,7 @@ impl Worker {
             self.publish();
             return Ok(());
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             let Some(mut request) = self.pending_live.take() else {
                 return Ok(());
@@ -1280,6 +1300,7 @@ impl Worker {
                     &latest.settings,
                     &latest.setup,
                 );
+                #[allow(irrefutable_let_patterns)]
                 if let crate::live_session::Input::Devices { device } = &mut request.input {
                     *device =
                         crate::audio_devices::capture_id(latest.setup.input_device_id.as_deref())?;
@@ -1296,8 +1317,9 @@ impl Worker {
                 source: request.capture.source,
                 input_device: match request.input {
                     crate::live_session::Input::Devices { device } => {
-                        device.map(|id| format!("coreaudio:{id}"))
+                        device.and_then(crate::audio_devices::device_id)
                     }
+                    #[allow(unreachable_patterns)]
                     _ => None,
                 },
                 seconds: 0.0,
@@ -1311,16 +1333,22 @@ impl Worker {
             self.last_meter = Instant::now();
             self.run = Some(
                 self.session
-                    .start_live(&self.configuration, request)
+                    .start_live(&self.configuration, &self.standby, request)
                     .await?
                     .ok_or_else(|| io::Error::other("live session is busy"))?,
             );
             self.state.phase = ViewPhase::EngineStarting;
             self.publish();
+            // Loading the model takes a PC several seconds, which the first
+            // sentence would have to wait for.
+            if cfg!(windows) {
+                let targets = self.translation_targets();
+                self.ensure_translation(&targets).await;
+            }
         }
         Ok(())
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     async fn live_control(
         &mut self,
         generation: u64,
@@ -1347,7 +1375,7 @@ impl Worker {
         }
         Ok(self.state.clone())
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     fn live_event(&mut self, event: crate::live_session::UpdateKind) {
         use crate::live_session::UpdateKind as Live;
         match event {
@@ -1443,7 +1471,7 @@ impl Worker {
         }
     }
     async fn ingest(&mut self, event: Event) {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if self.preview_event(&event) {
             return;
         }

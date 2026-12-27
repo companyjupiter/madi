@@ -22,9 +22,8 @@
   <a href="LICENSE"><img alt="license Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-On a Mac, Madi writes down a meeting while people talk, tells the speakers apart, and can
-translate and summarize it. On Windows, it transcribes WAV files with the time of every
-word. Both versions are one [Tauri](https://tauri.app) app and use the same Whisper
+Madi writes down a meeting while people talk, tells the speakers apart, and can translate
+and summarize it, on a Mac or a Windows PC. Both versions are one [Tauri](https://tauri.app) app and use the same Whisper
 large-v3-turbo model.
 
 ## Platforms
@@ -35,12 +34,13 @@ large-v3-turbo model.
 | How to get it | [download](https://github.com/companyjupiter/madi/releases/latest) or Homebrew, notarized by Apple | [build from source](#windows), no download yet |
 | Transcribe files | audio and video | WAV (PCM or float) |
 | Word timestamps, language detection | ✓ | ✓ |
-| Live transcription (microphone, system audio) | ✓ | — |
-| Speaker labels | ✓ | — |
-| Export and automatic saving | ✓ | — (copy line by line) |
-| Translation and summaries | ✓ | — |
+| Live transcription (microphone, system audio) | ✓ | ✓ |
+| Speaker labels | ✓ | ✓ |
+| Automatic saving, past meetings, export | ✓ | ✓ |
+| Translation and summaries | ✓ | ✓ |
+| Play a line's audio | ✓ | — |
 | In-app updates | ✓ | — |
-| Runs on | Metal GPU | CPU, or an Intel or AMD GPU when it is faster |
+| Runs on | Metal GPU | CPU (AVX2), with speech recognition on integrated or discrete graphics, and translation on discrete graphics, when that is faster |
 
 The Windows version is tested in CI but has not been checked on a range of real PCs yet.
 What comes next is in the [roadmap](ROADMAP.md). A Linux version has not been started.
@@ -75,8 +75,9 @@ portable ZIP or an installer. The build is not code-signed, so Windows may show 
 
 1. Extract the whole ZIP and open **Madi.exe**, or run the installer. The ZIP needs the
    Microsoft WebView2 Runtime; the installer adds it if it is missing.
-2. Download the speech and speaker models once (~975 MB).
-3. Open a WAV file and start. Select **Detail** to see when each word starts and ends.
+2. Download the speech and speaker models once (~975 MB), and the translation model if you
+   want it.
+3. Start recording, or open a WAV file.
 
 [Madi on Windows](docs/manual/en/08-windows.md) in the manual covers the rest.
 
@@ -137,8 +138,8 @@ cd apps/desktop && npm ci && npm run test:ui
 | App host | `apps/desktop/src-tauri` | Tauri windows, menus and commands |
 | Shared logic | `crates/` | `madi-core` holds the transcript rules, `madi-platform` talks to the operating system, `madi-protocol` reads the engine's output |
 | Mac speech engine | `engine/metal` | Zig and Metal, with speaker recognition |
-| Windows speech engine | `engine/cpu` | Zig and C++: OpenBLAS on the CPU, DirectCompute on Intel and AMD GPUs |
-| Translation engines | `engine/prebuilt` | Mac only, shipped as binaries |
+| Windows speech engine | `engine/cpu` | the Mac engine's Zig source with a CPU backend (`engine/metal/cpu_backend.zig`), and Direct3D 11 shaders for the encoder; an older C++ engine opens audio files |
+| Translation engines | `engine/prebuilt` | Mac and Windows, shipped as binaries |
 | Before 1.0.0 | `apps/macos` | the retired SwiftUI app, plus the scripts that still release the Mac app |
 
 The speech engine runs as a separate process. On an M4 Pro the Mac engine peaks at 1.05 GB of memory and makes 2.17% word errors on
@@ -169,8 +170,8 @@ Madi's own code is under the [Apache License 2.0](LICENSE) from version 1.0.0. V
 0.4.0 and 0.4.1 remain under AGPL-3.0-only, and earlier revisions are not licensed. The
 license does not cover the name "Madi", the logo or the app icon.
 
-The translation engines in the Mac app are separate programs under their own
-[free binary license](engine/prebuilt/LICENSE.md), so the Mac download as a whole is not
+The translation engines are separate programs under their own
+[free binary license](engine/prebuilt/LICENSE.md), so the downloads as a whole are not
 open source. [docs/PROVENANCE.md](docs/PROVENANCE.md) draws the exact line.
 
 Madi builds on OpenAI Whisper (MIT), WeSpeaker (Apache-2.0, weights CC BY 4.0), Silero VAD

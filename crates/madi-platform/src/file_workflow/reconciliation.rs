@@ -104,7 +104,7 @@ impl Worker {
         self.reconciliation.pending_final = false;
         self.state.reconciling = false;
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub(super) fn start_reconciliation_timer(&mut self) {
         self.reconciliation.timer = (self.ai_enabled()
             && self.translations.physical_memory() >= 16 * (1 << 30))
@@ -119,7 +119,7 @@ impl Worker {
         {
             return;
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if self
             .live_preview
             .as_ref()
