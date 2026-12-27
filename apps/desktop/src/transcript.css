@@ -1,6 +1,6 @@
 /* ContentView.sidePanel/transcriptPane and TranscriptView, pending native comparison. */
 .file-workspace { height: 100vh; display: flex; background: var(--surface); overflow: hidden; }
-.file-side-panel { flex: 0 0 267px; margin: 13px 0 13px 13px; border: 1px solid var(--surface-sunken); border-radius: 17px; background: var(--surface-raised); box-shadow: 4px 4px 9px #00000008; overflow: hidden; }
+.file-side-panel { flex: 0 0 267px; margin: 13px 0 13px 13px; border: 1px solid var(--surface-sunken); border-radius: 17px; background: var(--surface-raised); box-shadow: 4px 4px 9px #00000008; overflow: hidden; display: flex; flex-direction: column; }
 .file-side-header { display: flex; justify-content: space-between; align-items: center; margin: 18px 16px 0; }
 .file-side-header .wordmark { width: 64px; height: 20px; }
 .file-side-header button { display: flex; }
@@ -9,9 +9,38 @@
 .file-source-size { margin-top: 1px; font-size: 10px; font-weight: 500; color: var(--text-secondary); }
 .file-source-close { position: absolute; top: 9px; right: 11px; display: flex; }
 .file-side-rule { margin: 22px 16px 0; height: 1px; background: var(--surface-sunken); }
-.file-total { display: flex; gap: 10px; align-items: baseline; margin: 18px 16px 0; }
+.file-side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 16px; }
+.file-total { display: flex; gap: 10px; align-items: baseline; margin-top: 18px; }
 .file-total > span { font-size: 30px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .file-total > b { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+/* Theme.swift speakerGradientStops, for the share bar only. */
+.speaker-share-bar {
+  --speaker-gradient-0: linear-gradient(100deg, rgb(255 209 136), rgb(255 169 122));
+  --speaker-gradient-1: linear-gradient(100deg, rgb(255 143 145), rgb(243 154 195));
+  --speaker-gradient-2: linear-gradient(100deg, rgb(198 157 215), rgb(157 171 255));
+  --speaker-gradient-3: linear-gradient(100deg, rgb(126 215 197), rgb(158 231 177));
+  --speaker-gradient-4: linear-gradient(100deg, rgb(207 230 154), rgb(242 215 115));
+  --speaker-gradient-5: linear-gradient(100deg, rgb(113 214 217), rgb(128 189 229));
+  --speaker-gradient-6: linear-gradient(100deg, rgb(51 169 247), rgb(143 161 239));
+  --speaker-gradient-7: linear-gradient(100deg, rgb(243 145 146), rgb(255 107 107));
+  display: flex; gap: 2px; height: 26px; margin-top: 10px;
+}
+.speaker-share-bar i { flex: 0 1 0; min-width: 4px; border-radius: 6px; transition: flex-grow .35s ease-out; }
+.speaker-panel { margin-top: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--surface-sunken); }
+.speaker-panel h2, .energy-flow h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.speaker-share-list { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.speaker-share-list li { display: flex; align-items: center; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.speaker-share-list button { display: flex; align-items: center; gap: 6px; min-width: 0; margin-right: auto; font-size: inherit; font-weight: inherit; }
+.speaker-share-list button i { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+.speaker-share-list button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.speaker-share-list button:not(:disabled):hover span { text-decoration: underline; text-decoration-color: var(--text-tertiary); text-underline-offset: 3px; }
+.speaker-share-list time { margin-left: 8px; color: var(--text-secondary); }
+.speaker-share-list b { min-width: 41px; font-weight: 600; text-align: right; }
+.energy-flow { margin-top: 20px; }
+.energy-graph { margin-top: 12px; cursor: pointer; }
+.energy-graph svg { display: block; width: 100%; }
+.energy-times { display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.energy-flow p { display: flex; align-items: center; min-height: 64px; margin: 12px 0 0; font-size: 11px; font-weight: 500; color: var(--text-secondary); }
 .transcript-pane { min-width: 0; flex: 1; display: flex; flex-direction: column; padding-top: 20px; }
 .transcript-toolbar { display: flex; gap: 10px; align-items: center; padding: 13px 16px 8px 21px; }
 .font-smaller { font-size: 11px; font-weight: 400; }

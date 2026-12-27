@@ -17,7 +17,12 @@ export interface SummarySnapshot {
   minutes: number; status: 'idle' | 'generating' | 'ready' | 'failed' | 'modelMissing';
   sections: Array<{ start: number; end: number; text: string | null }>; remaining: number; saved: boolean;
 }
+export interface SpeakerActivity {
+  speakersFound: number; shares: Array<{ speaker: number; seconds: number; fraction: number }>;
+  energy: { values: number[]; speakerMix: Array<Array<{ speaker: number; share: number }>>; spanStart: number; spanEnd: number };
+}
 export interface FileSnapshot {
+  speakerActivity: SpeakerActivity;
   summary: SummarySnapshot;
   status: TranscriptStatus;
   reconciling: boolean; reconcileNote: string | null; hasSpeakerCorrections: boolean; languageCorrectionsPending: number;
@@ -43,7 +48,7 @@ export type FileEdit =
   | { type: 'word'; id: string; index: number; text: string }
   | { type: 'translation'; id: string; language: string; text: string }
   | { type: 'speakerName'; speaker: number; name: string };
-export const emptyFile: FileSnapshot = { summary: { minutes: 5, status: 'idle', sections: [], remaining: 0, saved: false }, reconciling: false, reconcileNote: null, hasSpeakerCorrections: false, languageCorrectionsPending: 0, status: { pipeline: { kind: 'idle' }, warning: null, activity: null, gapTimes: [] }, revision: 0, generation: 0, hasSourceMedia: false, phase: { kind: 'idle' }, live: null, permissionIssue: null, admissionPending: false, fileName: '', sizeLabel: '', chunksDone: 0, chunksTotal: 0, translationQueueDepth: 0, translationQueuedLines: 0, translationBacklog: 0, translationBackfillRemaining: 0, lines: [], reviewWords: [], speakerNumbers: { numbers: {} }, speakerNames: {}, partial: '', partialSpeakers: [], speakerIslandAbsorption: false, archive: { enabled: false, folder: null, transcript: null, error: null } };
+export const emptyFile: FileSnapshot = { speakerActivity: { speakersFound: 0, shares: [], energy: { values: [], speakerMix: [], spanStart: 0, spanEnd: 0 } }, summary: { minutes: 5, status: 'idle', sections: [], remaining: 0, saved: false }, reconciling: false, reconcileNote: null, hasSpeakerCorrections: false, languageCorrectionsPending: 0, status: { pipeline: { kind: 'idle' }, warning: null, activity: null, gapTimes: [] }, revision: 0, generation: 0, hasSourceMedia: false, phase: { kind: 'idle' }, live: null, permissionIssue: null, admissionPending: false, fileName: '', sizeLabel: '', chunksDone: 0, chunksTotal: 0, translationQueueDepth: 0, translationQueuedLines: 0, translationBacklog: 0, translationBackfillRemaining: 0, lines: [], reviewWords: [], speakerNumbers: { numbers: {} }, speakerNames: {}, partial: '', partialSpeakers: [], speakerIslandAbsorption: false, archive: { enabled: false, folder: null, transcript: null, error: null } };
 export const fileSnapshot = () => browserFixture ? Promise.resolve(emptyFile) : invoke<FileSnapshot>('file_snapshot');
 export const startFile = () => invoke<FileSnapshot>('file_start');
 export const resetFile = (generation: number) => invoke<FileSnapshot>('file_reset', { generation });

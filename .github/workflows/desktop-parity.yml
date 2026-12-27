@@ -187,6 +187,7 @@ jobs:
           python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_translation_cache_parity.py
           python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_caption_parity.py
           python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_review_parity.py
+          python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_speaker_activity_parity.py
           python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_pipeline_status_parity.py
           python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_coverage_parity.py
           python3 -X warn_default_encoding -W error::EncodingWarning scripts/check_hang_watchdog_parity.py
@@ -231,6 +232,7 @@ jobs:
           python -X warn_default_encoding -W error::EncodingWarning scripts/check_translation_cache_parity.py --rust-only
           python -X warn_default_encoding -W error::EncodingWarning scripts/check_caption_parity.py --rust-only
           python -X warn_default_encoding -W error::EncodingWarning scripts/check_review_parity.py --rust-only
+          python -X warn_default_encoding -W error::EncodingWarning scripts/check_speaker_activity_parity.py --rust-only
           python -X warn_default_encoding -W error::EncodingWarning scripts/check_pipeline_status_parity.py --rust-only
           python -X warn_default_encoding -W error::EncodingWarning scripts/check_coverage_parity.py --rust-only
           python -X warn_default_encoding -W error::EncodingWarning scripts/check_hang_watchdog_parity.py --rust-only
@@ -295,6 +297,7 @@ jobs:
             out/caption-parity/result.json
             out/caption-parity/swift.json
             out/review-parity/report.json
+            out/speaker-activity-parity/report.json
             out/review-parity/rust-and-frontend.json
             out/review-parity/swift.json
             out/pipeline-status-parity/report.json
