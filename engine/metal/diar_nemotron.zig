@@ -116,24 +116,7 @@ pub const Model = struct {
 
         const self = try a.create(Model);
         errdefer a.destroy(self);
-        self.lane = try mtl.Lane.create();
-        self.k_gemm = try mtl.getFunction("mul_mm_q8");
-        self.k_norm = try mtl.getFunction("layer_norm_f16");
-        self.k_residual_norm = try mtl.getFunction("bias_res_ln_f16");
-        self.k_bias = try mtl.getFunction("bias_add_f16");
-        self.k_gelu = try mtl.getFunction("gelu_f16");
-        self.k_rope = try mtl.getFunction("rope_split_qkv");
-        self.k_attention = try mtl.getFunction("flash_attention_enc_f16");
-        self.m4 = null;
-        if (!std.mem.eql(u8, host.getenv("DIAR_M4") orelse "1", "0")) m4: {
-            const gemm_fn = mtl.getFunction("m4_gemm_q8tg") catch break :m4;
-            const attention_fn = mtl.getFunction("m4_flash_enc") catch break :m4;
-            self.m4 = .{ .gemm = gemm_fn, .attention = attention_fn };
-        }
-        const zeros = try mtl.allocSlice(f32, D_FF);
-        @memset(zeros, 0);
-        self.zero_bias = zeros.ptr;
-
+        try self.reserve(geo.maxFrames());
         for (&self.layers, 0..) |*l, i| {
             var buf: [64]u8 = undefined;
             const pre = try std.fmt.bufPrint(&buf, "encoder.layers.{d}.", .{i});
@@ -165,8 +148,31 @@ pub const Model = struct {
         const sil = try f.floats("learnable_sil_emb", .f32, &.{D});
         @memcpy(&self.silence, sil);
         a.free(sil);
+        return self;
+    }
 
-        self.max_frames = geo.maxFrames();
+    /// Kernels, positions and working memory for up to `frames` rows: all that
+    /// `layersOn` needs besides the weights.
+    pub fn reserve(self: *Model, frames: usize) !void {
+        self.lane = try mtl.Lane.create();
+        self.k_gemm = try mtl.getFunction("mul_mm_q8");
+        self.k_norm = try mtl.getFunction("layer_norm_f16");
+        self.k_residual_norm = try mtl.getFunction("bias_res_ln_f16");
+        self.k_bias = try mtl.getFunction("bias_add_f16");
+        self.k_gelu = try mtl.getFunction("gelu_f16");
+        self.k_rope = try mtl.getFunction("rope_split_qkv");
+        self.k_attention = try mtl.getFunction("flash_attention_enc_f16");
+        self.m4 = null;
+        if (!std.mem.eql(u8, host.getenv("DIAR_M4") orelse "1", "0")) m4: {
+            const gemm_fn = mtl.getFunction("m4_gemm_q8tg") catch break :m4;
+            const attention_fn = mtl.getFunction("m4_flash_enc") catch break :m4;
+            self.m4 = .{ .gemm = gemm_fn, .attention = attention_fn };
+        }
+        const zeros = try mtl.allocSlice(f32, D_FF);
+        @memset(zeros, 0);
+        self.zero_bias = zeros.ptr;
+
+        self.max_frames = frames;
         const rows = std.mem.alignForward(usize, self.max_frames, TILE);
         self.x = (try mtl.allocSlice(f32, rows * D)).ptr;
         self.y = (try mtl.allocSlice(f16, rows * D)).ptr;
@@ -181,7 +187,6 @@ pub const Model = struct {
             const theta = @as(f64, @floatFromInt(t)) * std.math.pow(f64, 10000, -@as(f64, @floatFromInt(j)) / 32);
             self.rot[t * 32 + j] = .{ @floatCast(@cos(theta)), @floatCast(@sin(theta)) };
         };
-        return self;
     }
 
     /// Mel frames → encoder input rows; a partial last group is zero-padded.
