@@ -254,6 +254,18 @@
 <ul>
 <li>화자 분리는 <strong>설정(⌘,) → 녹음 → 화자</strong>의 <strong>화자 분리</strong> 스위치로 끌 수 있습니다.</li>
 </ul>
+<h2 id="화자-패널">화자 패널</h2>
+<p>전사 화면 왼쪽 <strong>총 시간</strong> 아래에 누가 얼마나 말했는지가 나옵니다. 녹음 중에도, 끝난 뒤에도, 저장된 회의를 다시 열었을 때도 같습니다.</p>
+<ul>
+<li><strong>화자 N명</strong>: 지금까지 구분된 화자 수입니다. <strong>미확인</strong>과 아직 <strong>화자분리중…</strong>인 목소리는 세지 않습니다.</li>
+<li>색 막대와 목록: 많이 말한 순서로 화자별 발언 시간과 비율을 보여 줍니다.</li>
+<li><strong>에너지 흐름</strong>: 시간에 따른 발언의 흐름입니다. 말이 빠르거나 자주 오가면 높아지고, 조용하면 바닥에 회색 점만 남습니다. 점의 색은 그때 말한 화자입니다. 그래프를 클릭하면 그 시점의 발언으로 이동합니다.</li>
+</ul>
+<p><strong>참고</strong></p>
+<ul>
+<li>녹음 중 그래프는 1초에 한 번 갱신됩니다. 오른쪽 끝의 회색 두 줄은 지금 들어오는 소리의 크기입니다.</li>
+<li>저장된 회의에는 각 발언의 시작 시각만 있어, 다시 열면 발언 시간과 그래프가 녹음 직후와 조금 다를 수 있습니다.</li>
+</ul>
 <h2 id="화자-수-고정">화자 수 고정</h2>
 <p>방 안의 인원수를 알고 있다면 미리 지정할 수 있습니다. 실시간 회의에서는 먼저 <strong>자동</strong>으로 써 보십시오.</p>
 <ol>
@@ -273,7 +285,7 @@
 </ul>
 <h2 id="화자-이름-지정">화자 이름 지정</h2>
 <ol>
-<li>전사에서 화자 이름(예: <strong>Speaker 1</strong>)을 클릭합니다.</li>
+<li>전사나 왼쪽 화자 패널에서 화자 이름(예: <strong>Speaker 1</strong>)을 클릭합니다.</li>
 <li><strong>이름 (예: 김부장)</strong> 입력란에 실제 이름을 입력합니다.</li>
 <li><strong>저장</strong>을 누릅니다. 입력한 이름이 <strong>그 화자의 모든 발언과 내보내기</strong>에 적용됩니다.</li>
 </ol>
@@ -896,6 +908,18 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ul>
 <li>You can turn this off with the <strong>화자 분리</strong> (Speaker separation) switch in <strong>설정 (⌘,) → 녹음 → 화자</strong> (Settings → Recording → Speakers).</li>
 </ul>
+<h2 id="speaker-panel">Speaker panel</h2>
+<p>Below <strong>총 시간</strong> (Total time) on the left of the transcript, Madi shows who spoke and for how long. It is there during a recording, after it, and when you reopen a saved meeting.</p>
+<ul>
+<li><strong>화자 N명</strong> (N speakers): how many speakers Madi has told apart so far. <strong>미확인</strong> (Unknown) and voices still marked <strong>화자분리중…</strong> (Separating speakers…) are not counted.</li>
+<li>The color bar and the list show each speaker's talking time and share, longest first.</li>
+<li><strong>에너지 흐름</strong> (Energy flow): how the talk went over time. Columns rise when people talk fast or take quick turns, and silence leaves a single gray dot. The dot colors show who was speaking. Click the graph to go to what was said at that moment.</li>
+</ul>
+<p><strong>Note</strong></p>
+<ul>
+<li>During a recording the graph updates once a second. The two gray columns at the right edge show the current input level.</li>
+<li>A saved meeting keeps only the start time of each line, so talking times and the graph can differ slightly after you reopen it.</li>
+</ul>
 <h2 id="pinning-the-speaker-count">Pinning the speaker count</h2>
 <p>If you know how many people are in the room, you can set it. For live meetings, try <strong>자동</strong> (Auto) first.</p>
 <ol>
@@ -915,7 +939,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ul>
 <h2 id="naming-speakers">Naming speakers</h2>
 <ol>
-<li>In the transcript, click a speaker label (e.g. <strong>Speaker 1</strong>).</li>
+<li>In the transcript or the speaker panel on the left, click a speaker label (e.g. <strong>Speaker 1</strong>).</li>
 <li>Type the real name into the <strong>이름 (예: 김부장)</strong> (Name, e.g. Manager Kim) field.</li>
 <li>Press <strong>저장</strong> (Save). The name applies to <strong>all of that speaker's lines and to exports</strong>.</li>
 </ol>
@@ -1542,6 +1566,18 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ul>
 <li>話者分離は <strong>설정 (⌘,) → 녹음 → 화자</strong>（設定 → 録音 → 話者）の <strong>화자 분리</strong>（話者分離）スイッチでオフにできます。</li>
 </ul>
+<h2 id="話者パネル">話者パネル</h2>
+<p>文字起こし画面の左、<strong>총 시간</strong>（合計時間）の下に、誰がどれだけ話したかが表示されます。録音中も、終了後も、保存した会議を開き直したときも同じです。</p>
+<ul>
+<li><strong>화자 N명</strong>（話者 N名）: これまでに区別できた話者の数です。<strong>미확인</strong>（未確認）と、まだ <strong>화자분리중…</strong>（話者分離中…）の声は数えません。</li>
+<li>色のバーと一覧: 話者ごとの発言時間と割合を、長い順に示します。</li>
+<li><strong>에너지 흐름</strong>（エネルギーの流れ）: 時間に沿った発言の流れです。早口になったり短いやり取りが続いたりすると高くなり、沈黙では灰色の点が 1 つだけ残ります。点の色は、そのとき話していた話者です。グラフをクリックすると、その時点の発言へ移動します。</li>
+</ul>
+<p><strong>参考</strong></p>
+<ul>
+<li>録音中のグラフは 1 秒に 1 回更新されます。右端の灰色の 2 列は、いま入っている音の大きさです。</li>
+<li>保存した会議には各発言の開始時刻しか残らないため、開き直すと発言時間とグラフが録音直後と少し異なることがあります。</li>
+</ul>
 <h2 id="話者数の固定">話者数の固定</h2>
 <p>部屋にいる人数がわかっている場合は、設定できます。リアルタイムの会議では、まず <strong>자동</strong>（自動）をお試しください。</p>
 <ol>
@@ -1561,7 +1597,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ul>
 <h2 id="話者に名前を付ける">話者に名前を付ける</h2>
 <ol>
-<li>文字起こしで、話者ラベル（例: <strong>Speaker 1</strong>）をクリックします。</li>
+<li>文字起こし、または左の話者パネルで、話者ラベル（例: <strong>Speaker 1</strong>）をクリックします。</li>
 <li><strong>이름 (예: 김부장)</strong>（名前、例: キム部長）の欄に実際の名前を入力します。</li>
 <li><strong>저장</strong>（保存）を押します。入力した名前は、<strong>その話者のすべての発言とエクスポート</strong>に適用されます。</li>
 </ol>
@@ -2188,6 +2224,18 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 <ul>
 <li>你可以在 <strong>설정 (⌘,) → 녹음 → 화자</strong>（设置 → 录音 → 说话人）中用 <strong>화자 분리</strong>（说话人分离）开关关闭它。</li>
 </ul>
+<h2 id="说话人面板">说话人面板</h2>
+<p>在转写界面左侧的 <strong>총 시간</strong>（总时间）下方，Madi 会显示谁说了多久。录音过程中、录音结束后以及重新打开已保存的会议时都能看到。</p>
+<ul>
+<li><strong>화자 N명</strong>（N 位说话人）：到目前为止区分出的说话人数量。<strong>미확인</strong>（未确认）以及仍显示 <strong>화자분리중…</strong>（正在分离说话人…）的声音不计入。</li>
+<li>彩色条和列表：按发言时间从长到短，显示每位说话人的发言时间和占比。</li>
+<li><strong>에너지 흐름</strong>（能量走势）：发言随时间的变化。语速快或频繁轮流发言时柱子会升高，安静时只留下一个灰点。圆点的颜色表示当时是谁在说话。点击图表可跳转到那一刻的发言。</li>
+</ul>
+<p><strong>说明</strong></p>
+<ul>
+<li>录音过程中图表每秒更新一次。最右侧的两列灰点表示当前输入的音量。</li>
+<li>已保存的会议只保留每段发言的开始时间，因此重新打开后，发言时间和图表可能与录音刚结束时略有不同。</li>
+</ul>
 <h2 id="固定说话人数量">固定说话人数量</h2>
 <p>如果你知道房间里有几个人，可以设置它。实时会议请先试用 <strong>자동</strong>（自动）。</p>
 <ol>
@@ -2207,7 +2255,7 @@ Disclaimer: the material is licensed AS-IS, without warranties of any kind.</cod
 </ul>
 <h2 id="为说话人命名">为说话人命名</h2>
 <ol>
-<li>在转写稿中点击说话人标签（例如 <strong>Speaker 1</strong>）。</li>
+<li>在转写稿或左侧的说话人面板中点击说话人标签（例如 <strong>Speaker 1</strong>）。</li>
 <li>在 <strong>이름 (예: 김부장)</strong>（姓名，例如 金部长）输入框中填入真实姓名。</li>
 <li>按 <strong>저장</strong>（保存）。该姓名会应用到<strong>这位说话人的所有行以及导出内容</strong>。</li>
 </ol>

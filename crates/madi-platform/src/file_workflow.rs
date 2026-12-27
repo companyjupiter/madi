@@ -14,6 +14,7 @@ use driver::{Driver, Kind as UpdateKind, RunId};
 use madi_core::{
     personal_vocabulary,
     session::{Failure, Phase},
+    speaker_activity::{self, Clock, SpeakerActivity},
     text_passes::TextPasses,
     transcript::{Features, Line, SpeakerNumbers, TranscriptStore, Uuid, archive},
 };
@@ -74,6 +75,7 @@ pub struct Snapshot {
     pub status: madi_core::pipeline_status::Presentation,
     pub speaker_numbers: SpeakerNumbers,
     pub speaker_names: BTreeMap<i64, String>,
+    pub speaker_activity: SpeakerActivity,
     pub partial: String,
     /// Who is speaking in `partial`; empty when the engine labels only commits.
     pub partial_speakers: Vec<madi_core::preview::SpeakerRun>,
@@ -133,6 +135,7 @@ impl Default for Snapshot {
             status: Default::default(),
             speaker_numbers: SpeakerNumbers::default(),
             speaker_names: BTreeMap::new(),
+            speaker_activity: SpeakerActivity::default(),
             partial: String::new(),
             partial_speakers: Vec::new(),
             speaker_island_absorption: false,
@@ -306,6 +309,7 @@ impl FileWorkflow {
                 state,
                 source_media: None,
                 review_cache_key: None,
+                speaker_activity: Default::default(),
                 coverage_gaps: Vec::new(),
                 hang_recoveries: 0,
                 silence: None,
@@ -561,6 +565,7 @@ struct Worker {
     state: Snapshot,
     source_media: Option<PathBuf>,
     review_cache_key: Option<(u64, u64)>,
+    speaker_activity: speaker_activity::Tracker,
     coverage_gaps: Vec<f64>,
     hang_recoveries: usize,
     silence: Option<madi_core::pipeline_status::SilenceWatch>,
@@ -690,6 +695,18 @@ impl Worker {
         {
             self.state.partial_speakers = self.partial_speakers();
         }
+        let clock = match (&self.state.live, &self.state.phase) {
+            (Some(live), ViewPhase::Recording) => Clock::Recording(live.seconds),
+            (Some(live), ViewPhase::Paused) => Clock::Paused(live.seconds),
+            _ => Clock::Stopped,
+        };
+        let numbers = &self.state.speaker_numbers.numbers;
+        self.state.speaker_activity = self.speaker_activity.update(
+            self.store.display_lines(),
+            self.store.content_revision,
+            clock,
+            |speaker| numbers.contains_key(&speaker),
+        );
         self.state.has_speaker_corrections = self.store.has_speaker_corrections();
         self.state.revision = self.state.revision.wrapping_add(1);
         self.output.send_replace(self.state.clone());
@@ -726,6 +743,7 @@ impl Worker {
         self.archive_writer = Arc::new(std::sync::Mutex::new(SessionArchiveWriter::default()));
         self.source_media = None;
         self.review_cache_key = None;
+        self.speaker_activity = Default::default();
         self.coverage_gaps.clear();
         self.hang_recoveries = 0;
         self.silence = None;

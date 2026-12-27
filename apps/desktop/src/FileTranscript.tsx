@@ -13,6 +13,7 @@ import { useCaptionControl } from './captions';
 import { useLinePlayback } from './playback';
 import { LoadingDots, TranscriptStatus } from './TranscriptStatus';
 import { SummarySheet } from './SummarySheet';
+import { SpeakerPanel, speakerColor, timecode, UNKNOWN_SPEAKER } from './SpeakerPanel';
 import { useWordReview, WordReviewPopover } from './ReviewPanel';
 import { LiveControls, LiveMic, NativeSymbol, liveLabel } from './LiveControls';
 
@@ -20,11 +21,6 @@ type Props = { workspace: ReactNode; snapshot: FileSnapshot; artwork: FileArtwor
 function Icon({ name, size = 16 }: { name: string; size?: number }) {
   return <span aria-hidden className="asset-icon" style={{ width: size, height: size, maskImage: `url(/assets/${name}.svg)` }} />;
 }
-function timecode(seconds: number, hours = false) {
-  const value = Math.max(0, Math.trunc(seconds));
-  return hours || value >= 3600 ? `${String(Math.trunc(value / 3600)).padStart(hours ? 2 : 1, '0')}:${String(Math.trunc(value / 60) % 60).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}` : `${Math.trunc(value / 60)}:${String(value % 60).padStart(2, '0')}`;
-}
-function speakerColor(speaker: number) { return `var(--speaker-${((speaker % 8) + 8) % 8})`; }
 
 // This is the connected file-view candidate. AI tools,
 // native visual parity and actual listen-review remain separate migration gates.
@@ -72,7 +68,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   const fileStatus = busy ? progress === null ? text('Transcribing…') : language === 'ko' ? `전사 중 · ${progress}%` : language === 'ja' ? `文字起こし中 · ${progress}%` : `Transcribing · ${progress}%` : state.sizeLabel;
   const multiSpeaker = newTurns.length > 0 || new Set(state.lines.map(line => line.speaker)).size > 1;
   const span = state.lines.length ? Math.max(0, state.lines.reduce((end, line) => Math.max(end, line.end), -Infinity) - state.lines.reduce((start, line) => Math.min(start, line.start), Infinity)) : 0;
-  const name = (speaker: number) => speaker === 255 ? '미확인' : state.speakerNames[speaker] ?? (state.speakerNumbers.numbers[speaker] ? `Speaker ${state.speakerNumbers.numbers[speaker]}` : language === 'ko' ? '화자분리중…' : language === 'ja' ? '話者分離中…' : 'Separating speakers…');
+  const name = (speaker: number) => speaker === UNKNOWN_SPEAKER ? '미확인' : state.speakerNames[speaker] ?? (state.speakerNumbers.numbers[speaker] ? `Speaker ${state.speakerNumbers.numbers[speaker]}` : language === 'ko' ? '화자분리중…' : language === 'ja' ? '話者分離中…' : 'Separating speakers…');
   const blocks = useMemo(() => {
     const result: Array<{ id: string; speaker: number; text: string; lines: TranscriptLine[] }> = [];
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -109,8 +105,8 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   const marksEdits = state.live !== null || state.hasSourceMedia;
   const speakerHeader = (speaker: number, line?: TranscriptLine) => {
     const expired = line && (state.lines.at(-1)?.end ?? 0) - line.end >= 300;
-    const label = expired && speaker !== 255 && !state.speakerNames[speaker] && !state.speakerNumbers.numbers[speaker] ? `Speaker ${speaker + 1}` : name(speaker);
-    return <button className="transcript-speaker" onClick={() => rename(speaker)} disabled={speaker === 255} title={text('Click to name')}><i style={{ background: speakerColor(speaker) }} />{label}</button>;
+    const label = expired && speaker !== UNKNOWN_SPEAKER && !state.speakerNames[speaker] && !state.speakerNumbers.numbers[speaker] ? `Speaker ${speaker + 1}` : name(speaker);
+    return <button className="transcript-speaker" onClick={() => rename(speaker)} disabled={speaker === UNKNOWN_SPEAKER} title={text('Click to name')}><i style={{ background: speakerColor(speaker) }} />{label}</button>;
   };
   const liveTurns = (className: string) => newTurns.map((turn, index) => <article key={`live-${index}`} className={className}>
     {turn.speaker !== null && speakerHeader(turn.speaker)}
@@ -133,7 +129,10 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
       </div> : <LiveControls state={state} artwork={artwork} language={language} control={control} reset={reset} />}
       <LiveMic state={state} artwork={artwork} language={language} control={control} />
       <div className="file-side-rule" />
-      <div className="file-total"><span>{timecode(state.live?.seconds ?? span)}</span><b>{text('Total time')}</b></div>
+      <div className="file-side-scroll">
+        <div className="file-total"><span>{timecode(state.live?.seconds ?? span)}</span><b>{text('Total time')}</b></div>
+        <SpeakerPanel state={state} separated={!windowsFileRuntime} language={language} text={text} name={name} rename={rename} seek={follow.jumpToLine} />
+      </div>
     </aside>
     <section className="transcript-pane" style={{ '--transcript-font-size': `${fontSize}px` } as CSSProperties}>
       <div className="transcript-toolbar">

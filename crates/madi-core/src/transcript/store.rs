@@ -55,6 +55,9 @@ pub struct TranscriptStore {
     lines: Vec<Line>,
     display_lines: Vec<Line>,
     pub display_revision: u64,
+    /// Counts display refreshes that changed a line. The level meter alone
+    /// refreshes the display about 30 times a second.
+    pub content_revision: u64,
     pub render_pending: bool,
     pub speaker_fix_pending: bool,
     pub speaker_numbers: SpeakerNumbers,
@@ -93,6 +96,7 @@ impl TranscriptStore {
             lines: Vec::new(),
             display_lines: Vec::new(),
             display_revision: 0,
+            content_revision: 0,
             render_pending: false,
             speaker_fix_pending: false,
             speaker_numbers: SpeakerNumbers::default(),
@@ -131,7 +135,10 @@ impl TranscriptStore {
         self.flush_display_now();
     }
     fn flush_display_now(&mut self) {
-        self.display_lines.clone_from(&self.lines);
+        if self.display_lines != self.lines {
+            self.display_lines.clone_from(&self.lines);
+            self.content_revision = self.content_revision.wrapping_add(1);
+        }
         self.display_revision = self.display_revision.wrapping_add(1);
     }
     pub fn reset(&mut self) {

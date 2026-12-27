@@ -1,0 +1,10 @@
+{
+  "cases": 609,
+  "lines": 27256,
+  "corpusSHA256": "5e137e867ff8ed224fe624808ce7da8d8c7030f732c0aefde06763861e1e8946",
+  "resultSHA256": "a5f8789a0ae25f151f2ec38cfffc300ad70ccb4f456e4ecfb0a219891784856e",
+  "sources": {
+    "apps/macos/Sovereign/Transcript/EnergyArc.swift": "7183d8bd405404abf47e51f58df1bb4a7e93f0bf9ed417ed9b60dfcc6d31fcc7",
+    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "50361a30285cdcd3fdf179cf526aa4cefab7e5de5292533e8d2d4c0dd6f9288a"
+  }
+}

@@ -20,7 +20,8 @@ and speaker-fix work pending; `madi-platform::file_workflow` now delivers the or
 33 ms / 50 ms callbacks and publishes snapshots. Reset, archive load and finalize
 publish immediately without cancelling an already scheduled render, as Swift
 does. Explicit model delivery and real workflow timer publication are tested.
-Energy/speaker-share/flagged-word display caches are not ported by this change.
+Speaker shares and the energy graph live in `madi-core::speaker_activity`, and the
+flagged-word queue in `madi-core::review`.
 
 Text bytes are preserved. Comparison keys use Foundation whitespace rules,
 extended grapheme clusters, scalar lowercase and canonical equivalence. Using
@@ -35,6 +36,7 @@ Run with the pinned toolchain on PATH:
 ```sh
 python3 scripts/check_word_merger_parity.py
 python3 scripts/check_transcript_store_parity.py
+python3 scripts/check_speaker_activity_parity.py
 ```
 
 The word gate compares 301 cases / 1,974 intermediate snapshots. The store gate
@@ -54,7 +56,15 @@ line/word ID, exact UTF-8 text, double bit patterns, revision hashes, translatio
 states, display snapshots and counters are compared. The comparison does not
 permit tolerances on these values. These tests cover finite engine inputs.
 
-Both gates pin source/fixture/corpus/result hashes in `design/parity`. Windows
+`check_speaker_activity_parity.py` compiles the unchanged `EnergyArc.swift` and the
+`displaySpeakerShares` body, and compares 609 transcripts to nine decimal places.
+Swift sums and sorts a hash-seeded dictionary, so exact ties have no fixed order
+there; Rust puts the lower speaker id first. The snapshot recomputes the shares only
+when a line changed (`content_revision`), and the graph once per recorded second as
+Swift does. While paused the graph also follows line changes, because the clock
+stands still.
+
+All gates pin source/fixture/corpus/result hashes in `design/parity`. Windows
 runs `--rust-only` against those live-Swift-generated references; that is not a
 live Swift run on Windows. CI retains reports and normalizes source fixture
 line endings. Regenerating a reference requires a successful live comparison.
@@ -106,7 +116,7 @@ paragraphs, conditional speaker-island folding and source text from the original
 catalog. Native alert geometry, clipboard clicks, scroll/focus behavior, resizing,
 typography and pixels remain unverified. No capture, settings migration, archive
 autosave, workspace, playback, glossary, AI postprocessing, translation generation,
-derived statistics or low-confidence review has been completed. The follow
+or low-confidence review has been completed. The follow
 state model and DOM adapter are now connected separately; see
 [`TRANSCRIPT_FOLLOW.md`](TRANSCRIPT_FOLLOW.md) for exact model comparisons and
 the still-open native interaction/visual gates.
