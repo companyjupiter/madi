@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "createdUTC": "2026-12-27T14:02:00+00:00",
+  "baseHead": "4347230689f26c6d3d2271011bd4510524427b4e",
+  "status": "WINDOWS_REAL_PC_CPU_PASS",
+  "hardware": {
+    "os": "Windows x64",
+    "cpu": "Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz",
+    "physicalCores": 4,
+    "logicalProcessors": 8,
+    "gpuAdapters": [
+      "NVIDIA GeForce GTX 1060"
+    ],
+    "webView2RuntimeVersion": "159.0.4402.78"
+  },
+  "installer": {
+    "artifact": "Madi-Setup-1.1.0-x64-build5.exe",
+    "sizeBytes": 43541274,
+    "sha256": "5eb03d72d2a646493df4b03fd43d032ab35e8ee39c7fe276aabb14a93cd7d94a",
+    "silentInstallExitCode": 0
+  },
+  "model": {
+    "name": "model.q8.safetensors",
+    "sizeBytes": 867485320,
+    "sha256": "1014fd3ad4450a2e43e473eebbab485b165fd68cbe932372071d86c522bb5c8e"
+  },
+  "checks": {
+    "warpSoftwareShaderSelfTest": "PASS",
+    "wavPrepare44kTo16k": {
+      "status": "PASS",
+      "exitCode": 0,
+      "durationMs": 613.5,
+      "outputBytes": 198808
+    },
+    "koreanE2eTranscription": {
+      "status": "PASS",
+      "exitCode": 0,
+      "audioDurationSec": 6.21,
+      "totalWallSec": 18.241,
+      "includesModelSha256AndLoad": true,
+      "detectedLanguageToken": 50264,
+      "wordTimestampCount": 12,
+      "selectedBackend": "CPU / OpenBLAS",
+      "completedGpuModelOperations": 0,
+      "nvidiaExcludedAsIntended": true
+    },
+    "desktopGuiLaunch": {
+      "status": "PASS",
+      "interactiveDesktopSession": true,
+      "workingSetMB": 25.1,
+      "note": "Non-interactive SSH session fails WebView2 HWND creation (0x80070578) as expected; interactive desktop session launches cleanly"
+    }
+  },
+  "nextWindowsMilestones": [
+    "Add Media Foundation decoding for m4a/mp3/mp4 inputs (currently WAV only on Windows)",
+    "Add WASAPI microphone and loopback live transcription on Windows",
+    "Connect bundled speaker diarization, translation, and export flows to Windows desktop UI",
+    "Validate Intel Iris Xe / Arc integrated GPU DirectCompute acceleration on LG Gram-class laptops via graphics.txt"
+  ]
+}
