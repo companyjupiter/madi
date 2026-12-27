@@ -4,11 +4,12 @@ pub mod app_termination;
 #[cfg(target_os = "macos")]
 pub mod app_updates;
 pub mod asr_config;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub mod audio_capture;
 pub mod audio_devices;
 pub mod audio_permissions;
 pub mod capture_pipeline;
+pub mod diagnostics;
 pub mod dna_broker;
 pub mod engine_process;
 pub mod file_session;
@@ -19,7 +20,7 @@ pub mod language_correction;
 mod legacy_defaults;
 #[cfg(target_os = "macos")]
 pub mod line_playback;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub mod live_session;
 pub mod media_file;
 pub mod model_assets;
@@ -36,6 +37,7 @@ pub mod runtime_bundle;
 pub mod session_archive;
 #[cfg(target_os = "macos")]
 pub mod settings_native;
+pub mod standby;
 pub mod transcript_export;
 pub mod transcript_native;
 pub mod translation_cache;
@@ -47,3 +49,5 @@ pub mod workspace_service;
 #[cfg(target_os = "macos")]
 pub mod settings_toolbar;
 pub mod title;
+#[cfg(windows)]
+pub mod windows_shell;

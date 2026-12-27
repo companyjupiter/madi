@@ -1,4 +1,5 @@
 import { windowsFileRuntime } from './bridge';
+import { localized } from './platformText';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { interimBySpeaker, interimContinuation } from './previewText';
 import { useShownInterim } from './useShownInterim';
@@ -100,6 +101,8 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
   }
   const editorProps = { editor, draft, change: setDraft, save: saveEdit, cancel: () => setEditing(null), text };
   const translationLabel = l('이 번역 편집', 'Edit this translation', 'この翻訳を編集');
+  // Windows cannot play a line's audio yet.
+  const playable = state.hasSourceMedia && !windowsFileRuntime;
   // Markdown does not record who wrote a translation, so a reopened meeting
   // reports every one as edited. Only this session's edits can be marked.
   const marksEdits = state.live !== null || state.hasSourceMedia;
@@ -131,7 +134,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
       <div className="file-side-rule" />
       <div className="file-side-scroll">
         <div className="file-total"><span>{timecode(state.live?.seconds ?? span)}</span><b>{text('Total time')}</b></div>
-        <SpeakerPanel state={state} separated={!windowsFileRuntime} language={language} text={text} name={name} rename={rename} seek={follow.jumpToLine} />
+        <SpeakerPanel state={state} language={language} text={text} name={name} rename={rename} seek={follow.jumpToLine} />
       </div>
     </aside>
     <section className="transcript-pane" style={{ '--transcript-font-size': `${fontSize}px` } as CSSProperties}>
@@ -140,8 +143,8 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
         <span className="font-size">{Math.trunc(fontSize)}</span>
         <button className="font-larger" title={text('Larger text')} onClick={() => send({ type: 'largerText' })}>A</button>
         {Boolean(preferences.setup.translateTargets?.length) && <button className={`caption-toggle${captions.enabled ? ' active' : ''}`} aria-pressed={captions.enabled} onClick={captions.toggle} title={captions.enabled ? l('자막 오버레이 끄기', 'Turn off caption overlay') : l('자막 오버레이 — 화면 위 실시간 번역 자막 창', 'Caption overlay — a floating live-translation window')}><NativeSymbol artwork={artwork} name={captions.enabled ? 'captionOn' : 'caption'} /></button>}
-        {!windowsFileRuntime && !waiting && state.lines.length > 0 && <button className="summary-open" disabled={correcting} onClick={() => setSummaryOpen(true)}
-          title={correcting ? l('전사 교정이 끝나면 요약할 수 있습니다', 'Available once transcript correction finishes', '文字起こしの補正が終わると要約できます') : l('회의 요약 — 이 Mac 안에서 생성합니다', 'Meeting summary — generated on this Mac', '会議の要約 — この Mac 上で生成します')}>{l('요약', 'Summary', '要約')}</button>}
+        {!waiting && state.lines.length > 0 && <button className="summary-open" disabled={correcting} onClick={() => setSummaryOpen(true)}
+          title={correcting ? l('전사 교정이 끝나면 요약할 수 있습니다', 'Available once transcript correction finishes', '文字起こしの補正が終わると要約できます') : localized('', l('회의 요약 — 이 Mac 안에서 생성합니다', 'Meeting summary — generated on this Mac', '会議の要約 — この Mac 上で生成します'), language)}>{l('요약', 'Summary', '要約')}</button>}
         <div className="transcript-mode" role="group" aria-label={text('Content: clean transcript · Detail: timecodes, confidence, overlap')}>
           <button aria-pressed={content} onClick={() => setContent(true)}>{text('Content')}</button>
           <button aria-pressed={!content} onClick={() => setContent(false)}>{text('Detail')}</button>
@@ -158,7 +161,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
         <span className="review-count">{l(`검토 필요 ${state.reviewWords.length}개`, `${state.reviewWords.length} to review`, `要確認 ${state.reviewWords.length}件`)}</span>
         <span className="review-current">· {state.reviewWords[reviewIndex].text}</span><span className="review-spacer" />
         <span className="review-index">{reviewIndex + 1}/{state.reviewWords.length}</span>
-        {state.hasSourceMedia && <><button aria-pressed={playback.review.isListening} className={playback.review.isListening ? 'listening' : ''} onClick={() => playback.reviewCommand({ type: 'toggle' })} title={playback.review.isListening ? l('귀로 검토 멈춤', 'Stop listen-review') : l('저신뢰 단어 귀로 검토', 'Listen-review low-confidence words')}><NativeSymbol artwork={artwork} name={playback.review.isListening ? 'reviewPause' : 'reviewPlay'} /></button>{playback.review.isListening && playback.review.count > 0 && <span className="review-playing">{l(`재생 ${playback.review.index + 1}/${playback.review.count}`, `Playing ${playback.review.index + 1}/${playback.review.count}`, `再生 ${playback.review.index + 1}/${playback.review.count}`)}</span>}</>}
+        {playable && <><button aria-pressed={playback.review.isListening} className={playback.review.isListening ? 'listening' : ''} onClick={() => playback.reviewCommand({ type: 'toggle' })} title={playback.review.isListening ? l('귀로 검토 멈춤', 'Stop listen-review') : l('저신뢰 단어 귀로 검토', 'Listen-review low-confidence words')}><NativeSymbol artwork={artwork} name={playback.review.isListening ? 'reviewPause' : 'reviewPlay'} /></button>{playback.review.isListening && playback.review.count > 0 && <span className="review-playing">{l(`재생 ${playback.review.index + 1}/${playback.review.count}`, `Playing ${playback.review.index + 1}/${playback.review.count}`, `再生 ${playback.review.index + 1}/${playback.review.count}`)}</span>}</>}
         <button title={l('이전 검토 단어', 'Previous flagged word')} onClick={() => playback.reviewCommand({ type: 'jump', delta: -1 })}><NativeSymbol artwork={artwork} name="reviewUp" /></button>
         <button title={l('다음 검토 단어', 'Next flagged word')} onClick={() => playback.reviewCommand({ type: 'jump', delta: 1 })}><NativeSymbol artwork={artwork} name="reviewDown" /></button>
       </div>}
@@ -179,7 +182,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
             const continuation = previous?.speaker === line.speaker && line.start - previous.end < 2.5;
             return <article key={line.id} data-line-id={line.id} className={`transcript-row${continuation ? ' continuation' : ''}${focusedLine === line.id || wordReview.current?.lineId === line.id ? ' review-focused' : ''}`}>
               <header className="transcript-row-header">
-                {!continuation && <>{speakerHeader(line.speaker, line)}<time>{timecode(line.start, true)}</time>{state.hasSourceMedia && <button className={`transcript-line-play${playback.playingLine === line.id ? ' active' : ''}`} aria-pressed={playback.playingLine === line.id} title={l('이 구간 오디오 재생', 'Play this segment’s audio')} onClick={() => playback.toggle(line)}><NativeSymbol artwork={artwork} name={playback.playingLine === line.id ? 'linePause' : 'linePlay'} /></button>}{line.editedText !== null && <span className="transcript-edited">{text('Edited')}</span>}</>}
+                {!continuation && <>{speakerHeader(line.speaker, line)}<time>{timecode(line.start, true)}</time>{playable && <button className={`transcript-line-play${playback.playingLine === line.id ? ' active' : ''}`} aria-pressed={playback.playingLine === line.id} title={l('이 구간 오디오 재생', 'Play this segment’s audio')} onClick={() => playback.toggle(line)}><NativeSymbol artwork={artwork} name={playback.playingLine === line.id ? 'linePause' : 'linePlay'} /></button>}{line.editedText !== null && <span className="transcript-edited">{text('Edited')}</span>}</>}
                 <div className="transcript-actions">
                   <button title={text('Copy this line')} onClick={() => copy(line.id)}><Icon name="squares" /></button>
                   <button title={text('Edit this line')} disabled={line.id === lockedLine} onClick={() => beginEdit(line)}><Icon name="pen" /></button>

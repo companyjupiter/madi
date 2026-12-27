@@ -22,6 +22,7 @@ zig-out/
 *.o
 *.obj
 *.exe
+!engine/prebuilt/windows/translate-engine.exe
 *.pdb
 *.dSYM/
 

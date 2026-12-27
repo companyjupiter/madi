@@ -84,7 +84,7 @@ fn lookup_is_read_only_and_existing_bundled_model_wins_even_when_invalid() {
     assert!(!fast_size_matches(&bundled, TRANSCRIPTION));
     std::fs::create_dir(&locations.bundle_executables).unwrap();
     let engine = locations.bundle_executables.join(if cfg!(windows) {
-        "translate-engine-4b.exe"
+        "translate-engine.exe"
     } else {
         "translate-engine-4b"
     });

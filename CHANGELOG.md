@@ -7,6 +7,32 @@ release and provenance policy.
 
 ## Unreleased
 
+- Madi on Windows records live meetings from the microphone, the system audio or both,
+  tells speakers apart, translates and summarizes, with the Mac's screens. It runs the
+  Mac's Zig speech engine on the CPU and needs a processor with AVX2; older ones still
+  transcribe files. Not yet tried on a range of real PCs.
+- On Windows, integrated and discrete graphics from any maker can take over the slowest
+  part of speech recognition. Madi measures each chip once, checks its result against the
+  CPU, and keeps the CPU when it is faster. This happens beside a running meeting.
+- On Windows, transcription and translation no longer compete for every core, processors
+  with 8-bit dot products (AVX-VNNI, AVX-512 VNNI) use them for both, and an integrated
+  graphics chip takes the encoder even when it is a little slower than an idle CPU.
+- On Windows, graphics chips can use half precision, which they compute faster, and quiet
+  audio no longer makes the live preview of a sentence take 2.6 times as long.
+- On Windows, telling speakers apart in a live meeting also runs on the graphics chip and
+  in fewer steps, so it no longer holds up every sentence. Speaker names appear up to
+  1.4 seconds later than before. Previews follow each other sooner, and one that runs
+  away into invented words is cut off instead of blocking the meeting for seconds.
+- On Windows, translation can run on the graphics chip as well, integrated or discrete. Madi
+  measures it against the CPU once and uses the faster one. Speech recognition goes first
+  when both need the chip.
+- On Windows, the speech model is loaded when the app opens, so a recording starts without
+  waiting for it. **Copy diagnostics** in Settings collects loading times, speeds and the
+  graphics chips, without any words, audio or file names.
+- On Windows, transcripts are saved to `madi` in the Documents folder, **Past meetings**
+  reopens them, and **Export** writes Markdown, SRT, VTT, text or JSON.
+- Copying a line now works on Windows, and a failed save or copy no longer replaces the
+  transcript with an error message.
 - Live meetings on the Mac now tell speakers apart with NVIDIA's Nemotron 3
   Diarization, while people are still speaking. On seven test recordings the
   speaker error fell from 22.4% to 14.8% on average. Accuracy on real Korean

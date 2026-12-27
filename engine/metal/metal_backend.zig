@@ -6,7 +6,16 @@
 // Apple Silicon unified memory: alloc() returns a pointer that is valid on
 // BOTH cpu and gpu. So "H2D"/"D2H" copies collapse to plain memcpy — there
 // is no separate device address space like CUDA's CUdeviceptr.
+//
+// Without Metal (Windows), or when the root file declares `madi_cpu_backend`,
+// the same calls run on the CPU through cpu_backend.zig.
 const std = @import("std");
+const cpu = @import("cpu_backend.zig");
+
+pub const cpu_build = @import("builtin").os.tag != .macos or @hasDecl(@import("root"), "madi_cpu_backend");
+comptime {
+    if (cpu_build) cpu.exportBlas();
+}
 
 // ── C bridge externs (metal_backend.h) ──────────────────────────────
 extern fn mtl_init() c_int;
@@ -58,21 +67,25 @@ pub const Function = struct { id: c_int };
 
 /// Initialize the Metal device + command queue. Call once at startup.
 pub fn init() Error!void {
+    if (comptime cpu_build) return cpu.init();
     if (mtl_init() != 0) return Error.InitFailed;
 }
 
 pub fn deinit() void {
+    if (comptime cpu_build) return;
     mtl_cleanup();
 }
 
 /// Load all kernels from an embedded .metallib blob (@embedFile bytes).
 pub fn loadLibrary(blob: []const u8) Error!void {
+    if (comptime cpu_build) return;
     if (mtl_load_library_data(blob.ptr, @intCast(blob.len)) != 0)
         return Error.LibraryLoadFailed;
 }
 
 /// Resolve a kernel by name. Mirrors cuModuleGetFunction.
 pub fn getFunction(name: [*:0]const u8) Error!Function {
+    if (comptime cpu_build) return .{ .id = try cpu.getFunction(std.mem.span(name)) };
     var id: c_int = -1;
     if (mtl_get_function(name, &id) != 0) return Error.FunctionNotFound;
     return .{ .id = id };
@@ -81,6 +94,7 @@ pub fn getFunction(name: [*:0]const u8) Error!Function {
 /// Allocate a unified-memory buffer. The returned pointer is usable from both
 /// CPU (direct load/store, memcpy) and GPU (pass to dispatch as a buffer arg).
 pub fn alloc(size: usize) Error![*]u8 {
+    if (comptime cpu_build) return cpu.alloc(size);
     const p = mtl_alloc(size) orelse return Error.AllocFailed;
     return @ptrCast(p);
 }
@@ -92,10 +106,12 @@ pub fn allocSlice(comptime T: type, n: usize) Error![]T {
 }
 
 pub fn free(ptr: anytype) void {
+    if (comptime cpu_build) return cpu.free(@ptrCast(@constCast(ptr)));
     mtl_free(@ptrCast(@constCast(ptr)));
 }
 
 pub fn sync() Error!void {
+    if (comptime cpu_build) return;
     if (mtl_sync() != 0) return Error.SyncFailed;
 }
 
@@ -109,6 +125,7 @@ pub fn matmul(
     n: u32,
     k: u32,
 ) Error!void {
+    if (comptime cpu_build) return cpu.matmulF32(a, b, c, m, n, k);
     if (mtl_matmul_f32(@ptrCast(a), @ptrCast(b), @ptrCast(c), @intCast(m), @intCast(n), @intCast(k), 1.0, 0.0) != 0)
         return Error.DispatchFailed;
 }
@@ -124,23 +141,28 @@ pub fn matmulBatched(
     n: u32,
     k: u32,
 ) Error!void {
+    if (comptime cpu_build) return cpu.matmulF32(a, b, c, m, n, k);
     if (mtl_matmul_f32_enc(@ptrCast(a), @ptrCast(b), @ptrCast(c), @intCast(m), @intCast(n), @intCast(k), 1.0, 0.0) != 0)
         return Error.DispatchFailed;
 }
 
 /// Batched F16 matmul (A/B/C all f16) onto the active command buffer.
 pub fn matmulF16Batched(a: anytype, b: anytype, c: anytype, m: u32, n: u32, k: u32) Error!void {
+    if (comptime cpu_build) return cpu.matmulF16(a, b, c, m, n, k);
     if (mtl_matmul_f16_enc(@ptrCast(a), @ptrCast(b), @ptrCast(c), @intCast(m), @intCast(n), @intCast(k), 1.0, 0.0) != 0)
         return Error.DispatchFailed;
 }
 
 pub fn beginCommandBuffer() Error!void {
+    if (comptime cpu_build) return;
     if (mtl_begin_command_buffer() != 0) return Error.DispatchFailed;
 }
 pub fn commitCommandBuffer() Error!void {
+    if (comptime cpu_build) return;
     if (mtl_commit_command_buffer() != 0) return Error.DispatchFailed;
 }
 pub fn flush() void {
+    if (comptime cpu_build) return;
     mtl_flush();
 }
 
@@ -168,6 +190,7 @@ pub fn dispatch(
     arg_sizes: []const usize,
 ) Error!void {
     std.debug.assert(arg_ptrs.len == arg_sizes.len);
+    if (comptime cpu_build) return cpu.dispatch(f.id, grid, arg_ptrs);
     if (mtl_dispatch(
         f.id,
         grid[0], grid[1], grid[2],
@@ -185,9 +208,11 @@ pub const Lane = struct {
     handle: *anyopaque,
 
     pub fn create() Error!Lane {
+        if (comptime cpu_build) return .{ .handle = undefined };
         return .{ .handle = mtl_lane_create() orelse return Error.InitFailed };
     }
     pub fn destroy(self: Lane) void {
+        if (comptime cpu_build) return;
         mtl_lane_destroy(self.handle);
     }
 
@@ -205,12 +230,14 @@ pub const Lane = struct {
             ptrs[i] = @ptrCast(&values[i]);
             sizes[i] = @sizeOf(T);
         }
+        if (comptime cpu_build) return cpu.dispatch(f.id, grid, &ptrs);
         if (mtl_lane_dispatch(self.handle, f.id, grid[0], grid[1], grid[2], block[0], block[1], block[2], &ptrs, &sizes, n) != 0)
             return Error.DispatchFailed;
     }
 
     /// Submits everything since the last wait and blocks until it is done.
     pub fn wait(self: Lane) Error!void {
+        if (comptime cpu_build) return;
         if (mtl_lane_wait(self.handle) != 0) return Error.SyncFailed;
     }
 };

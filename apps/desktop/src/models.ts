@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { browserFixture } from './bridge';
+import { browserFixture, windowsFileRuntime } from './bridge';
+import { windowsModelArtwork } from './windowsArtwork';
 
 export type ModelChoice = 'transcriptionOnly' | 'recommended';
 export type ModelDownload =
@@ -39,7 +40,7 @@ export async function modelSnapshot(): Promise<ModelSnapshot | null> {
   return invoke<ModelSnapshot | null>('models_snapshot');
 }
 export function modelArtwork(): Promise<ModelArtwork | null> {
-  return invoke<ModelArtwork | null>('models_artwork');
+  return windowsFileRuntime ? Promise.resolve(windowsModelArtwork) : invoke<ModelArtwork | null>('models_artwork');
 }
 export function modelCommand(command: ModelCommand): Promise<ModelSnapshot> {
   return invoke<ModelSnapshot>('models_command', { command });

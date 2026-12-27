@@ -18,16 +18,18 @@ pub const host = @import("host.zig");
 const live_decode_policy = @import("live_decode_policy.zig");
 const mtl = @import("metal_backend.zig");
 pub const mel = @import("mel.zig");
-const enc = @import("encoder.zig");
+pub const encoder = @import("encoder.zig");
+pub const cpu = @import("cpu_backend.zig");
+const enc = encoder;
 const dec = @import("decoder.zig");
 const diar = @import("diar_resnet.zig");
 const vad = @import("vad_silero.zig");
 const osd = @import("osd_pyannote.zig");
-const nemotron = @import("diar_nemotron.zig");
+pub const nemotron = @import("diar_nemotron.zig");
 const diar_live = @import("diar_live.zig");
 extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
 
-const METALLIB = @embedFile("whisper.metallib");
+const METALLIB = if (mtl.cpu_build) "" else @embedFile("whisper.metallib");
 const D = enc.D;
 const MLP = enc.MLP;
 const NH = enc.NH;
@@ -87,10 +89,22 @@ var g_dec_int4: u8 = 0;
 // Auto input now probes the full range and confirms changes after decoding.
 var g_lang_cands: [4]u32 = undefined;
 var g_lang_ncands: usize = 0;
+/// Quiet input gets the full context. On a CPU build a preview does not: it
+/// would take 2.6 times as long, and the final sentence replaces it anyway.
+fn quietContext(raw_peak: f32) bool {
+    if (mtl.cpu_build and g_preview_job) return false;
+    return g_actx_quiet_peak > 0 and raw_peak < g_actx_quiet_peak;
+}
+/// What the convolutions compute. A CPU build stops at the last row that the
+/// encoder reads; those rows come out the same.
+fn frontRows(rows: u32) struct { rows: u32, frames: u32 } {
+    if (!mtl.cpu_build) return .{ .rows = ENC_SEQ, .frames = mel.N_FRAMES };
+    return .{ .rows = rows, .frames = @min(mel.N_FRAMES, 2 * rows + 2) };
+}
 fn audioCtx(got_samples: usize, raw_peak: f32) u32 {
     if (g_actx_fixed > 0) return @max(192, @min(ENC_SEQ, (g_actx_fixed + 63) / 64 * 64));
     if (!g_actx_auto) return ENC_SEQ;
-    if (g_actx_quiet_peak > 0 and raw_peak < g_actx_quiet_peak) return ENC_SEQ; // quiet input: full context
+    if (quietContext(raw_peak)) return ENC_SEQ;
     const frames: u32 = @intCast(@min((got_samples + 319) / 320, ENC_SEQ));
     // Post-speech margin: audio that ends RIGHT at a speech boundary (VAD-cut
     // live segments, TTS fixtures) needs silent tail context or the decode
@@ -486,6 +500,25 @@ const Word = struct { t: f32, txt: []const u8 };
 const SpkSeg = struct { a: f32, b: f32, spk: i32 };
 // AUDIT: full wall-clock attribution (PROF=1) — [perf] only times GPU, which hid
 // the mel CPU bottleneck. These accumulate every phase for a complete breakdown.
+/// Where one live job's time went, for the diagnostics file of a CPU build.
+/// Only numbers: the file must not hold what was said.
+const Laps = struct {
+    total: host.Timer,
+    speakers: u64 = 0,
+    sound: u64 = 0,
+    encoder: u64 = 0,
+    words: u64 = 0,
+    tokens: u32 = 0,
+    fn print(l: *Laps, out: *std.Io.Writer, preview: bool, samples: usize) !void {
+        const ms = struct {
+            fn f(ns: u64) u64 {
+                return ns / 1_000_000;
+            }
+        }.f;
+        try out.print("[time] {s} {d:.1} s: speakers {d}, sound {d}, encoder {d}, words {d} for {d} tokens, all {d} ms\n", .{ if (preview) "preview" else "sentence", @as(f64, @floatFromInt(samples)) / 16000, ms(l.speakers), ms(l.sound), ms(l.encoder), ms(l.words), l.tokens, ms(l.total.read()) });
+    }
+};
+var g_laps: Laps = undefined;
 var g_t_mel: u64 = 0;
 var g_t_conv: u64 = 0;
 var g_t_enc: u64 = 0;
@@ -1107,7 +1140,7 @@ pub fn main(init: std.process.Init) !void {
         std.mem.eql(u8, host.getenv("DIAR_BACKEND") orelse "", "nemotron")) blk: {
         const path = host.getenv("DIAR_NEMOTRON_MODEL") orelse
             try std.fmt.allocPrint(alloc, "{s}/Nemotron-3-Diarization.q8_0.gguf", .{bpe_dir(bpe_path)});
-        break :blk nemotron.Model.load(alloc, path, .{}) catch |e| {
+        break :blk nemotron.Model.load(alloc, path, LIVE_GEOMETRY) catch |e| {
             std.debug.print("[diar] {s}: {s} — using ResNet34 clustering\n", .{ path, @errorName(e) });
             break :blk null;
         };
@@ -1165,7 +1198,8 @@ pub fn main(init: std.process.Init) !void {
     const elnp_w = try upVec(sf, "model.encoder.layer_norm.weight");
     const elnp_b = try upVec(sf, "model.encoder.layer_norm.bias");
     try out.print("[5] encoder weights loaded (32 layers)\n", .{});
-    const encoder_f16_cache = host.getenv("ENC_F16_CACHE") != null;
+    if (enc.accelerator) |a| a.start(Ke, &elayers, elnp_w, elnp_b, nemotron_model);
+    const encoder_f16_cache = !mtl.cpu_build and host.getenv("ENC_F16_CACHE") != null; // the CPU multiplies Q8 directly
     if (encoder_f16_cache) {
         var cache_timer = host.Timer.start();
         try enc.cacheWeights(Ke, &elayers);
@@ -1431,7 +1465,7 @@ pub fn main(init: std.process.Init) !void {
     var diar_pf = std.ArrayList(f32).empty; // per-window raw silero frame probs (offline VAD sweep, VAD_DUMP)
     var diar_n: usize = 0;
     // diar threading: 1 sgemm thread per worker (avoid Accelerate oversubscription)
-    _ = setenv("VECLIB_MAXIMUM_THREADS", "1", 1);
+    if (comptime !mtl.cpu_build) _ = setenv("VECLIB_MAXIMUM_THREADS", "1", 1);
     const diar_nthreads: usize = @min(std.Thread.getCpuCount() catch 4, 16);
     const max_win: usize = mel.CHUNK_SAMPLES / SEG_SAMP; // 20
     const cemb = try alloc.alloc(f32, max_win * diar.EMB);
@@ -1529,7 +1563,7 @@ pub fn main(init: std.process.Init) !void {
     // exists from t=0, is claimed (name announced immediately), and counts into
     // the recluster K lower bound so auto-K can never merge it away.
     var n_anchor: usize = 0;
-    var live_diar: ?diar_live.Live = if (nemotron_model) |m| try diar_live.Live.init(alloc, m, .{}) else null;
+    var live_diar: ?diar_live.Live = if (nemotron_model) |m| try diar_live.Live.init(alloc, m, LIVE_GEOMETRY) else null;
     if (live_diar) |*ld| ld.show_overlap = !std.mem.eql(u8, host.getenv("OSD") orelse "1", "0");
     const live_pcm: []f32 = if (live_diar != null) try alloc.alloc(f32, mel.CHUNK_SAMPLES) else &.{};
     // Anchors pre-assign ids to enrolled voices; the Nemotron slots are its own,
@@ -1582,11 +1616,13 @@ pub fn main(init: std.process.Init) !void {
         var g_off: f32 = 0;
         var preview_job = false;
         defer g_preview_job = false;
+        g_laps = .{ .total = host.Timer.start() };
         // S2: teacher-forced text tokens for THIS preview job (empty = free decode)
         var preview_forced: []u32 = &.{};
         defer if (preview_forced.len > 0) alloc.free(preview_forced);
         if (stream) {
             const line = (host.readLine(&stdin_buf) catch null) orelse break :job;
+            g_laps.total = host.Timer.start(); // waiting for a job is not work
             const trimmed = std.mem.trim(u8, line, " \t\r");
             if (trimmed.len == 0) continue :job;
             // session-end relabel handshake: re-cluster over the WHOLE session,
@@ -1735,8 +1771,10 @@ pub fn main(init: std.process.Init) !void {
                     pv = std.mem.trim(u8, pv[0..at], " \t\r");
                     // Before PREVIEW_BEGIN: these rows are final, the preview is not.
                     if (live_diar) |*ld| if (offset) |o| {
+                        var heard = host.Timer.start();
                         hearPreview(ld, out, pv, o, live_pcm) catch |e|
                             std.debug.print("[diar] preview {s}: {s}\n", .{ pv, @errorName(e) });
+                        g_laps.speakers += heard.read();
                     } else |_| {};
                 }
                 cur_path = pv;
@@ -1793,7 +1831,11 @@ pub fn main(init: std.process.Init) !void {
             return;
         }
         if (live_diar) |*ld| {
-            if (!preview_job) try hearWav(ld, out, wav, g_off, live_pcm);
+            if (!preview_job) {
+                var heard = host.Timer.start();
+                try hearWav(ld, out, wav, g_off, live_pcm);
+                g_laps.speakers += heard.read();
+            }
             if (ld.restarted) { // another meeting: its slots are other people
                 ld.restarted = false;
                 cents.clearRetainingCapacity();
@@ -2327,18 +2369,22 @@ pub fn main(init: std.process.Init) !void {
         // front-end: mel → Conv1D×2 → enc_input (into this chunk's batch slot)
         var mt = host.Timer.start();
         mel.melSpectrogram(samples, mel_filters, mel_buf);
-        if (!preview_job) g_t_mel += mt.read();
+        const mel_ns = mt.read();
+        g_laps.sound += mel_ns;
+        if (!preview_job) g_t_mel += mel_ns;
         var ct = host.Timer.start();
         try mtl.beginCommandBuffer();
-        try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, mel.N_FRAMES);
-        try mtl.matmulF16Batched(col1, c1w, t1, mel.N_FRAMES, D, mel.N_MELS * 3);
-        try geluTranspose(f_geluT, conv1o, t1, c1b, mel.N_FRAMES, D);
-        try imIm2col(f_im2col, col2, conv1o, D, mel.N_FRAMES, 2, 1, ENC_SEQ);
-        try mtl.matmulF16Batched(col2, c2w, t2, ENC_SEQ, D, D * 3);
-        try geluPos(f_geluPos, d_ex + @as(usize, nb) * ENC_SEQ * D, t2, c2b, enc_pe, ENC_SEQ * D, D);
+        const heard = frontRows(if (enc_batch == 1) audioCtx(got, raw_pk) else ENC_SEQ);
+        try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, heard.frames);
+        try mtl.matmulF16Batched(col1, c1w, t1, heard.frames, D, mel.N_MELS * 3);
+        try geluTranspose(f_geluT, conv1o, t1, c1b, heard.frames, D);
+        try imIm2col(f_im2col, col2, conv1o, D, heard.frames, 2, 1, heard.rows);
+        try mtl.matmulF16Batched(col2, c2w, t2, heard.rows, D, D * 3);
+        try geluPos(f_geluPos, d_ex + @as(usize, nb) * ENC_SEQ * D, t2, c2b, enc_pe, heard.rows * D, D);
         try mtl.commitCommandBuffer();
         try mtl.sync();
         const conv_ns_t = ct.read();
+        g_laps.sound += conv_ns_t;
         if (!preview_job) g_t_conv += conv_ns_t;
         slot_conv[nb] = @as(f64, @floatFromInt(conv_ns_t)) / 1e6;
         slot_nenv[nb] = energyEnvelope(samples[0..got], slot_env[@as(usize, nb) * ENV_LEN ..][0..ENV_LEN]);
@@ -2359,11 +2405,12 @@ pub fn main(init: std.process.Init) !void {
         // Single-slot windows (stream mode is always nb=1) shrink to the audio's
         // own rows under AUDIO_CTX; batched slots keep the fixed ENC_SEQ stride.
         var actx: u32 = if (nb == 1) audioCtx(slot_got[0], slot_rawpk[0]) else ENC_SEQ;
-        if (nb == 1 and g_actx_auto and g_actx_quiet_peak > 0 and slot_rawpk[0] < g_actx_quiet_peak)
+        if (nb == 1 and g_actx_auto and quietContext(slot_rawpk[0]))
             try out.print("[actx] quiet input (peak {d:.3}) → full context\n", .{slot_rawpk[0]});
         var et = host.Timer.start();
         try enc.forward(Ke, &elayers, elnp_w, elnp_b, d_ex, out_f16, enc_out, escr, nb, actx);
         const enc_ns_t = et.read();
+        g_laps.encoder += enc_ns_t;
         if (!preview_job) g_t_enc += enc_ns_t;
         const enc_ms = @as(f64, @floatFromInt(enc_ns_t)) / 1e6 / @as(f64, @floatFromInt(nb));
 
@@ -2377,10 +2424,8 @@ pub fn main(init: std.process.Init) !void {
                 const eo16b = out_f16 + b * @as(usize, ENC_SEQ) * D;
                 try mtl.beginCommandBuffer();
                 for (0..dec.NL) |l| {
-                    try deqW16(f_deq, cross_wdq, ckw[l], D, D);
-                    try mtl.matmulF16Batched(eo16b, cross_wdq, bb_ckc[l] + b * @as(usize, ENC_SEQ) * D, ENC_SEQ, D, D);
-                    try deqW16(f_deq, cross_wdq, cvw[l], D, D);
-                    try mtl.matmulF16Batched(eo16b, cross_wdq, bb_cvc[l] + b * @as(usize, ENC_SEQ) * D, ENC_SEQ, D, D);
+                    try crossGemm(f_deq, cross_wdq, ckw[l], eo16b, bb_ckc[l] + b * @as(usize, ENC_SEQ) * D, ENC_SEQ);
+                    try crossGemm(f_deq, cross_wdq, cvw[l], eo16b, bb_cvc[l] + b * @as(usize, ENC_SEQ) * D, ENC_SEQ);
                     try biasAdd16(f_bias16, bb_cvc[l] + b * @as(usize, ENC_SEQ) * D, cvb[l], ENC_SEQ * D, D);
                 }
                 try mtl.commitCommandBuffer();
@@ -2483,10 +2528,8 @@ pub fn main(init: std.process.Init) !void {
         var ckvt = host.Timer.start();
         for (0..dec.NL) |l| {
             try mtl.beginCommandBuffer();
-            try deqW16(f_deq, cross_wdq, ckw[l], D, D);
-            try mtl.matmulF16Batched(eo16, cross_wdq, ckc[l], actx, D, D);
-            try deqW16(f_deq, cross_wdq, cvw[l], D, D);
-            try mtl.matmulF16Batched(eo16, cross_wdq, cvc[l], actx, D, D);
+            try crossGemm(f_deq, cross_wdq, ckw[l], eo16, ckc[l], actx);
+            try crossGemm(f_deq, cross_wdq, cvw[l], eo16, cvc[l], actx);
             try biasAdd16(f_bias16, cvc[l], cvb[l], actx * D, D);
             try mtl.commitCommandBuffer();
             try mtl.sync();
@@ -2604,7 +2647,7 @@ pub fn main(init: std.process.Init) !void {
         // between tokens. B steps are recorded into one command buffer; we sync
         // only once per batch (then read tokens to detect EOT).
         var dt2 = host.Timer.start();
-        const DBATCH: u32 = 8;
+        const DBATCH: u32 = if (mtl.cpu_build) 2 else 8; // steps past the end of the text are wasted; a GPU sync costs more
         // Seek loop — OpenAI window-seek, faithfully WITH the re-encode: a
         // greedy ts decode may close its last segment and EOT while voiced
         // audio remains (jfk stops at 7.52 s before the long pause). The
@@ -2670,22 +2713,21 @@ pub fn main(init: std.process.Init) !void {
                 @memset(samples[split_len..mel.CHUNK_SAMPLES], 0);
                 mel.melSpectrogram(samples, mel_filters, mel_buf);
                 try mtl.beginCommandBuffer();
-                try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, mel.N_FRAMES);
-                try mtl.matmulF16Batched(col1, c1w, t1, mel.N_FRAMES, D, mel.N_MELS * 3);
-                try geluTranspose(f_geluT, conv1o, t1, c1b, mel.N_FRAMES, D);
-                try imIm2col(f_im2col, col2, conv1o, D, mel.N_FRAMES, 2, 1, ENC_SEQ);
-                try mtl.matmulF16Batched(col2, c2w, t2, ENC_SEQ, D, D * 3);
-                try geluPos(f_geluPos, d_ex + slot * @as(usize, ENC_SEQ) * D, t2, c2b, enc_pe, ENC_SEQ * D, D);
+                const heard = frontRows(audioCtx(split_len, slot_rawpk[slot]));
+                try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, heard.frames);
+                try mtl.matmulF16Batched(col1, c1w, t1, heard.frames, D, mel.N_MELS * 3);
+                try geluTranspose(f_geluT, conv1o, t1, c1b, heard.frames, D);
+                try imIm2col(f_im2col, col2, conv1o, D, heard.frames, 2, 1, heard.rows);
+                try mtl.matmulF16Batched(col2, c2w, t2, heard.rows, D, D * 3);
+                try geluPos(f_geluPos, d_ex + slot * @as(usize, ENC_SEQ) * D, t2, c2b, enc_pe, heard.rows * D, D);
                 try mtl.commitCommandBuffer();
                 try mtl.sync();
                 actx = audioCtx(split_len, slot_rawpk[slot]);
                 try enc.forward(Ke, &elayers, elnp_w, elnp_b, d_ex + slot * @as(usize, ENC_SEQ) * D, eo16, enc_out + slot * @as(usize, ENC_SEQ) * D, escr, 1, actx);
                 for (0..dec.NL) |l| {
                     try mtl.beginCommandBuffer();
-                    try deqW16(f_deq, cross_wdq, ckw[l], D, D);
-                    try mtl.matmulF16Batched(eo16, cross_wdq, ckc[l], actx, D, D);
-                    try deqW16(f_deq, cross_wdq, cvw[l], D, D);
-                    try mtl.matmulF16Batched(eo16, cross_wdq, cvc[l], actx, D, D);
+                    try crossGemm(f_deq, cross_wdq, ckw[l], eo16, ckc[l], actx);
+                    try crossGemm(f_deq, cross_wdq, cvw[l], eo16, cvc[l], actx);
                     try biasAdd16(f_bias16, cvc[l], cvb[l], actx * D, D);
                     try mtl.commitCommandBuffer();
                     try mtl.sync();
@@ -2728,6 +2770,9 @@ pub fn main(init: std.process.Init) !void {
                 }
             }
             const max_gen: u32 = MAX_TOK - PL - F - 1;
+            // A preview on a CPU build is not worth a second try: the sentence
+            // itself follows. A decode that runs away stops at 12 tokens a second.
+            const quick = mtl.cpu_build and preview_job;
             const pass_got: usize = if (split_len > 0) split_len else cgot - @min(@as(usize, seek_fr) * 320, cgot); // samples in this window
             const pass_off: f32 = @as(f32, @floatFromInt(seek_fr)) * 0.02; // window start within the chunk (s)
             // Seed phase: fill KV[0..P-1) without prediction — recorded as ONE
@@ -2822,6 +2867,7 @@ pub fn main(init: std.process.Init) !void {
             d_pos[0] = PL + F - 1; // first prediction step (after the forced preview prefix, if any)
             var n_text: u32 = F; // forced tokens count as this pass's text
             var done = false;
+            var runaway = false;
             var partial_frozen = false; // stop streaming a runaway hypothesis (see partial emit below)
             while (n_text < max_gen and !done) {
                 const this_b = @min(DBATCH, max_gen - n_text);
@@ -2860,6 +2906,12 @@ pub fn main(init: std.process.Init) !void {
                 // the app renders the segment's text WHILE it decodes instead of
                 // all-at-once at SEG_END. Opt-in env → the frozen stdout text
                 // contract is untouched for every existing consumer.
+                if (quick and !done and (n_text > F + 16 + @as(u32, @intCast(pass_got / 16000)) * 12 or
+                    tokenCollapse(out_tokens[PL .. PL + n_text]) or tokenDiversityCollapse(out_tokens[PL .. PL + n_text])))
+                {
+                    runaway = true;
+                    break;
+                }
                 // Runaway-guard the STREAMING preview: the plain pass can over-
                 // generate past the real speech (run-on hallucination that
                 // NO_REPEAT_NGRAM doesn't catch — the tokens don't repeat). The
@@ -2941,13 +2993,14 @@ pub fn main(init: std.process.Init) !void {
             const speech_known = slot_speech_s < 1e8;
             const sparse = !ts_mode and !split_mode and speech_known and slot_speech_s >= envF("COVER_MIN_SPEECH", 8.0) and
                 @as(f32, @floatFromInt(n_text)) < envF("COVER_TOK_PER_S", 2.0) * slot_speech_s and cgot >= 8 * 16000;
-            if (sparse and !loopy and pass_avg_lp >= envF("LOGPROB_RESCUE", -1.0)) {
+            if (sparse and !quick and !loopy and pass_avg_lp >= envF("LOGPROB_RESCUE", -1.0)) {
                 split_mode = true; // discard this pass, re-decode as two plain half-windows
                 fb_reason = "coverage";
                 try out.print("[rescue] chunk {d}: coverage — {d} text tokens for {d:.1} s of speech; re-decoding as two half-windows\n", .{ cchunk + 1, n_text, slot_speech_s });
                 continue :mode;
             }
-            if (!ts_mode and (loopy or pass_avg_lp < envF("LOGPROB_RESCUE", -1.0))) {
+            const poor = loopy or pass_avg_lp < envF("LOGPROB_RESCUE", -1.0);
+            if (!ts_mode and !quick and poor) {
                 fb_reason = if (pass_avg_lp < envF("LOGPROB_RESCUE", -1.0)) "logprob" else "collapse";
                 // F2: a plain chunk that loops or scores low is first re-decoded as
                 // two half-windows (what the live path does for a living); only a
@@ -2970,7 +3023,7 @@ pub fn main(init: std.process.Init) !void {
             // pass that also loops walked straight into the transcript (the 폭파
             // screenshot's "이 시각 세계였습니다" ×20 line). Empty output is
             // strictly better than committed garbage: drop the pass.
-            const pass_garbage = ts_mode and loopy;
+            const pass_garbage = if (quick) poor or runaway else ts_mode and loopy;
             if (pass_garbage)
                 try out.print("[rescue] chunk {d}: re-decode still degenerate — segment dropped\n", .{cchunk + 1});
             if (!dropped and n_text > 0 and !pass_garbage) {
@@ -3015,12 +3068,13 @@ pub fn main(init: std.process.Init) !void {
             @memset(samples[rem..mel.CHUNK_SAMPLES], 0);
             mel.melSpectrogram(samples, mel_filters, mel_buf);
             try mtl.beginCommandBuffer();
-            try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, mel.N_FRAMES);
-            try mtl.matmulF16Batched(col1, c1w, t1, mel.N_FRAMES, D, mel.N_MELS * 3);
-            try geluTranspose(f_geluT, conv1o, t1, c1b, mel.N_FRAMES, D);
-            try imIm2col(f_im2col, col2, conv1o, D, mel.N_FRAMES, 2, 1, ENC_SEQ);
-            try mtl.matmulF16Batched(col2, c2w, t2, ENC_SEQ, D, D * 3);
-            try geluPos(f_geluPos, d_ex + slot * @as(usize, ENC_SEQ) * D, t2, c2b, enc_pe, ENC_SEQ * D, D);
+            const heard = frontRows(audioCtx(rem, slot_rawpk[slot]));
+            try imIm2col(f_im2col, col1, mel_buf.ptr, mel.N_MELS, mel.N_FRAMES, 1, 1, heard.frames);
+            try mtl.matmulF16Batched(col1, c1w, t1, heard.frames, D, mel.N_MELS * 3);
+            try geluTranspose(f_geluT, conv1o, t1, c1b, heard.frames, D);
+            try imIm2col(f_im2col, col2, conv1o, D, heard.frames, 2, 1, heard.rows);
+            try mtl.matmulF16Batched(col2, c2w, t2, heard.rows, D, D * 3);
+            try geluPos(f_geluPos, d_ex + slot * @as(usize, ENC_SEQ) * D, t2, c2b, enc_pe, heard.rows * D, D);
             try mtl.commitCommandBuffer();
             try mtl.sync();
             // seek window is always a single-slot encode → it can shrink to the
@@ -3029,10 +3083,8 @@ pub fn main(init: std.process.Init) !void {
             try enc.forward(Ke, &elayers, elnp_w, elnp_b, d_ex + slot * @as(usize, ENC_SEQ) * D, eo16, enc_out + slot * @as(usize, ENC_SEQ) * D, escr, 1, actx);
             for (0..dec.NL) |l| {
                 try mtl.beginCommandBuffer();
-                try deqW16(f_deq, cross_wdq, ckw[l], D, D);
-                try mtl.matmulF16Batched(eo16, cross_wdq, ckc[l], actx, D, D);
-                try deqW16(f_deq, cross_wdq, cvw[l], D, D);
-                try mtl.matmulF16Batched(eo16, cross_wdq, cvc[l], actx, D, D);
+                try crossGemm(f_deq, cross_wdq, ckw[l], eo16, ckc[l], actx);
+                try crossGemm(f_deq, cross_wdq, cvw[l], eo16, cvc[l], actx);
                 try biasAdd16(f_bias16, cvc[l], cvb[l], actx * D, D);
                 try mtl.commitCommandBuffer();
                 try mtl.sync();
@@ -3043,6 +3095,8 @@ pub fn main(init: std.process.Init) !void {
         }
 
         const dec_gpu_ns = dt2.read() -| host_ns;
+        g_laps.words += dec_gpu_ns + host_ns;
+        g_laps.tokens += n_tok_total;
         if (!preview_job) {
             g_t_dec += dec_gpu_ns;
             g_t_dtw += host_ns;
@@ -3078,6 +3132,7 @@ pub fn main(init: std.process.Init) !void {
                 evEnd("seg_end");
                 try out.print("<<SEG_END>>\n", .{});
             }
+            if (mtl.cpu_build) try g_laps.print(out, preview_job, total);
             continue :job;
         }
 
@@ -3194,6 +3249,11 @@ fn claimVoiceprint(out: *std.Io.Writer, c: DiarCentroid, spk: usize, prints: []c
     try out.print("SPKNAME {d} {s}\n", .{ spk, names[bidx] });
     return true;
 }
+
+/// Every step reads the whole speaker memory again, so a step for each 0.7 s of
+/// audio cost a CPU build more than the transcription. With 2.2 s steps labels
+/// come 1.4 s later; the DER on seven recordings was 13.4%, against 14.9%.
+const LIVE_GEOMETRY: nemotron.state.Geometry = if (mtl.cpu_build) .{ .chunk = 27 } else .{};
 
 /// Feeds a whole WAV window to the live diarizer. `buf` holds CHUNK_SAMPLES.
 fn hearWav(ld: *diar_live.Live, out: *std.Io.Writer, wav: []const u8, offset: f64, buf: []f32) !void {
@@ -4490,6 +4550,17 @@ fn biasAdd(K: dec.Kernels, x: [*]f32, b: [*]f32, n: u32, d: u32) !void {
     try mtl.dispatch(K.bias, .{ (n + 255) / 256, 1, 1 }, .{ 256, 1, 1 }, &p, &s);
 }
 // Dequant Q8 weight [out=N][in=K] → F16 [K][N] (MPS B layout) via dequant_q8_f16.
+/// out[m][D] = x[m][D] · w. The CPU multiplies the 8-bit weights directly.
+fn crossGemm(f: mtl.Function, wdq: [*]f16, w: enc.Q8, x: [*]f16, out: [*]f16, m: u32) !void {
+    if (!mtl.cpu_build) {
+        try deqW16(f, wdq, w, D, D);
+        return mtl.matmulF16Batched(x, wdq, out, m, D, D);
+    }
+    var a0 = out; var a1 = x; var a2 = w.qs; var a3 = w.scales; var rows = m; var n: u32 = D; var k: u32 = D;
+    const p = [_]?*const anyopaque{ P(&a0), P(&a1), P(&a2), P(&a3), P(&rows), P(&n), P(&k) };
+    const s = [_]usize{ PS, PS, PS, PS, U, U, U };
+    try mtl.dispatch(try mtl.getFunction("mul_mm_q8"), .{ 1, 1, 1 }, .{ 1, 1, 1 }, &p, &s);
+}
 fn deqW16(f: mtl.Function, wdq: [*]f16, w: enc.Q8, n: u32, k: u32) !void {
     var a0 = wdq; var a1 = w.qs; var a2 = w.scales; var nn = n; var kk = k;
     const p = [_]?*const anyopaque{ P(&a0), P(&a1), P(&a2), P(&nn), P(&kk) };

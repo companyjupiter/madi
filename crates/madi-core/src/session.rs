@@ -3,7 +3,7 @@
 //! Resource tokens prevent cleanup of an old capture from touching a new one.
 use std::path::PathBuf;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Token {
     generation: u64,
     identity: u64,

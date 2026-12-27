@@ -67,17 +67,20 @@ pub(super) struct Translations {
     pub finalized: bool,
     pub dna_busy: bool,
     pub preview_tick: Option<Instant>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub last_preview_admit: Option<Instant>,
 }
 impl Translations {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub(super) fn physical_memory(&self) -> u64 {
-        #[cfg(test)]
+        #[cfg(all(test, target_os = "macos"))]
         if let Some(memory) = self.resources.as_ref().and_then(|r| r.test_physical_memory) {
             return memory;
         }
-        crate::model_presentation::physical_memory()
+        #[cfg(target_os = "macos")]
+        return crate::model_presentation::physical_memory();
+        #[cfg(windows)]
+        crate::windows_shell::physical_memory()
     }
     pub(super) fn reconcile_launch(&self) -> Option<Launch> {
         self.resources.as_ref().and_then(Resources::launch)
@@ -100,7 +103,7 @@ impl Translations {
             finalized: false,
             dna_busy: false,
             preview_tick: None,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             last_preview_admit: None,
         })
     }
@@ -354,7 +357,7 @@ impl Worker {
         {
             return;
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if self
             .live_preview
             .as_ref()

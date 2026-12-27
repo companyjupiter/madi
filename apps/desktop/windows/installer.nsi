@@ -48,7 +48,9 @@ Section "Install"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Madi"
   CreateShortCut "$SMPROGRAMS\Madi\Madi.lnk" "$INSTDIR\Madi.exe"
-  CreateShortCut "$SMPROGRAMS\Madi\Madi Graphics Report.lnk" "$SYSDIR\notepad.exe" '"$LOCALAPPDATA\Madi\graphics.txt"'
+  CreateShortCut "$SMPROGRAMS\Madi\Madi Diagnostics.lnk" "$SYSDIR\notepad.exe" '"$LOCALAPPDATA\Madi\diagnostics.txt"'
+  ; Shortcut of earlier builds
+  Delete "$SMPROGRAMS\Madi\Madi Graphics Report.lnk"
   WriteRegStr HKCU "${PRODUCT_KEY}" "DisplayName" "Madi"
   WriteRegStr HKCU "${PRODUCT_KEY}" "DisplayIcon" "$INSTDIR\Madi.exe"
   WriteRegStr HKCU "${PRODUCT_KEY}" "InstallLocation" "$INSTDIR"
@@ -63,7 +65,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\Madi\Madi.lnk"
-  Delete "$SMPROGRAMS\Madi\Madi Graphics Report.lnk"
+  Delete "$SMPROGRAMS\Madi\Madi Diagnostics.lnk"
   RMDir "$SMPROGRAMS\Madi"
   DeleteRegKey HKCU "${PRODUCT_KEY}"
 SectionEnd

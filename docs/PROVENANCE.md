@@ -12,7 +12,8 @@ to Madi. It is an engineering record, not legal advice.
   in force for those versions.
 - Revisions earlier than 0.4.0 remain in history for reference and are not
   retroactively offered under the repository license.
-- `engine/prebuilt/translate-engine-{2b,4b}` are separate, source-unavailable
+- `engine/prebuilt/translate-engine-{2b,4b}` and
+  `engine/prebuilt/windows/translate-engine.exe` are separate, source-unavailable
   executables under `engine/prebuilt/LICENSE.md`. They are not covered by the Apache-2.0 license.
 - The downloadable model weights retain their upstream licenses. The app and the
   model/engine aggregate must not be described as wholly open source.

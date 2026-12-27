@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { windowsFileRuntime } from './bridge';
 
 type EditorProps = {
   editor: RefObject<HTMLTextAreaElement | null>; draft: string; change: (draft: string) => void;
@@ -8,7 +9,7 @@ type EditorProps = {
 export function TranscriptEditor({ editor, draft, change, save, cancel, text, label, className }: EditorProps) {
   return <><textarea autoFocus ref={editor} className={className} aria-label={label} value={draft} onChange={event => change(event.target.value)} onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); cancel(); }
-    if (event.key === 'Enter' && event.metaKey) { event.preventDefault(); save(); }
+    if (event.key === 'Enter' && (windowsFileRuntime ? event.ctrlKey : event.metaKey)) { event.preventDefault(); save(); }
   }} /><div className="transcript-edit-actions"><button onClick={save}>{text('Save')}</button><button onClick={cancel}>{text('Cancel')}</button></div></>;
 }
 

@@ -30,7 +30,12 @@ pub fn confirm(
             .setKeyEquivalent(&NSString::from_str("\u{1b}"));
         Ok(alert.runModal() == NSAlertFirstButtonReturn)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        let _ = cancel;
+        Ok(crate::windows_shell::confirm(title, message, accept))
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = (title, message, accept, cancel);
         Err("native confirmation is not implemented on this platform")
@@ -58,7 +63,13 @@ pub fn audio_permission_settings(
             Err("could not open audio permission settings")
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        let _ = issue;
+        crate::windows_shell::open_microphone_settings()
+            .map_err(|_| "could not open audio permission settings")
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = issue;
         Err("audio permission settings are not implemented on this platform")
@@ -80,7 +91,14 @@ pub fn copy(text: &str) -> Result<(), &'static str> {
             Err("native clipboard rejected text")
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        crate::windows_shell::copy(text).map_err(|error| {
+            eprintln!("clipboard: {error}");
+            "native clipboard rejected text"
+        })
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = text;
         Err("native clipboard is not implemented on this platform")

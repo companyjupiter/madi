@@ -1,15 +1,17 @@
-//! Serialized macOS capture -> owned WAV -> resident ASR executor.
+//! Serialized native capture -> owned WAV -> resident ASR executor.
 //! The host resolves all paths/settings. No PCM or arbitrary path command is
 //! exposed to a renderer. Native main-loop delivery must remain alive at exit.
 use crate::{
     asr_config::{LiveSettings, Resources},
     audio_capture::{Capture, Event as CaptureEvent},
     capture_pipeline::{CapturePipeline, Event as PipelineEvent, OwnedWav},
+    diagnostics,
     engine_process::{EngineProcess, Event as EngineEvent, Message},
+    standby::Standby,
 };
 use madi_core::{
     capture_stream,
-    session::{Effect, Failure, Phase, Session, Token},
+    session::{DeadlineKind, Effect, Failure, Phase, Session, Token},
 };
 use madi_protocol::{stream::Output, transcribe};
 use std::{collections::VecDeque, io, path::PathBuf, time::Duration};
@@ -19,12 +21,16 @@ use tokio::{
     time::Instant,
 };
 
+/// The limits were set for a Mac's GPU. A PC's CPU can need several times as
+/// long for the same work, and giving up early would throw the words away.
+pub(crate) const PATIENCE: u32 = if cfg!(windows) { 5 } else { 1 };
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RunId(u64);
 
 #[derive(Debug)]
 pub enum UpdateKind {
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "macos"))]
     WatchdogChecked(usize),
     Phase(Phase),
     Output(Output),
@@ -72,7 +78,7 @@ pub struct Update {
 pub struct Configuration {
     pub resources: Resources,
     pub scratch_parent: PathBuf,
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "macos"))]
     pub wall_clock: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
 }
 
@@ -81,12 +87,12 @@ pub enum Input {
         device: Option<u32>,
     },
     /// Converter/engine verification only; never offered by renderer IPC.
-    #[cfg(debug_assertions)]
+    #[cfg(all(target_os = "macos", debug_assertions))]
     Replay {
         path: PathBuf,
         chunk_frames: u32,
     },
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "macos"))]
     Scripted(tests::Scripted),
 }
 pub struct Request {
@@ -94,7 +100,7 @@ pub struct Request {
     /// Native preferences/glossary snapshot at replacement time, never renderer
     /// executable/path input. Standalone replay callers can retain initial settings.
     pub recovery_settings: Option<RecoverySettings>,
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "macos"))]
     pub wall_clock: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
     pub capture: capture_stream::Configuration,
     pub input: Input,
@@ -123,13 +129,18 @@ pub struct LiveSession {
 }
 impl LiveSession {
     pub fn new(configuration: Configuration) -> io::Result<Self> {
+        Self::with_standby(configuration, Standby::default())
+    }
+    pub fn with_standby(configuration: Configuration, standby: Standby) -> io::Result<Self> {
         tokio::runtime::Handle::try_current().map_err(io::Error::other)?;
         let (commands, input) = mpsc::unbounded_channel();
         let (output, updates) = mpsc::unbounded_channel();
-        let watchdog = madi_core::hang_watchdog::Watchdog::new(wall_seconds(&configuration));
+        let mut watchdog = madi_core::hang_watchdog::Watchdog::new(wall_seconds(&configuration));
+        watchdog.patience *= f64::from(PATIENCE);
         let task = tokio::spawn(
             Worker {
                 configuration,
+                standby,
                 input,
                 output,
                 core: Session::default(),
@@ -241,7 +252,7 @@ fn closed() -> io::Error {
 
 enum CapturePort {
     Native(Capture),
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "macos"))]
     Scripted(tests::Scripted),
 }
 impl CapturePort {
@@ -250,18 +261,18 @@ impl CapturePort {
             Input::Devices { device } => {
                 Capture::start(request.capture.source, *device).map(Self::Native)
             }
-            #[cfg(debug_assertions)]
+            #[cfg(all(target_os = "macos", debug_assertions))]
             Input::Replay { path, chunk_frames } => {
                 Capture::replay(path, *chunk_frames).map(Self::Native)
             }
-            #[cfg(test)]
+            #[cfg(all(test, target_os = "macos"))]
             Input::Scripted(port) => Ok(Self::Scripted(port.take())),
         }
     }
     async fn next(&mut self) -> Option<CaptureEvent> {
         match self {
             Self::Native(capture) => capture.next().await,
-            #[cfg(test)]
+            #[cfg(all(test, target_os = "macos"))]
             Self::Scripted(port) => port.events.as_mut().unwrap().recv().await,
         }
     }
@@ -273,7 +284,7 @@ impl CapturePort {
                 Control::Stop => capture.stop(),
                 Control::InputDevice(device) => capture.switch_input(device),
             },
-            #[cfg(test)]
+            #[cfg(all(test, target_os = "macos"))]
             Self::Scripted(port) => {
                 let _ = port.controls.send(control);
             }
@@ -295,6 +306,7 @@ struct Processing {
 }
 struct Worker {
     configuration: Configuration,
+    standby: Standby,
     input: mpsc::UnboundedReceiver<Command>,
     output: mpsc::UnboundedSender<Update>,
     core: Session,
@@ -321,7 +333,7 @@ struct Worker {
     preview_offset: bool,
 }
 fn wall_seconds(configuration: &Configuration) -> f64 {
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "macos"))]
     if let Some(clock) = &configuration.wall_clock {
         return f64::from_bits(clock.load(std::sync::atomic::Ordering::SeqCst));
     }
@@ -339,6 +351,9 @@ impl Worker {
         ) {
             return Ok(());
         }
+        diagnostics::note(format_args!(
+            "speech engine stopped answering; restarting it"
+        ));
         let request = self
             .request
             .as_mut()
@@ -444,7 +459,7 @@ impl Worker {
                         self.preview_forced_prefix=false;
                         self.preview_offset=false;
                         let config = request.capture.clone();
-                        let parent = self.configuration.scratch_parent.clone();
+                        let parent = self.standby.root().unwrap_or_else(|| self.configuration.scratch_parent.clone());
                         let pipeline = tokio::task::spawn_blocking(move || CapturePipeline::new(config, &parent)).await.map_err(io::Error::other)?;
                         let pipeline = match pipeline { Ok(p) => p, Err(e) => { self.phase_changed(); let _ = reply.send(Err(e)); continue; } };
                         self.run.0 = self.run.0.checked_add(1).ok_or_else(|| io::Error::other("live run identity exhausted"))?;
@@ -499,7 +514,7 @@ impl Worker {
                 _ = async { tokio::time::sleep_until(watchdog_tick.unwrap()).await }, if watchdog_tick.is_some() => {
                     self.watchdog_tick=Some(Instant::now()+Duration::from_secs(5));
                     self.watchdog_tick().await?;
-                    #[cfg(test)]
+                    #[cfg(all(test, target_os = "macos"))]
                     self.emit(UpdateKind::WatchdogChecked(self.watchdog.recoveries));
                 },
                 _ = async { tokio::time::sleep_until(clock_tick.unwrap()).await }, if clock_tick.is_some() => {
@@ -747,6 +762,12 @@ impl Worker {
                     }
                     Output::Stdout(transcribe::Event::Word { .. }) => self.coverage.word(),
                     Output::Stdout(transcribe::Event::SegmentEnd) => {
+                        if let Some(fed_at) = self.coverage.oldest_fed_at() {
+                            diagnostics::note(format_args!(
+                                "speech window done after {:.1} s",
+                                wall_seconds(&self.configuration) - fed_at
+                            ));
+                        }
                         if let Some(retry) =
                             self.coverage.segment_end(wall_seconds(&self.configuration))
                         {
@@ -847,14 +868,22 @@ impl Worker {
                 Effect::StartEngine { token, file: None } => {
                     self.preview_forced_prefix = false;
                     self.preview_offset = false;
+                    let recordings = self
+                        .pipeline
+                        .as_ref()
+                        .map(CapturePipeline::directory)
+                        .or_else(|| self.retained.first().map(OwnedWav::directory))
+                        .map(std::path::Path::to_owned);
+                    let shared = self.standby.root();
+                    let directory = shared
+                        .filter(|root| recordings.as_ref().is_some_and(|d| d.starts_with(root)))
+                        .or(recordings);
                     let launched = self
                         .configuration
                         .resources
                         .live_launch(
-                            self.pipeline
-                                .as_ref()
-                                .map(CapturePipeline::directory)
-                                .or_else(|| self.retained.first().map(OwnedWav::directory))
+                            directory
+                                .as_deref()
                                 .ok_or_else(|| io::Error::other("missing capture root"))?,
                             &self
                                 .request
@@ -862,8 +891,17 @@ impl Worker {
                                 .ok_or_else(|| io::Error::other("missing live request"))?
                                 .settings,
                         )
-                        .and_then(|launch| {
-                            EngineProcess::spawn(launch, token, &self.configuration.scratch_parent)
+                        .and_then(|launch| match self.standby.take(&launch) {
+                            Some(mut engine) => {
+                                diagnostics::note(format_args!("meeting uses the waiting engine"));
+                                engine.adopt(token);
+                                Ok(engine)
+                            }
+                            None => EngineProcess::spawn(
+                                launch,
+                                token,
+                                &self.configuration.scratch_parent,
+                            ),
                         });
                     let outcome = match launched {
                         Ok(engine) => {
@@ -943,10 +981,20 @@ impl Worker {
                     }
                     Ok(())
                 }
-                Effect::Schedule { token, seconds, .. } => {
+                Effect::Schedule {
+                    token,
+                    seconds,
+                    kind,
+                } => {
+                    let limit = Duration::from_secs(u64::from(seconds));
                     self.deadline = Some((
                         token,
-                        Instant::now() + Duration::from_secs(u64::from(seconds)),
+                        Instant::now()
+                            + if kind == DeadlineKind::Countdown {
+                                limit
+                            } else {
+                                limit * PATIENCE
+                            },
                     ));
                     Ok(())
                 }
@@ -957,11 +1005,13 @@ impl Worker {
                     Ok(())
                 }
                 Effect::RecordingStarted => {
+                    diagnostics::note(format_args!("recording"));
                     self.phase_changed();
                     self.emit(UpdateKind::RecordingStarted);
                     Ok(())
                 }
                 Effect::FlushTimedOut => {
+                    diagnostics::note(format_args!("the last words took too long and were cut"));
                     self.emit(UpdateKind::FlushTimedOut);
                     Ok(())
                 }
@@ -992,5 +1042,5 @@ impl Worker {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 pub(crate) mod tests;

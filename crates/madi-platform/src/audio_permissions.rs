@@ -32,12 +32,27 @@ pub enum Issue {
 impl Issue {
     pub fn message(self, language: UILanguage) -> &'static str {
         match (self, language) {
+            #[cfg(windows)]
+            (Self::MicrophoneDenied, UILanguage::Ko) => {
+                "녹음 전에 마이크 권한이 필요해요. Windows 설정 → 개인 정보 및 보안 → 마이크에서 ‘데스크톱 앱이 마이크에 액세스하도록 허용’을 켠 뒤 다시 시도해주세요."
+            }
+            #[cfg(windows)]
+            (Self::MicrophoneDenied, UILanguage::En) => {
+                "Madi needs microphone access before recording. In Windows Settings → Privacy & security → Microphone, turn on “Let desktop apps access your microphone”, then try again."
+            }
+            #[cfg(windows)]
+            (Self::MicrophoneDenied, UILanguage::Ja) => {
+                "録音前にマイクへのアクセスが必要です。Windows の設定 → プライバシーとセキュリティ → マイクで「デスクトップ アプリがマイクにアクセスできるようにする」をオンにしてから、もう一度お試しください。"
+            }
+            #[cfg(not(windows))]
             (Self::MicrophoneDenied, UILanguage::Ko) => {
                 "녹음 전에 마이크 권한이 필요해요. 시스템 설정에서 Madi를 허용한 뒤 다시 시도해주세요."
             }
+            #[cfg(not(windows))]
             (Self::MicrophoneDenied, UILanguage::En) => {
                 "Madi needs microphone access before recording. Allow it in System Settings, then try again."
             }
+            #[cfg(not(windows))]
             (Self::MicrophoneDenied, UILanguage::Ja) => {
                 "録音前にマイクへのアクセスが必要です。システム設定で Madi を許可してから、もう一度お試しください。"
             }
@@ -190,3 +205,16 @@ mod native {
 }
 #[cfg(target_os = "macos")]
 pub use native::preflight;
+
+/// System sound needs no permission on Windows. A blocked microphone is reported
+/// before the countdown instead of as a failed recording.
+#[cfg(windows)]
+pub async fn preflight(source: AudioSource) -> std::io::Result<Option<Issue>> {
+    if !required(source).contains(&Kind::Microphone) {
+        return Ok(None);
+    }
+    tokio::task::spawn_blocking(crate::audio_devices::wasapi::microphone_denied)
+        .await
+        .map(|denied| denied.then_some(Issue::MicrophoneDenied))
+        .map_err(std::io::Error::other)
+}

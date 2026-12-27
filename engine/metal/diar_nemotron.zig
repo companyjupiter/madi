@@ -19,7 +19,7 @@ pub const Frame = [N_SPK]f32;
 const D = state.D;
 const SUB = state.SUB;
 const N_MELS = state.N_MELS;
-const N_LAYERS = 31;
+pub const N_LAYERS = 31;
 const N_HEADS = 8;
 const D_FF = 2048;
 const H = 192; // head width
@@ -29,7 +29,7 @@ const TILE = 64; // attention kernels read keys and values in whole tiles
 extern "c" fn cblas_sgemm(order: c_int, ta: c_int, tb: c_int, m: c_int, n: c_int, k: c_int, alpha: f32, a: [*]const f32, lda: c_int, b: [*]const f32, ldb: c_int, beta: f32, c: [*]f32, ldc: c_int) void;
 
 const Q8 = struct { qs: [*]i8, scales: [*]f16 };
-const Norm = struct { gamma: [*]f32, beta: [*]f32 };
+pub const Norm = struct { gamma: [*]f32, beta: [*]f32 };
 const Layer = struct {
     norm1: Norm,
     qkv: Q8,
@@ -63,6 +63,10 @@ const Linear = struct {
 fn relu(x: []f32) void {
     for (x) |*v| v.* = @max(v.*, 0);
 }
+
+/// A graphics chip that can take over `Model.encode` from the CPU build. False
+/// means the CPU has to do it.
+pub var accelerator: ?*const fn (x: [*]const f32, rows: u32, y: [*]f16) bool = null;
 
 pub const Model = struct {
     lane: mtl.Lane,
@@ -201,6 +205,13 @@ pub const Model = struct {
         self.embedNorm(chunk, prefix.len / D);
 
         const t: u32 = @intCast(n);
+        if (mtl.cpu_build) if (accelerator) |encodes| if (encodes(self.x, t, self.y)) return n;
+        try self.layersOn(t);
+        return n;
+    }
+
+    /// The transformer layers: `self.x` to `self.y`.
+    pub fn layersOn(self: *Model, t: u32) !void {
         const rows = std.mem.alignForward(u32, t, TILE);
         const d: u32 = D;
         const l = self.lane;
@@ -232,7 +243,6 @@ pub const Model = struct {
             try l.run(self.k_residual_norm, per_row, group, .{ self.x, self.o, w.ff2_bias, self.y, next.gamma, next.beta, d, EPS });
         }
         try l.wait();
-        return n;
     }
 
     fn gemm(self: *Model, in: [*]f16, w: Q8, out: [*]f16, m: u32, n: u32, k: u32) !void {

@@ -1,12 +1,21 @@
-.windows-file { min-height: 100vh; display: grid; place-items: center; padding: 32px; box-sizing: border-box; color-scheme: light dark; }
-.windows-file section { display: grid; gap: 18px; width: min(400px, 100%); }
-.windows-file h1 { margin: 0 0 8px; font-size: 28px; }
-.windows-file label { display: grid; gap: 6px; font-weight: 600; }
-.windows-file select, .windows-file button { font: inherit; padding: 10px 14px; border-radius: 7px; border: 1px solid GrayText; background: Canvas; color: CanvasText; }
-.windows-file button { cursor: pointer; }
-.windows-file button.primary { background: #195ac5; color: white; border-color: transparent; }
-.windows-file p { margin: 0; overflow-wrap: anywhere; }
-.windows-file progress { width: 100%; }
+/* Laptop windows are often narrower than the Mac layout's fixed 915 points. */
+.windows-setup .setup-content { width: min(915px, 100% - 64px); }
+.windows-setup .setup-columns { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); column-gap: clamp(28px, 6vw, 77px); margin-top: clamp(40px, 12vh, 110px); }
+.windows-setup .tagline { width: auto; max-width: 380px; }
+.windows-setup .drop-zone:hover { border-color: var(--text-secondary); }
+.windows-setup .option:hover { background: var(--surface-sunken); }
+.windows-setup .cta.unavailable { color: var(--text-secondary); }
+.windows-notice { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: min(560px, 100vw - 48px); padding: 12px 16px; border-radius: 12px; color: var(--recording); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--separator), 0 8px 22px #0003; overflow-wrap: anywhere; }
+.windows-notice button { flex-shrink: 0; color: var(--text-secondary); }
+.windows-rename { width: 300px; padding: 20px; border: 0; border-radius: 14px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--separator), 0 12px 40px #0005; }
+.windows-rename::backdrop { background: #0006; }
+.windows-rename form { display: grid; gap: 12px; }
+.windows-rename h2 { margin: 0; font: 700 14px var(--rounded); }
+.windows-rename p { font-size: 11px; color: var(--text-secondary); }
+.windows-rename input { font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--separator); border-radius: 8px; color: inherit; background: var(--surface); }
+.windows-rename form > div { display: flex; justify-content: flex-end; gap: 8px; }
+.windows-rename button { padding: 7px 16px; border-radius: 999px; font-weight: 600; background: var(--surface-sunken); }
+.windows-rename button.primary { background: var(--ink-strong); color: var(--ink-strong-on); }
 .word-times { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 5px 0 10px; font-variant-numeric: tabular-nums; }
 .word-times span { display: inline-grid; gap: 2px; font-size: .86em; }
 .word-times small { font-size: .85em; opacity: .78; }

@@ -19,6 +19,7 @@ fn main() {
             "settings_model_locations",
             "settings_models_command",
             "settings_reveal",
+            "settings_copy_diagnostics",
             "preferences_snapshot",
             "preferences_command",
             "settings_command",

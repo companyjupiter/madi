@@ -15,6 +15,31 @@ pub struct ModelsHost {
     terminating: std::sync::atomic::AtomicBool,
 }
 
+/// Zero where the platform has no answer; model selection then stays small.
+pub(crate) fn physical_memory() -> u64 {
+    #[cfg(target_os = "macos")]
+    return madi_platform::model_presentation::physical_memory();
+    #[cfg(windows)]
+    return madi_platform::windows_shell::physical_memory();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    0
+}
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) fn translation_variant() -> madi_core::assets::TranslationVariant {
+    madi_core::assets::TranslationVariant::selected(
+        physical_memory(),
+        translation_override().as_deref(),
+    )
+}
+/// Windows translates on the CPU, where only the small model keeps up with a
+/// live meeting, however much memory the PC has.
+#[cfg(any(target_os = "macos", windows))]
+fn translation_override() -> Option<String> {
+    std::env::var("MADI_TRANSLATE_MODEL")
+        .ok()
+        .or_else(|| cfg!(windows).then(|| "2b".into()))
+}
+
 pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     let host = {
@@ -31,8 +56,8 @@ pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let events = app.handle().clone();
         let service = ModelSetupService::new(
             locations,
-            model_presentation::physical_memory(),
-            std::env::var("MADI_TRANSLATE_MODEL").ok().as_deref(),
+            physical_memory(),
+            translation_override().as_deref(),
             model_presentation::file_size,
             move |snapshot| {
                 for label in ["main", "settings"] {
@@ -55,15 +80,18 @@ pub fn install(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let events = app.handle().clone();
         let service = ModelSetupService::new(
             locations,
-            0,
-            None,
+            physical_memory(),
+            translation_override().as_deref(),
             |bytes| format!("{} MiB", bytes.div_ceil(1024 * 1024)),
             move |snapshot| {
                 for label in ["main", "settings"] {
                     let _ = events.emit_to(label, "models-changed", &snapshot);
                 }
+                crate::files_host::prepare_live(&events);
             },
         );
+        let background = service.clone();
+        tauri::async_runtime::spawn(async move { background.fetch_speakers().await });
         ModelsHost {
             service: Some(service),
             shutdown: AtomicU8::new(0),

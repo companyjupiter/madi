@@ -20,10 +20,11 @@ fn service(root: &Path, engine: bool) -> (ModelSetupService, Arc<StdMutex<Vec<Mo
     if engine {
         std::fs::create_dir_all(&executables).unwrap();
         std::fs::write(
-            executables.join(format!(
-                "translate-engine-4b{}",
-                std::env::consts::EXE_SUFFIX
-            )),
+            executables.join(if cfg!(windows) {
+                "translate-engine.exe"
+            } else {
+                "translate-engine-4b"
+            }),
             b"fixture",
         )
         .unwrap();

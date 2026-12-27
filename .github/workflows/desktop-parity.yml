@@ -146,6 +146,12 @@ jobs:
         run: |
           & ./out/desktop-native/windows/madi-cpu.exe --test-software-shader
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:MADI_GRAPHICS_SOFTWARE = '1'
+          & ./out/desktop-native/windows/madi-engine.exe --test-graphics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/make_tiny_translation_model.py $env:RUNNER_TEMP/tiny.gguf
+          & ./out/desktop-native/windows/translate-engine.exe $env:RUNNER_TEMP/tiny.gguf --test-graphics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check formatting and shared behavior
         run: |
           python scripts/sync_desktop_resources.py
