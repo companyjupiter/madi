@@ -15,6 +15,7 @@ pub mod engine_process;
 pub mod file_session;
 pub mod file_workflow;
 pub mod glossary_service;
+pub mod graphics_progress;
 pub mod language_correction;
 #[cfg(target_os = "macos")]
 mod legacy_defaults;

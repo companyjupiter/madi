@@ -52,6 +52,10 @@ export async function audioInputs(): Promise<InputDevices> {
   return invoke<InputDevices>('audio_inputs');
 }
 
+export const graphicsProgress = () => invoke<number | null>('graphics_progress');
+export const watchGraphicsProgress = (changed: (percent: number | null) => void) =>
+  getCurrentWebviewWindow().listen<number | null>('graphics-progress-changed', event => changed(event.payload));
+
 export function command(command: SetupCommand): Promise<SetupState> {
   return invoke<SetupState>('setup_command', { command });
 }

@@ -12,6 +12,7 @@ import './transcript.css';
 import { usePreferences } from './preferences';
 import { useCaptionControl } from './captions';
 import { useLinePlayback } from './playback';
+import { GraphicsGauge } from './GraphicsGauge';
 import { LoadingDots, TranscriptStatus } from './TranscriptStatus';
 import { SummarySheet } from './SummarySheet';
 import { SpeakerPanel, speakerColor, timecode, UNKNOWN_SPEAKER } from './SpeakerPanel';
@@ -131,6 +132,7 @@ export function FileTranscript({ workspace, snapshot: state, artwork, language, 
         <button className="file-source-close" onClick={() => leave(true)} title={text('Close')}><Icon name="close" size={13} /></button>
       </div> : <LiveControls state={state} artwork={artwork} language={language} control={control} reset={reset} />}
       <LiveMic state={state} artwork={artwork} language={language} control={control} />
+      <GraphicsGauge language={language} />
       <div className="file-side-rule" />
       <div className="file-side-scroll">
         <div className="file-total"><span>{timecode(state.live?.seconds ?? span)}</span><b>{text('Total time')}</b></div>

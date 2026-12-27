@@ -28,6 +28,7 @@ fn main() {
             "setup_snapshot",
             "setup_command",
             "audio_inputs",
+            "graphics_progress",
             "choose_file",
             "models_snapshot",
             "models_command",

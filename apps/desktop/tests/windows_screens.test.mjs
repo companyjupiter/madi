@@ -18,6 +18,7 @@ after(() => server.close());
 // bridge.ts reads the page URL to detect its browser fixture.
 globalThis.location ??= { search: '' };
 const { forWindows, shortcutKey } = await server.ssrLoadModule('/src/platformText.ts');
+const { Gauge } = await server.ssrLoadModule('/src/GraphicsGauge.tsx');
 const { ModelGate } = await server.ssrLoadModule('/src/ModelGate.tsx');
 const { windowsFileArtwork, windowsModelArtwork, windowsSettingsArtwork } = await server.ssrLoadModule('/src/windowsArtwork.ts');
 const tables = ['strings', 'settings-strings', 'model-strings'].map(name =>
@@ -45,6 +46,13 @@ test('the shared model screen draws with the Windows icons', () => {
     memoryGb: 16, translationName: 'DNA 3.0 4B', translationRuntimeMemoryGb: '3.2', requiredSize: '1', translationSize: '2', transcriptionDownloadSize: '1', recommendedDownloadSize: '3' };
   const html = renderToStaticMarkup(createElement(ModelGate, { snapshot, artwork: windowsModelArtwork, language: 'en', send() {} }));
   assert.equal(html.match(/class="model-symbol"/g).length, 4);
+});
+
+test('the graphics gauge shows how far the preparation is and that nobody has to wait', () => {
+  const html = renderToStaticMarkup(createElement(Gauge, { percent: 45, language: 'ko' }));
+  assert.match(html, /그래픽 준비 중/);
+  assert.match(html, /<progress max="100" value="45" aria-label="그래픽 준비 중">/);
+  assert.match(html, /준비가 끝나기 전에도 전사할 수 있어요/);
 });
 
 test('recording shortcuts stay on the Command key outside Windows', () => {
