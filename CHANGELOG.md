@@ -31,10 +31,11 @@ release and provenance policy.
 - On Windows, the speech model is loaded when the app opens, so a recording starts without
   waiting for it. **Copy diagnostics** in Settings collects loading times, speeds and the
   graphics chips, without any words, audio or file names.
-- On Windows, the first start after an update no longer spends minutes compiling code for
-  the graphics chip: it ships compiled. Madi starts with the first variant that is fast
-  enough and looks for a faster one while it is idle. A gauge shows **Preparing graphics** while Madi
-  measures the chip and loads the model onto it, and recording works meanwhile.
+- On Windows, the first start after an update no longer spends minutes compiling speech
+  recognition for the graphics chip: it ships compiled. Madi starts with the first variant
+  that is fast enough and looks for a faster one while it is idle. A gauge shows
+  **Preparing graphics** while Madi measures the chip and loads the speech model onto it,
+  and recording works meanwhile.
 - On Windows, transcripts are saved to `madi` in the Documents folder, **Past meetings**
   reopens them, and **Export** writes Markdown, SRT, VTT, text or JSON.
 - Copying a line now works on Windows, and a failed save or copy no longer replaces the
