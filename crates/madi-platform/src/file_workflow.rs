@@ -783,6 +783,12 @@ impl Worker {
         }
         self.publish();
     }
+    /// What saved and exported transcripts call each speaker.
+    fn speaker_labels(&self) -> BTreeMap<i64, String> {
+        self.store
+            .speaker_numbers
+            .labels(self.store.lines(), &self.state.speaker_names)
+    }
     async fn auto_save(&mut self) {
         let Some(settings) = self
             .archive_settings
@@ -794,7 +800,7 @@ impl Worker {
         if self.store.lines().is_empty() {
             return;
         }
-        let markdown = archive::markdown(self.store.lines(), &self.state.speaker_names, None);
+        let markdown = archive::markdown(self.store.lines(), &self.speaker_labels(), None);
         let folder = settings.folder.clone();
         let base = std::path::Path::new(&self.state.file_name)
             .file_stem()
@@ -864,8 +870,12 @@ impl Worker {
         }
         self.session.reset().await?;
         self.clear().await;
+        let numbers = SpeakerNumbers::written(&parsed.lines, &parsed.names);
         self.state.speaker_names = parsed.names;
         self.store.load(parsed.lines);
+        if let Some(numbers) = numbers {
+            self.store.speaker_numbers = numbers;
+        }
         self.state.file_name = media_file::summary(&path).name;
         self.state.speaker_island_absorption = self.store.features.speaker_island_absorption;
         self.state.phase = ViewPhase::Done;
@@ -894,7 +904,7 @@ impl Worker {
                     },
                     Some(Command::Export {generation,path,format,settings,reply})=>{
                         let result=if generation!=self.state.generation || self.store.lines().is_empty(){Ok(())}else{
-                            let lines=self.store.lines().to_vec();let names=self.state.speaker_names.clone();
+                            let lines=self.store.lines().to_vec();let names=self.speaker_labels();
                             tokio::task::spawn_blocking(move ||{
                                 let content=crate::transcript_export::render(format,&lines,&names,&settings)?;
                                 crate::transcript_export::write_selected(&path,&content)
@@ -904,7 +914,7 @@ impl Worker {
                     },
                     Some(Command::RenderExport {generation,format,settings,reply})=>{
                         let result=if generation!=self.state.generation || self.store.lines().is_empty(){Ok(None)}else{
-                            let lines=self.store.lines().to_vec();let names=self.state.speaker_names.clone();
+                            let lines=self.store.lines().to_vec();let names=self.speaker_labels();
                             tokio::task::spawn_blocking(move ||crate::transcript_export::render(format,&lines,&names,&settings)).await.map_err(io::Error::other).and_then(|result|result.map(Some))
                         };
                         let _=reply.send(result);
@@ -1488,6 +1498,7 @@ impl Worker {
         let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid transcript identity");
         let mut learn = None;
         let mut retranslate = None;
+        let mut changed = false;
         match edit {
             Edit::RevertReconcile => self.revert_reconcile(),
             Edit::Summarize { minutes } => self.summarize(minutes).await,
@@ -1526,19 +1537,13 @@ impl Worker {
                 }
             }
             Edit::Translation { id, language, text } => {
-                let corrected = self.store.set_translation(
+                changed = self.store.set_translation(
                     id.parse().map_err(|_| invalid())?,
                     language,
                     &text,
                     None,
                     true,
                 );
-                // A corrected source is saved when its new translation lands.
-                // Nothing follows a corrected translation, so save it here.
-                // Pending model work saves this session's archive by itself.
-                if corrected && self.translations.finalized && self.translations.policy.depth == 0 {
-                    self.auto_save().await;
-                }
             }
             Edit::SpeakerName { speaker, name } => {
                 if speaker != 255 {
@@ -1549,6 +1554,7 @@ impl Worker {
                         self.state.speaker_names.insert(speaker, name.into());
                     }
                     self.publish();
+                    changed = true;
                 }
             }
         }
@@ -1562,6 +1568,13 @@ impl Worker {
         }
         if let Some(id) = retranslate {
             self.translate_line(id, true).await;
+            changed = true;
+        }
+        // The meeting is over, so no later checkpoint saves this correction.
+        // Pending model work saves this session's archive by itself.
+        if changed && self.translations.finalized && self.translations.policy.depth == 0 {
+            self.auto_save().await;
+            self.publish();
         }
         self.schedule();
         Ok(self.state.clone())

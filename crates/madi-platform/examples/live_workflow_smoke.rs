@@ -115,17 +115,10 @@ mod probe {
         );
         // Native Markdown marks low-confidence words with italics. Compare the
         // actual archive serialization, then independently reopen its text below.
-        let saved_matches = !done.lines.is_empty()
-            && archive_text
-                == madi_core::transcript::archive::markdown(
-                    &done
-                        .lines
-                        .iter()
-                        .map(|line| line.line.clone())
-                        .collect::<Vec<_>>(),
-                    &done.speaker_names,
-                    None,
-                );
+        let lines: Vec<_> = done.lines.iter().map(|line| line.line.clone()).collect();
+        let labels = done.speaker_numbers.labels(&lines, &done.speaker_names);
+        let saved_matches = !lines.is_empty()
+            && archive_text == madi_core::transcript::archive::markdown(&lines, &labels, None);
         let first = done
             .lines
             .first()

@@ -704,6 +704,78 @@ async fn archive_checkpoints_finish_and_reopen_keep_session_ownership() {
 }
 
 #[tokio::test]
+async fn corrections_after_the_meeting_are_saved_with_the_speaker_numbers_on_screen() {
+    let engine = r#"
+print('[8] audio: fixture → 2 chunks',flush=True)
+print('SPK 0 4 5 1',flush=True)
+print('SPK 5 0 5 1',flush=True)
+print('=== WORD TIMESTAMPS ===',flush=True)
+print('[0.0s-0.4s] First. «conf 0.99»',flush=True)
+print('[6.0s-6.4s] Second. «conf 0.99»',flush=True)
+print('<<SEG_END>>',flush=True)
+"#;
+    let (root, configuration, original) = fixture("", engine);
+    let settings = ArchiveSettings {
+        enabled: true,
+        folder: root.path().join("saved"),
+    };
+    // No translation model or target: nothing else would save these edits.
+    let workflow = FileWorkflow::with_archive(configuration, Some(settings), |_| {}).unwrap();
+    let started = workflow
+        .start(original, FileSettings::default(), None)
+        .await
+        .unwrap();
+    let done = state_when(&workflow, |state| state.phase == ViewPhase::Done).await;
+    let speakers: Vec<_> = done.lines.iter().map(|line| line.line.speaker).collect();
+    assert_eq!(speakers, [4, 0]);
+    assert_eq!(done.speaker_numbers.numbers[&4], 1);
+    assert_eq!(done.speaker_numbers.numbers[&0], 2);
+    let path = done.archive.transcript.clone().unwrap();
+    let saved = || std::fs::read_to_string(&path).unwrap();
+    assert!(saved().contains("Speaker 1** First."));
+    assert!(saved().contains("Speaker 2** Second."));
+
+    let name = |speaker, name: &str| Edit::SpeakerName {
+        speaker,
+        name: name.into(),
+    };
+    workflow
+        .edit(started.generation, name(4, "김부장"))
+        .await
+        .unwrap();
+    assert!(saved().contains("김부장** First."));
+    let line = Edit::Line {
+        id: done.lines[1].line.id.to_string(),
+        text: "Corrected.".into(),
+    };
+    workflow.edit(started.generation, line).await.unwrap();
+    assert!(saved().contains("Speaker 2** Corrected."));
+
+    // Reopened, the unnamed speaker keeps the written number, and the file
+    // is not touched by later changes.
+    let written = saved();
+    let reopened = workflow
+        .open_archive(started.generation, path.clone())
+        .await
+        .unwrap();
+    let speaker = reopened.lines[1].line.speaker;
+    assert_eq!(reopened.speaker_numbers.numbers[&speaker], 2);
+    let renamed = workflow
+        .edit(reopened.generation, name(speaker, "이대리"))
+        .await
+        .unwrap();
+    assert_eq!(renamed.speaker_names[&speaker], "이대리");
+    assert!(renamed.archive.transcript.is_none());
+    assert_eq!(saved(), written);
+    assert_eq!(
+        std::fs::read_dir(root.path().join("saved"))
+            .unwrap()
+            .count(),
+        1
+    );
+    workflow.shutdown().await.unwrap();
+}
+#[tokio::test]
 async fn failed_transcription_saves_partial_and_archive_failure_does_not_replace_phase() {
     for blocked in [false, true] {
         let (root, configuration, original) = fixture("", &format!("{WORDS}\nsys.exit(7)"));
