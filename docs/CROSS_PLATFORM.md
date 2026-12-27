@@ -16,7 +16,7 @@ Windows engine dependencies that must be resolved before product completion.
 | Engine contract | CLI arguments plus STREAM stdin/stdout events | Mostly portable contract |
 | macOS engine | Zig + Metal/MSL + MPS + Accelerate | macOS Apple Silicon only |
 | Windows engine | `engine/cpu`: the `engine/metal` Zig sources on a CPU backend (AVX2), Direct3D 11 for the encoder. The older C++ engine with OpenBLAS decodes files and serves processors without AVX2 | Windows x64; also builds for Linux and macOS without graphics |
-| Windows translation engine | `engine/prebuilt/windows`, a binary: the CPU, or Direct3D 11 where that is faster | Windows x64 |
+| Windows translation engine | `engine/prebuilt/windows`, a binary: the CPU, or Direct3D 11 on a discrete chip where that is faster | Windows x64 |
 | Windows CUDA engine | `engine/cuda`: Zig CUDA code loading `nvcuda.dll` | Not built or integrated |
 | Linux engine | None selected | Needs CUDA and/or CPU backend |
 | Desktop app | Tauri (`apps/desktop`, `crates/`) with Core Audio and ScreenCaptureKit on macOS, WASAPI on Windows | macOS: full product. Windows: no line playback, WAV files only |

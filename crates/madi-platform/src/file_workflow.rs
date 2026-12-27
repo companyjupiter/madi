@@ -1339,6 +1339,12 @@ impl Worker {
             );
             self.state.phase = ViewPhase::EngineStarting;
             self.publish();
+            // Loading the model takes a PC several seconds, which the first
+            // sentence would have to wait for.
+            if cfg!(windows) {
+                let targets = self.translation_targets();
+                self.ensure_translation(&targets).await;
+            }
         }
         Ok(())
     }
