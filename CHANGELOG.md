@@ -25,6 +25,9 @@ release and provenance policy.
   capture before Madi stopped it. Madi treated the end of the stream as a failure,
   skipped the engine's last pass over the speakers and applied a partial set of
   corrections to the whole meeting. The words were not affected.
+- Fixed the **Content / Detail** switch being cut off by the files panel when the Mac
+  window is at its smallest width. The toolbar above the transcript now uses a second
+  row when its buttons do not fit on one.
 
 ## [1.0.2] — 2026-12-27
 
