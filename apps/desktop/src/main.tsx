@@ -1,3 +1,4 @@
+import { GraphicsGauge } from "./GraphicsGauge";
 import { WindowsNotice, WindowsRename } from "./WindowsFile";
 import { windowsFileRuntime } from "./bridge";
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -275,6 +276,7 @@ function SetupScreen({ workspace, start, startLive, pending }: { workspace: Reac
   return <main ref={root} className={`setup-viewport${windowsFileRuntime ? ' windows-setup' : ''}`} data-revision={state.revision}>
     {windowsFileRuntime && error && <WindowsNotice locale={uiLanguage} message={error} close={() => setError('')} />}
     {meetings}
+    <GraphicsGauge language={uiLanguage} />
     <div className="setup-centering"><div className="setup-content">
       <header>
         <div className="wordmark" role="img" aria-label="Madi" />

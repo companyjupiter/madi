@@ -140,6 +140,24 @@ jobs:
           npm ci
           npm run prepare-native
           npm run build
+      - name: Check that the shipped shader bytecode is made from this source
+        id: bytecode
+        if: runner.os == 'Windows'
+        run: |
+          ./out/desktop-native/windows/madi-engine.exe --compile-shaders out/desktop-native/encoder.dxbc
+          cmp out/desktop-native/encoder.dxbc engine/cpu/encoder.dxbc || {
+            echo '::error file=engine/cpu/encoder.dxbc::Replace it with the one in the artifact "encoder-dxbc" of this run.'
+            exit 1
+          }
+          zig test engine/cpu/shaders.zig
+      - name: Offer the bytecode of this source
+        if: failure() && steps.bytecode.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: encoder-dxbc
+          path: out/desktop-native/encoder.dxbc
+          if-no-files-found: error
+          retention-days: 14
       - name: Check the installed Windows compute shader against its CPU reference
         if: runner.os == 'Windows'
         shell: pwsh

@@ -8,7 +8,7 @@ compile_error!("macOS release builds require the product feature; use make_relea
 compile_error!("The product build supports macOS only.");
 
 use madi_core::setup::{SetupCommand, SetupState};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 mod caption_host;
 use caption_host::{
     CaptionHost, caption_close, caption_resize, caption_snapshot, caption_status, caption_toggle,
@@ -144,6 +144,22 @@ fn audio_inputs(
     Ok(madi_platform::audio_devices::snapshot())
 }
 
+/// Percent of the speech engine's move to the graphics chip; Windows only.
+#[tauri::command]
+fn graphics_progress(window: tauri::WebviewWindow) -> Result<Option<u8>, String> {
+    settings_host::known_window(&window)?;
+    Ok(*madi_platform::graphics_progress::watch().borrow())
+}
+fn announce_graphics_progress(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let mut progress = madi_platform::graphics_progress::watch();
+        while progress.changed().await.is_ok() {
+            let percent = *progress.borrow_and_update();
+            let _ = app.emit_to("main", "graphics-progress-changed", percent);
+        }
+    });
+}
+
 fn main() {
     #[cfg(all(target_os = "macos", debug_assertions))]
     {
@@ -219,6 +235,9 @@ fn main() {
             for config in &app.config().app.windows {
                 tauri::WebviewWindowBuilder::from_config(app, config)?.build()?;
             }
+            if cfg!(windows) {
+                announce_graphics_progress(app.handle().clone());
+            }
             settings_host::install(app)?;
             let window = app
                 .get_webview_window("main")
@@ -289,6 +308,7 @@ fn main() {
             setup_snapshot,
             setup_command,
             audio_inputs,
+            graphics_progress,
             choose_file,
             models_snapshot,
             models_command,

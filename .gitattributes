@@ -48,3 +48,6 @@ crates/madi-core/src/reconcile/name_fold.rs text eol=lf
 # Preserve the published crate/official patch byte-for-byte for the backport audit.
 vendor/glib/** -text
 patches/glib-0.18.5-variant-str-iter.patch -text
+# The shipped bytecode is identified by a hash of these exact source bytes.
+engine/cpu/encoder.hlsl text eol=lf
+engine/cpu/encoder.dxbc binary

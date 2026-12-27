@@ -19,6 +19,7 @@
     "allow-setup-snapshot",
     "allow-setup-command",
     "allow-audio-inputs",
+    "allow-graphics-progress",
     "allow-choose-file",
     "allow-models-snapshot",
     "allow-models-command",

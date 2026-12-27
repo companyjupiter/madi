@@ -1,6 +1,6 @@
 //! Token-tagged ASR process transport. Only trusted Rust configuration can spawn
 //! it; this is not a frontend shell command or the complete session executor.
-use crate::diagnostics;
+use crate::{diagnostics, graphics_progress::Report};
 use madi_core::session::Token;
 use madi_protocol::{
     stream::{EventStream, Output},
@@ -100,6 +100,10 @@ impl EngineProcess {
         }
         // This path is owned regardless of configuration/environment overrides.
         command.env("EVENTS_FILE", &events_path);
+        let graphics = Report::new(scratch.path().join("graphics.progress"));
+        if !graphics.finished() {
+            command.env("MADI_GRAPHICS_PROGRESS", graphics.path());
+        }
         if cfg!(windows) && CRASHED.load(Ordering::Acquire) {
             diagnostics::note(format_args!("graphics off after an engine crash"));
             command.env("MADI_GRAPHICS", "off");
@@ -114,7 +118,7 @@ impl EngineProcess {
         diagnostics::note(format_args!("speech engine started"));
         let (commands, control) = mpsc::unbounded_channel();
         let (output, events) = mpsc::unbounded_channel();
-        let task = tokio::spawn(supervise(child, token, scratch, control, output));
+        let task = tokio::spawn(supervise(child, token, scratch, graphics, control, output));
         Ok(Self {
             commands,
             events,
@@ -277,6 +281,7 @@ async fn supervise(
     mut child: Child,
     token: Token,
     scratch: TempDir,
+    mut graphics: Report,
     mut commands: mpsc::UnboundedReceiver<Control>,
     output: mpsc::UnboundedSender<Message>,
 ) -> io::Result<()> {
@@ -310,6 +315,8 @@ async fn supervise(
     let mut stdout_open = true;
     let mut status = None;
     let mut bytes = [0; 8192];
+    let mut gauge = tokio::time::interval(Duration::from_millis(250));
+    gauge.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         if close_input && pending.is_empty() {
             input.take();
@@ -366,6 +373,7 @@ async fn supervise(
                     }
                 }
             }
+            _ = gauge.tick(), if !graphics.finished() && status.is_none() => graphics.look(),
             result = write_pending(&mut input, &mut pending, &mut write_offset), if input.is_some() && !pending.is_empty() => {
                 if let Err(error) = result {
                     fault("write stdin", error);
