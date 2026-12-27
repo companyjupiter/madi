@@ -51,11 +51,19 @@ impl TranscriptStore {
             }
             last_by_time.insert(key, label.clone());
         }
+        let corrected: BTreeSet<_> = order.iter().copied().collect();
         let deduped: Vec<_> = order
             .into_iter()
             .map(|key| last_by_time.remove(&key).expect("ordered label"))
             .collect();
-        let labels = if deduped.is_empty() || self.namespace_broken {
+        // The engine corrects only the windows that changed until its last pass
+        // covers them all. Without that pass, `speakers` holds every window with
+        // the corrections so far; the corrections alone would leave holes.
+        let covered = self.speakers.iter().all(|label| {
+            let key = (label.time * 100.0).round() as i64;
+            corrected.range(key - 10..=key + 10).next().is_some()
+        });
+        let labels = if deduped.is_empty() || !covered || self.namespace_broken {
             &self.speakers
         } else {
             &deduped
@@ -342,5 +350,49 @@ impl TranscriptStore {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use madi_protocol::transcribe::{Event, SpeakerLabel};
+
+    fn label(time: f64, id: i64) -> SpeakerLabel {
+        SpeakerLabel {
+            time,
+            id,
+            duration: 1.5,
+            margin: 1.0,
+        }
+    }
+    fn speakers(fixes: &[(f64, i64)]) -> Vec<i64> {
+        let mut store = TranscriptStore::default();
+        for (i, id) in [1, 1, 2, 2, 1, 1].into_iter().enumerate() {
+            let time = i as f64 * 1.5;
+            store.ingest(&Event::Word {
+                t0: time + 0.5,
+                t1: time + 1.0,
+                text: format!(" word{i}."),
+                confidence: 1.0,
+            });
+            store.ingest(&Event::Speaker(label(time, id)));
+        }
+        for &(time, id) in fixes {
+            store.ingest(&Event::SpeakerFix(label(time, id)));
+        }
+        store.flush_pending_speaker_fix_rebuild();
+        store.finalize();
+        store.lines().iter().map(|line| line.speaker).collect()
+    }
+
+    #[test]
+    fn corrections_of_a_few_windows_do_not_replace_the_other_labels() {
+        assert_eq!(speakers(&[]), [1, 1, 2, 2, 1, 1]);
+        // A recording that ended before the engine's last pass.
+        assert_eq!(speakers(&[(0.0, 3)]), [3, 1, 2, 2, 1, 1]);
+        // The last pass covers every window and wins.
+        let all: Vec<_> = (0..6).map(|i| (i as f64 * 1.5, 7)).collect();
+        assert_eq!(speakers(&all), [7; 6]);
     }
 }

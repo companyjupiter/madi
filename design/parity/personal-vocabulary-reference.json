@@ -10,6 +10,6 @@
   "sources": {
     "apps/macos/Sovereign/Transcript/PersonalVocabulary.swift": "eebabc92c01543d73d608da3478977019698785e7fbb4ab726988a605a48340a",
     "apps/macos/Sovereign/Transcript/GlossaryStore.swift": "26b144cc80ac4d5c23e050f252baad08174c0925c57203599fb188f5049228c7",
-    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "f4d08545b76484906a7cfda7b1c6b37acd54bcfefcae42257ab67bde4b62ce68"
+    "apps/macos/Sovereign/Transcript/TranscriptStore.swift": "50361a30285cdcd3fdf179cf526aa4cefab7e5de5292533e8d2d4c0dd6f9288a"
   }
 }

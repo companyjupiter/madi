@@ -617,6 +617,12 @@ impl Worker {
                 if matches!(self.core.phase(), Phase::Recording | Phase::Paused) {
                     self.emit(UpdateKind::CaptureInterrupted(message));
                     self.core.stop(self.now())
+                } else if *self.core.phase() == Phase::Flushing {
+                    // Closing a stream the system already ended reports a second
+                    // error. The recording is complete, so keep waiting for
+                    // Stopped and the engine's last labels.
+                    eprintln!("capture stop: {message}");
+                    Vec::new()
                 } else {
                     self.core.fail(Failure::CaptureStart(message), self.now())
                 }
