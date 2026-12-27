@@ -173,11 +173,9 @@ async fn actual_metal_asr_and_dna_reconciliation_preserve_public_audio_and_final
                     return Err(io::Error::other("DNA returned no successful model reply"));
                 }
                 let markdown = std::fs::read_to_string(s.archive.transcript.as_ref().unwrap())?;
-                let wanted = archive::markdown(
-                    &s.lines.iter().map(|l| l.line.clone()).collect::<Vec<_>>(),
-                    &s.speaker_names,
-                    None,
-                );
+                let lines: Vec<_> = s.lines.iter().map(|l| l.line.clone()).collect();
+                let labels = s.speaker_numbers.labels(&lines, &s.speaker_names);
+                let wanted = archive::markdown(&lines, &labels, None);
                 if markdown != wanted {
                     return Err(io::Error::other(
                         "final archive differs from corrected transcript",

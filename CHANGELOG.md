@@ -25,6 +25,12 @@ release and provenance policy.
   capture before Madi stopped it. Madi treated the end of the stream as a failure,
   skipped the engine's last pass over the speakers and applied a partial set of
   corrections to the whole meeting. The words were not affected.
+- Speaker names and text corrected after a meeting ends are now written to its
+  auto-saved Markdown. A new name was lost when you left the meeting, and so was
+  corrected text when translation was off.
+- Saved and exported transcripts now use the speaker numbers on screen. The same
+  person could be "Speaker 3" on screen and "Speaker 0" in the file. A reopened
+  transcript keeps the numbers written in it.
 - Fixed the **Content / Detail** switch being cut off by the files panel when the Mac
   window is at its smallest width. The toolbar above the transcript now uses a second
   row when its buttons do not fit on one.

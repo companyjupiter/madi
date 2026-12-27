@@ -434,7 +434,8 @@ async fn live_clock_pause_device_switch_and_final_archive_share_the_file_present
         .await
         .unwrap();
     assert!(reopened.live.is_none());
-    assert_eq!(reopened.lines[0].text, "Last words."); // manual edits don't rewrite an owned archive until checkpoint
+    // No checkpoint follows the meeting, so the correction itself is saved.
+    assert_eq!(reopened.lines[0].text, "Reviewed last words.");
     workflow.shutdown().await.unwrap();
 }
 
