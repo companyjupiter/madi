@@ -166,7 +166,7 @@ pub async fn workspace_choose_folder(
             madi_core::preferences::UILanguage::Ja => "ja",
         };
         let strings: serde_json::Value =
-            serde_json::from_str(include_str!("../../src/settings-strings.generated.json"))
+            serde_json::from_str(include_str!("../../src/settings-strings.json"))
                 .map_err(|error| error.to_string())?;
         let text = |key: &str| strings[key][language].as_str().unwrap_or(key).to_owned();
         Some((

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { browserFixture, type SetupState } from './bridge';
-import strings from './strings.generated.json';
+import strings from './strings.json';
 import { localized } from './platformText';
 import type {SessionSettings, SettingsCommand, SettingsSetupCommand} from './settings';
 

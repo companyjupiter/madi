@@ -1,5 +1,9 @@
 # Live translation — sovereign DNA3.0-4B / DNA3.0-2B
 
+> **Retired app.** This describes the SwiftUI app that Madi 1.0.0 replaced. Its source is in
+> git history at `be03c97`, not in the tree. Use it as background only: new work goes in
+> Rust and TypeScript ([where code goes](../CONTRIBUTING.md#where-code-goes)).
+
 Translate the live/file transcript into a chosen language **on-device**, using the
 project's OWN sovereign Metal LLM engine (no llama.cpp/MLX, no cloud). Core target
 languages: **KO · ZH · JA · EN**. Madi selects a model by physical memory: 2B on

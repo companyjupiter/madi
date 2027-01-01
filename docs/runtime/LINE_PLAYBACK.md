@@ -18,7 +18,7 @@ on every meter update. Quit retires playback before asynchronous persistence
 and engine cleanup; late callbacks cannot reopen the closed owner. Settings and caption
 windows have no playback capability.
 
-macOS compiles the unchanged shipping `Audio/LinePlayer.swift` into the native
+macOS compiles `crates/madi-platform/native/LinePlayer.swift` into the native
 adapter. It preserves exact seek tolerance, nonnegative start, minimum 0.3-second
 end boundary, same-line stop and player-identity checking for late seek callbacks.
 The Rust owner is neither Send nor Sync. Its stable callback allocation outlives

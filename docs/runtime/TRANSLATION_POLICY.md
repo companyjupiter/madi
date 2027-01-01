@@ -34,7 +34,7 @@ characters followed by combining marks. Foundation whitespace handling is retain
 
 ## Evidence
 
-Run `python3 scripts/check_translation_parity.py` on macOS. The oracle compiles the
+Run `python3 scripts/check_translation_parity.py`. The oracle compiles the
 complete unchanged `TranslationTurnQueue.swift` and `TranslationShedPolicy.swift`
 plus the unchanged `adaptiveGuarantee` function extracted from
 `TranslationStability.swift`. The diagnostic projection of private echo keys is
@@ -49,9 +49,9 @@ replay, partial-echo and retry decisions are required, alongside rejection and
 preservation cases. Cases include native regression examples, Unicode boundary
 probes and deterministic generated sequences.
 
-`--rust-only` checks the same input, source and result hashes against
-`design/parity/translation-reference.json`. Windows CI uses this pinned mode;
-macOS CI runs the live Swift comparison. Both retain report and result bytes.
+The input, source and result hashes are in
+`design/parity/translation-reference.json`. macOS and Windows CI check them and
+retain report and result bytes.
 Six intentional mutations (NaN interval admission, reservation admission, CJK
 runaway bound, tag boundaries, near-replay threshold and arrow whitespace) are
 detected before the original sources are restored. Local receipts are in

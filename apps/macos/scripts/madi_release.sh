@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-usage: madi_release.sh <plan|build|upload|publish|promote-github|prune> <version> [--offline] [--skip-tests] [--beta-expiry YYYY-MM-DD] [--dry-run] [--json]
+usage: madi_release.sh <plan|build|upload|publish|promote-github|prune> <version> [--skip-tests] [--beta-expiry YYYY-MM-DD] [--dry-run] [--json]
 
 Subcommands:
   plan            show resolved release configuration with no side effects
@@ -16,7 +16,6 @@ Subcommands:
                   objects, invalidate their CDN paths; --dry-run previews; skips the build gates
 
 Common options:
-  --offline            include the offline DMG in local/build/upload/publish flows
   --skip-tests         skip release gates
   --beta-expiry        override beta/rc expiry date (YYYY-MM-DD)
   --json               write only one JSON object to stdout; all logs go to stderr
@@ -73,8 +72,6 @@ DEFAULT_ASSETS_SHA256="f6dc4bb3d3402aaf95a36ce7c1a86d6fd7483a320c6312004d83133d1
 DEFAULT_RELEASE_BUCKET="devart-teamjupiter-downloads-artdapne2"
 DEFAULT_RELEASE_PREFIX="madi"
 DEFAULT_DOWNLOAD_BASE_URL="https://madi.devart.tv"
-SPEECH_MODEL_URL="https://huggingface.co/jupitersong/madi-whisper-turbo-v3-q8/resolve/main/model.q8.safetensors"
-SPEECH_MODEL_SHA256="1014fd3ad4450a2e43e473eebbab485b165fd68cbe932372071d86c522bb5c8e"
 
 COMMAND="${1:-}"
 case "$COMMAND" in
@@ -100,11 +97,8 @@ if [ "${MADI_ALLOW_VERSION_OVERRIDE:-0}" != "1" ]; then
     || die "release version $VERSION does not match canonical VERSION $CANONICAL_VERSION"
 fi
 
-# 1.0.0 replaced the Swift app with the Tauri app; 0.x still builds Swift.
-APP_KIND=swift
-[[ "$VERSION_CORE" =~ ^[1-9][0-9]*\. ]] && APP_KIND=desktop
+[[ "$VERSION_CORE" =~ ^[1-9][0-9]*\. ]] || die "0.x is the retired app; build it from its release tag"
 
-INCLUDE_OFFLINE=0
 RUN_TESTS=1
 JSON_MODE=0
 BETA_EXPIRY=""
@@ -116,9 +110,6 @@ SIGNING_REASON=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --offline)
-      INCLUDE_OFFLINE=1
-      ;;
     --skip-tests)
       RUN_TESTS=0
       ;;
@@ -227,11 +218,8 @@ run_release_gates() {
   "$HERE/tests/publish_s3_release_test.sh" >&2
   "$HERE/tests/madi_release_test.sh" >&2
   "$HERE/tests/prune_s3_releases_test.sh" >&2
-  (cd "$ROOT/apps/macos" && swift test) >&2
-  if [ "$APP_KIND" = desktop ]; then
-    (cd "$ROOT" && cargo test --locked --workspace) >&2
-    npm --prefix "$ROOT/apps/desktop" run test:ui >&2
-  fi
+  (cd "$ROOT" && cargo test --locked --workspace) >&2
+  npm --prefix "$ROOT/apps/desktop" run test:ui >&2
 }
 
 # Decide developer-id vs ad-hoc signing for THIS invocation. Auto-detection is
@@ -316,7 +304,6 @@ run_preflight() {
   esac
 
   if [ "$COMMAND" = "promote-github" ]; then
-    [ "$INCLUDE_OFFLINE" = 0 ] || die "--offline cannot be combined with promote-github"
     require_cmd gh
     gh auth status --hostname github.com >/dev/null 2>&1
     gh release view "$GITHUB_TAG" --repo companyjupiter/madi >/dev/null 2>&1 \
@@ -363,13 +350,8 @@ build_dmg() {
   local build_dir="$1" dmg_version="$2" final_name="$3"
   shift 3
   mkdir -p "$build_dir"
-  local make_app="$HERE/make_app.sh"
-  if [ "$APP_KIND" = desktop ]; then
-    make_app="$ROOT/apps/desktop/scripts/make_release_app.sh"
-    export SIGN_ENTITLEMENTS="$ROOT/apps/desktop/src-tauri/Capture.entitlements"
-  fi
-  env "$@" "$make_app" "$build_dir" >&2
-  "$HERE/verify_release_bundle.sh" "$build_dir/Madi.app" "$VERSION" bundled "$APP_KIND" >&2
+  env "$@" "$ROOT/apps/desktop/scripts/make_release_app.sh" "$build_dir" >&2
+  "$HERE/verify_release_bundle.sh" "$build_dir/Madi.app" "$VERSION" >&2
   if [ "$SIGNING_MODE" = developer-id ]; then
     "$HERE/sign_notarize.sh" "$build_dir/Madi.app" >&2
   else
@@ -385,17 +367,6 @@ build_dmg() {
   if [ "$SIGNING_MODE" = developer-id ]; then
     sign_and_staple_dmg "$RELEASE_ROOT/$final_name"
   fi
-}
-
-ensure_offline_model() {
-  local model="$ROOT/engine/metal/bench/runs/model.q8.safetensors"
-
-  if [ ! -f "$model" ]; then
-    require_cmd curl
-    mkdir -p "$(dirname "$model")"
-    curl --fail --location --retry 3 "$SPEECH_MODEL_URL" --output "$model" >&2
-  fi
-  echo "$SPEECH_MODEL_SHA256  $model" | shasum -a 256 -c - >&2
 }
 
 rewrite_checksums() {
@@ -422,9 +393,6 @@ prune_unrequested_artifacts() {
     name="$(basename "$path")"
     case "$name" in
       "madi-$VERSION-arm64.dmg") ;;
-      "madi-$VERSION-offline-arm64.dmg")
-        [ "$INCLUDE_OFFLINE" = 1 ] || rm -f "$path"
-        ;;
       *) rm -f "$path" ;;
     esac
   done
@@ -437,9 +405,6 @@ can_reuse_artifacts() {
   [ -f "$RELEASE_ROOT/madi-$VERSION-arm64.dmg" ] || return 1
   [ -f "$RELEASE_ROOT/SHA256SUMS.txt" ] || return 1
   [ -f "$RELEASE_ROOT/manifest.json" ] || return 1
-  if [ "$INCLUDE_OFFLINE" = 1 ]; then
-    [ -f "$RELEASE_ROOT/madi-$VERSION-offline-arm64.dmg" ] || return 1
-  fi
   jq -e \
     --arg version "$VERSION" \
     --arg git_sha "$GIT_SHA" \
@@ -449,7 +414,6 @@ can_reuse_artifacts() {
     --arg assets_sha256 "$ASSETS_SHA256" \
     --arg beta_expiry "$BETA_EXPIRY" \
     --arg signing "$SIGNING_MODE" \
-    --argjson include_offline "$(json_bool "$INCLUDE_OFFLINE")" \
     '
       .version == $version
       and .gitSha == $git_sha
@@ -460,10 +424,8 @@ can_reuse_artifacts() {
       and .assetsUrl == $assets_url
       and .assetsSha256 == $assets_sha256
       and .betaExpiry == $beta_expiry
-      and .includeOffline == $include_offline
       and .signing == $signing
       and any(.artifacts[]?; .name == ("madi-" + $version + "-arm64.dmg"))
-      and (if $include_offline then any(.artifacts[]?; .name == ("madi-" + $version + "-offline-arm64.dmg")) else true end)
     ' "$RELEASE_ROOT/manifest.json" >/dev/null || return 1
   (cd "$RELEASE_ROOT" && shasum -a 256 -c SHA256SUMS.txt >/dev/null 2>&1)
 }
@@ -497,13 +459,8 @@ prepare_existing_release_artifact() {
 }
 
 build_local_release() {
-  local standard_env=() offline_env=()
-
-  if [ "$APP_KIND" = desktop ]; then
-    # Neither exists in the Tauri app; do not ship a build that implies them.
-    [ "$INCLUDE_OFFLINE" = 0 ] || die "--offline is not supported from 1.0.0"
-    [ "$CHANNEL" = stable ] || die "$CHANNEL builds need an expiry check, which 1.0.0+ does not have"
-  fi
+  # Do not ship a build that implies an expiry the app cannot enforce.
+  [ "$CHANNEL" = stable ] || die "$CHANNEL builds need an expiry check, which 1.0.0+ does not have"
 
   if can_reuse_artifacts; then
     prune_unrequested_artifacts
@@ -518,33 +475,8 @@ build_local_release() {
   refresh_release_assets
   "$HERE/build_engine.sh" >&2
 
-  standard_env=(
-    STRICT_ASSETS=1
-    MADI_BUNDLE_TRANSLATE_ENGINES=1
-    REQUIRE_TRANSLATE_ENGINE=1
-    MADI_VERSION="$VERSION"
-    MADI_BUILD="$BUILD_NUMBER"
-    MADI_CHANNEL="$CHANNEL"
-  )
-  [ "$CHANNEL" = stable ] || standard_env+=(MADI_BETA_EXPIRY="$BETA_EXPIRY")
-
-  build_dmg "$RELEASE_ROOT/standard" "$VERSION" "madi-$VERSION-arm64.dmg" "${standard_env[@]}"
-
-  if [ "$INCLUDE_OFFLINE" = 1 ]; then
-    offline_env=(
-      BUNDLE_MODEL=1
-      STRICT_ASSETS=1
-      MADI_BUNDLE_TRANSLATE_ENGINES=1
-      REQUIRE_TRANSLATE_ENGINE=1
-      MADI_VERSION="$VERSION"
-      MADI_BUILD="$BUILD_NUMBER"
-      MADI_CHANNEL="$CHANNEL"
-    )
-    [ "$CHANNEL" = stable ] || offline_env+=(MADI_BETA_EXPIRY="$BETA_EXPIRY")
-
-    ensure_offline_model
-    build_dmg "$RELEASE_ROOT/offline" "$VERSION-offline" "madi-$VERSION-offline-arm64.dmg" "${offline_env[@]}"
-  fi
+  build_dmg "$RELEASE_ROOT/standard" "$VERSION" "madi-$VERSION-arm64.dmg" \
+    MADI_VERSION="$VERSION" MADI_BUILD="$BUILD_NUMBER" MADI_CHANNEL="$CHANNEL"
 
   rewrite_checksums
   save_manifest "built" "local-build" false
@@ -577,9 +509,7 @@ publish_github_release_notes() {
 
 build_artifacts_json() {
   local standard_path="$RELEASE_ROOT/madi-$VERSION-arm64.dmg"
-  local offline_path="$RELEASE_ROOT/madi-$VERSION-offline-arm64.dmg"
   local standard_name="" standard_sha="" standard_size=0 standard_url=""
-  local offline_name="" offline_sha="" offline_size=0 offline_url=""
 
   if [ -f "$standard_path" ]; then
     standard_name="$(basename "$standard_path")"
@@ -588,29 +518,16 @@ build_artifacts_json() {
     standard_url="${DOWNLOAD_BASE_URL%/}/releases/$VERSION/$standard_name"
   fi
 
-  if [ "$INCLUDE_OFFLINE" = 1 ] && [ -f "$offline_path" ]; then
-    offline_name="$(basename "$offline_path")"
-    offline_sha="$(shasum -a 256 "$offline_path" | awk '{print $1}')"
-    offline_size="$(wc -c < "$offline_path" | tr -d '[:space:]')"
-    offline_url="${DOWNLOAD_BASE_URL%/}/releases/$VERSION/$offline_name"
-  fi
-
   jq -n \
     --arg standard_name "$standard_name" \
     --arg standard_path "$standard_path" \
     --arg standard_sha "$standard_sha" \
     --argjson standard_size "${standard_size:-0}" \
     --arg standard_url "$standard_url" \
-    --arg offline_name "$offline_name" \
-    --arg offline_path "$offline_path" \
-    --arg offline_sha "$offline_sha" \
-    --argjson offline_size "${offline_size:-0}" \
-    --arg offline_url "$offline_url" \
     '
       def artifact($name; $path; $sha; $size; $url):
         {name:$name, path:$path, sha256:$sha, size:$size, url:$url};
-      (if $standard_name != "" then [artifact($standard_name; $standard_path; $standard_sha; $standard_size; $standard_url)] else [] end)
-      + (if $offline_name != "" then [artifact($offline_name; $offline_path; $offline_sha; $offline_size; $offline_url)] else [] end)
+      if $standard_name != "" then [artifact($standard_name; $standard_path; $standard_sha; $standard_size; $standard_url)] else [] end
     '
 }
 
@@ -652,7 +569,6 @@ save_manifest() {
     --arg github_dmg_name "$GITHUB_DMG_NAME" \
     --arg github_dmg_sha256 "$GITHUB_DMG_SHA256" \
     --arg signing "$SIGNING_MODE" \
-    --argjson include_offline "$(json_bool "$INCLUDE_OFFLINE")" \
     --argjson git_dirty "$(json_bool "$GIT_DIRTY")" \
     --argjson published "$(json_bool "$published")" \
     --argjson has_release_json "$(json_bool "$( [ -f "$release_json" ] && echo 1 || echo 0 )")" \
@@ -671,7 +587,6 @@ save_manifest() {
         gitDirty: $git_dirty,
         channel: $channel,
         buildNumber: $build_number,
-        includeOffline: $include_offline,
         signing: $signing,
         published: $published,
         releaseRoot: $release_root,
@@ -763,7 +678,6 @@ emit_plan_json() {
     jq -n \
     --arg command "$COMMAND" \
     --arg version "$VERSION" \
-    --arg app "$APP_KIND" \
     --arg tag "$GITHUB_TAG" \
     --arg git_sha "$GIT_SHA" \
     --arg channel "$CHANNEL" \
@@ -776,10 +690,8 @@ emit_plan_json() {
     --arg assets_sha256 "$ASSETS_SHA256" \
     --arg beta_expiry "$BETA_EXPIRY" \
     --arg standard_dmg "$RELEASE_ROOT/madi-$VERSION-arm64.dmg" \
-    --arg offline_dmg "$RELEASE_ROOT/madi-$VERSION-offline-arm64.dmg" \
     --arg latest_url "${DOWNLOAD_BASE_URL%/}/channels/$CHANNEL/latest.json" \
     --arg index_url "${DOWNLOAD_BASE_URL%/}/releases/index.json" \
-    --argjson include_offline "$(json_bool "$INCLUDE_OFFLINE")" \
     --argjson git_dirty "$(json_bool "$GIT_DIRTY")" \
     --argjson run_tests "$(json_bool "$RUN_TESTS")" \
     --argjson action_build "$(json_bool "$action_build")" \
@@ -795,7 +707,6 @@ emit_plan_json() {
         schema: 1,
         command: $command,
         version: $version,
-        app: $app,
         tag: $tag,
         gitSha: $git_sha,
         gitDirty: $git_dirty,
@@ -808,13 +719,11 @@ emit_plan_json() {
         assetsUrl: $assets_url,
         assetsSha256: $assets_sha256,
         betaExpiry: $beta_expiry,
-        includeOffline: $include_offline,
         runTests: $run_tests,
         latestUrl: $latest_url,
         indexUrl: $index_url,
         plannedArtifacts: {
-          standard: $standard_dmg,
-          offline: (if $include_offline then $offline_dmg else null end)
+          standard: $standard_dmg
         },
         actions: {
           build: $action_build,

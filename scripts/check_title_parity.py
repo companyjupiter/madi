@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare Rust title policy to the unchanged shipping Swift implementation."""
+"""Check title cleanup and the title prompt (pinned from the retired Swift app).
+
+Needs macOS: the title policy asks Foundation which characters are letters.
+"""
+import argparse
 import hashlib
 import itertools
 import json
@@ -9,9 +13,11 @@ import random
 import subprocess
 import unicodedata
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/title-parity'
-SOURCE = ROOT / 'apps/macos/Sovereign/Transcript/TitleGenerator.swift'
+REFERENCE = ROOT / 'design/parity/title-reference.json'
 
 
 def corpus():
@@ -41,8 +47,11 @@ def encoded(value):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--write-reference', action='store_true')
+    args = parser.parse_args()
     if platform.system() != 'Darwin':
-        raise SystemExit('Live title comparison requires macOS Foundation')
+        raise SystemExit('The title policy requires macOS Foundation')
     OUT.mkdir(parents=True, exist_ok=True)
     inputs = corpus()
     payload = encoded(inputs)
@@ -51,24 +60,12 @@ def main():
     metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--no-deps', '--format-version', '1'], cwd=ROOT))
     executable = Path(metadata['target_directory']) / 'debug/examples/title_oracle'
     rust = json.loads(subprocess.check_output([str(executable)], input=payload))
-    subprocess.run(['swiftc', str(SOURCE), str(ROOT / 'tests/parity/TitleOracle.swift'),
-                    '-o', str(OUT / 'swift-oracle')], check=True)
-    swift = json.loads(subprocess.check_output([str(OUT / 'swift-oracle')], input=payload))
     (OUT / 'rust.json').write_bytes(encoded(rust))
-    (OUT / 'swift.json').write_bytes(encoded(swift))
-    mismatches = [{'index': i, 'input': inputs[i], 'expected': expected, 'actual': actual}
-                  for i, (expected, actual) in enumerate(zip(swift, rust, strict=True)) if expected != actual]
-    (OUT / 'mismatches.json').write_bytes(encoded(mismatches))
-    source_paths = [SOURCE, ROOT / 'tests/parity/TitleOracle.swift',
-                    ROOT / 'crates/madi-core/src/title.rs', ROOT / 'crates/madi-platform/src/title.rs']
-    report = {'status': 'passed' if not mismatches else 'failed', 'cases': len(inputs),
-              'mismatches': len(mismatches), 'corpusSHA256': hashlib.sha256(payload).hexdigest(),
-              'resultSHA256': hashlib.sha256(encoded(rust)).hexdigest(),
-              'sources': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in source_paths},
-              'scope': 'Native macOS title sanitization and prompt only; final AI generation/rename are not connected.'}
+    report = {'cases': len(inputs), 'corpusSHA256': hashlib.sha256(payload).hexdigest(),
+              'resultSHA256': hashlib.sha256(encoded(rust)).hexdigest()}
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
-    raise SystemExit(bool(mismatches))
 
 
 if __name__ == '__main__':

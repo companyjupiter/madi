@@ -24,13 +24,12 @@ not affect this pure total; `ModelGateView` hides the recommended download actio
 when its engine is absent. The Rust API takes the pinned model variant so callers
 cannot supply an arbitrary or overflowing asset size.
 
-`scripts/check_model_setup_parity.py` compiles both complete, unchanged shipping
-Swift policy/manifest files. All 48 combinations of required readiness, optional
+`scripts/check_model_setup_parity.py` compares the Rust policy with results recorded
+from the complete shipping Swift policy/manifest files. All 48 combinations of required readiness, optional
 readiness, engine presence, three choices and two variants agree on entry and
 download bytes. Pinned source/corpus/result hashes are checked in
-`design/parity/model-setup-reference.json`. Windows uses `--rust-only` and does
-not claim live Swift validation. `--write-reference` requires a successful live
-comparison. The original five `FirstRunModelSetupPolicyTests` also pass locally.
+`design/parity/model-setup-reference.json`. macOS and Windows run the same
+comparison.
 
 Desktop integration must initialize native readiness before presenting the first
 frame to preserve the original existing-install no-flash behavior. Beta expiry

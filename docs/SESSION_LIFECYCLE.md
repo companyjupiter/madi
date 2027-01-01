@@ -1,5 +1,9 @@
 # Session lifecycle and persistence boundaries
 
+> **Retired app.** This describes the SwiftUI app that Madi 1.0.0 replaced. Its source is in
+> git history at `be03c97`, not in the tree. Use it as background only: new work goes in
+> Rust and TypeScript ([where code goes](../CONTRIBUTING.md#where-code-goes)).
+
 The next-version refactor keeps `SessionController` as the UI-facing composition
 root. Its transcript, translation and summary policies stay in place; lifecycle
 and filesystem operations now have independently executable contracts.

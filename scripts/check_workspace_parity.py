@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Compare native workspace enumeration/calendar and stats to unchanged Swift."""
+"""Check the workspace scan, recent list and meeting statistics (pinned from the retired Swift app).
+
+Hidden files, natural sorting, depth and item limits, symlinks, summaries, time
+zones, DST and week/year edges. Needs macOS: hidden flags and Foundation calendars.
+"""
+import argparse
 import datetime
 import hashlib
 import itertools
@@ -9,15 +14,13 @@ from pathlib import Path
 import platform
 import stat
 import subprocess
-import sys
 import tempfile
-sys.dont_write_bytecode=True
-from check_model_gate_parity import block
+
+from pinned_reference import check
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out/workspace-parity'
-BASE=ROOT/'apps/macos/Sovereign'
-SOURCES=[BASE/p for p in ('Model/WorkspaceTree.swift','UI/WorkspaceExplorer.swift','Transcript/WorkspaceAnalytics.swift','Transcript/TranscriptStore.swift','Transcript/TranscriptArchive.swift','Transcript/SpeakerID.swift')]
+REFERENCE=ROOT/'design/parity/workspace-reference.json'
 
 def cases():
     result=[]
@@ -36,36 +39,35 @@ def cases():
     return result
 
 def main():
-    if platform.system()!='Darwin':raise SystemExit('Native workspace comparison requires macOS; no simulated platform result')
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--write-reference',action='store_true')
+    args=parser.parse_args()
+    if platform.system()!='Darwin':raise SystemExit('The workspace check requires macOS')
     OUT.mkdir(parents=True,exist_ok=True)
-    tree,view,_,store,_,_=[path.read_text(encoding='utf-8') for path in SOURCES]
-    source='import Foundation\n'+store[store.index('struct Word:'):store.index('/// Stable, process-independent')]+block(store,'enum SegmentStatus: Equatable')+'\n'
-    source+=block(tree,'struct FileNode:')+'\nenum WorkspaceScan {\n'+block(tree,'private nonisolated static func children(')+'\nstatic func run(_ root: URL) -> [FileNode] {children(of:root,depth:0,maxDepth:4,maxItems:2000)}\n}\n'
-    source+='struct FixtureWorkspace {let nodes:[FileNode]}\nstruct FixtureSession {let workspace:FixtureWorkspace}\nstruct NativeRecent {let session:FixtureSession\n'+block(view,'private var recentTranscripts: [URL]')+'\nfunc read()->[URL] {recentTranscripts}\n}\n'
-    extracted=OUT/'OriginalWorkspaceTypes.swift';extracted.write_text(source,encoding='utf-8')
-    swift=OUT/'swift-workspace'
-    subprocess.run(['swiftc','-parse-as-library',str(extracted),*[str(SOURCES[i]) for i in (2,4,5)],str(ROOT/'tests/parity/WorkspaceOracle.swift'),'-o',str(swift)],check=True)
     subprocess.run(['cargo','build','--locked','-p','madi-platform','--example','workspace_native_oracle'],cwd=ROOT,check=True)
     with tempfile.TemporaryDirectory(prefix='madi-workspace-parity-') as temporary:
         base=Path(temporary).resolve();tree=base/'tree';tree.mkdir();wide=base/'wide';wide.mkdir()
         names=['meeting 10.md','meeting 2.md','meeting 1.md','회의.md','회의 요약.md','회의 요약 2.MD','É.md','A.txt','.hidden.md','sub/meeting.md','sub/.hidden/deep.md','a/b/c/visible.md','a/b/c/d/too-deep.md']
         for index,name in enumerate(names):
             path=tree/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('- **[00:01] Speaker 0** words\n',encoding='utf-8');os.utime(path,(1700000000+index,1700000000+index))
-        flagged=tree/'hidden-flag.md';flagged.write_text('hidden');os.chflags(flagged,stat.UF_HIDDEN)
+        flagged=tree/'hidden-flag.md';flagged.write_text('hidden',encoding='utf-8');os.chflags(flagged,stat.UF_HIDDEN)
         (tree/'alias.md').symlink_to(tree/'meeting 1.md');(tree/'loop').symlink_to(tree,target_is_directory=True)
         for index in range(2007):
-            path=wide/f'item {index}.md';path.write_text('');os.utime(path,(1700000000,1700000000))
+            path=wide/f'item {index}.md';path.touch();os.utime(path,(1700000000,1700000000))
         payload=dict(roots=[str(tree),str(wide),str(base/'missing')],cases=cases());data=json.dumps(payload,ensure_ascii=False).encode()
-        expected=json.loads(subprocess.check_output([str(swift)],input=data));rust=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples/workspace_native_oracle')],input=data))
-        if rust!=expected:
-            (OUT/'mismatch.json').write_text(json.dumps(dict(swift=expected,rust=rust),ensure_ascii=False,indent=2),encoding='utf-8')
-            raise SystemExit('Workspace mismatch; see out/workspace-parity/mismatch.json')
-        def count(nodes):return sum(1+count(node['children'] or []) for node in nodes)
-        assert len(rust['scans'][1]['nodes'])==2000
-        report=dict(schemaVersion=1,status='passed',scanFixtures=3,scanNodes=sum(count(scan['nodes']) for scan in rust['scans']),calendarCases=len(payload['cases']),
-            sources={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in SOURCES},
-            statsCorpusSHA256=hashlib.sha256(json.dumps(payload['cases'],sort_keys=True).encode()).hexdigest(),
-            resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest(),
-            scope='Live unchanged Swift directory traversal/recent list and calendar aggregation vs Foundation-backed Rust. Hidden flags/dotfiles, natural sorting, depth/item bounds, symlinks, summary classification, modification ordering, time zones, DST and week/year edges. No native UI, user preferences, real-user folder scan or Windows workspace implementation.')
-        (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps(report,indent=2))
+        # Name sorting follows the user's language.
+        def run(locale,language):
+            return json.loads(subprocess.check_output([str(ROOT/'target/debug/examples/workspace_native_oracle'),'-AppleLocale',locale,'-AppleLanguages',f'({language})'],input=data))
+        rust=run('en_US','en');korean=run('ko_KR','ko')
+    (OUT/'rust.json').write_text(json.dumps(rust,ensure_ascii=False),encoding='utf-8')
+    (OUT/'rust-korean.json').write_text(json.dumps(korean,ensure_ascii=False),encoding='utf-8')
+    def count(nodes):return sum(1+count(node['children'] or []) for node in nodes)
+    assert len(rust['scans'][1]['nodes'])==2000
+    report=dict(scanFixtures=len(payload['roots']),scanNodes=sum(count(scan['nodes']) for scan in rust['scans']),calendarCases=len(payload['cases']),
+        statsCorpusSHA256=hashlib.sha256(json.dumps(payload['cases'],sort_keys=True).encode()).hexdigest(),
+        resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest(),
+        koreanResultSHA256=hashlib.sha256(json.dumps(korean,sort_keys=True).encode()).hexdigest())
+    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
+    print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

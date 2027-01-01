@@ -21,8 +21,7 @@ Requirements: an Apple Silicon Mac, macOS 14 or later, Xcode command-line tools
 The build accepts only the version in `.zigversion`. If yours differs, set `ZIG`
 to the path of a matching compiler.
 
-The current app is the Tauri app in `apps/desktop`. It also needs Rust, Node 24 or newer
-and `jq`:
+You also need Rust, Node 24 or newer and `jq`:
 
 ```sh
 apps/macos/scripts/fetch_runtime_assets.sh   # once
@@ -31,20 +30,24 @@ cargo test --locked
 cd apps/desktop && npm ci && npm run test:ui
 ```
 
-The SwiftUI app from before 1.0.0 still builds, and its core tests still run in CI:
-
-```sh
-apps/macos/scripts/fetch_runtime_assets.sh   # once: seven small runtime assets, SHA-256 pinned
-apps/macos/scripts/make_app.sh               # builds the engine if needed → apps/macos/build/Madi.app
-MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # source-only bundle
-cd apps/macos && swift test                  # core test suite
-apps/macos/scripts/tests/madi_release_test.sh   # release tooling tests (only if you touch scripts/)
-```
+If you change the release scripts, also run `apps/macos/scripts/tests/madi_release_test.sh`.
 
 The normal product bundle includes separately licensed prebuilt translate engines
-from [`engine/prebuilt/`](engine/prebuilt/README.md). The source-only command above
-omits them. The speech model (~830 MB) is downloaded by the app on first launch,
+from [`engine/prebuilt/`](engine/prebuilt/README.md). Set `MADI_BUNDLE_TRANSLATE_ENGINES=0`
+in the build command above to leave them out. The speech model (~830 MB) is downloaded by the app on first launch,
 not by the build. See [`docs/PROVENANCE.md`](docs/PROVENANCE.md).
+
+## Where code goes
+- Screens: TypeScript and React, in `apps/desktop/src`.
+- Everything else in the app: Rust, in `crates/` and `apps/desktop/src-tauri`.
+- Speech engine: Zig, in `engine/`.
+- **Swift only in `crates/madi-platform/native`**, and only to call an Apple framework
+  that Rust cannot reach, such as ScreenCaptureKit. Keep the logic in Rust. A new file
+  there also goes into the lists in `crates/madi-platform/build.rs`.
+
+Madi had a SwiftUI app until 1.0.0. It is retired and its source was removed, so do not
+bring it back or add Swift for a new feature. CI rejects Swift files anywhere else. Some
+documents still describe how that app worked; its source is in git history at `be03c97`.
 
 ## What a good pull request looks like
 - **One change, explained.** Say what was wrong or missing, what you changed, and
@@ -53,9 +56,9 @@ not by the build. See [`docs/PROVENANCE.md`](docs/PROVENANCE.md).
   kept only with a measurement. Put the numbers in the PR; changes that land are
   recorded in `PERF_LOG.md` (app + engine rounds) or the matching bench note.
   A lever that did not help is worth recording too.
-- **Tests.** Logic that can run without UI belongs in `SovereignCore` with a test
-  under `apps/macos/Tests`. `make_app.sh` is the authoritative build: a new `.swift`
-  file must be added to its source list or it will not be in the app.
+- **Tests.** Logic that can run without UI belongs in `crates/madi-core` with a test
+  next to it. `scripts/check_*_parity.py` compare the app's rules with results pinned in
+  `design/parity`; change a pinned result only when the behavior is meant to change.
 - **No new cloud dependency** in the core path, and no telemetry.
 - **User-visible text** goes through the KO/EN/JA localisation helpers. Manual
   sections live in `docs/manual/<lang>/`; rebuild with `node docs/manual/build_index.mjs`.

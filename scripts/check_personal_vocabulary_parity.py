@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Compare personal vocabulary matching and prompts to unchanged shipping Swift."""
+"""Check personal vocabulary matching and prompts against results pinned from the retired Swift app.
+
+Pure learning, matching, display correction and prompt policy; no owner, files or UI.
+"""
 import argparse
 import copy
 import hashlib
@@ -12,11 +15,11 @@ import subprocess
 import unicodedata
 import uuid
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/personal-vocabulary-parity'
 REFERENCE = ROOT / 'design/parity/personal-vocabulary-reference.json'
-BASE = ROOT / 'apps/macos/Sovereign/Transcript'
-SOURCES = [BASE / name for name in ['PersonalVocabulary.swift', 'GlossaryStore.swift', 'TranscriptStore.swift']]
 
 
 def encoded(value):
@@ -28,7 +31,7 @@ def sha(data):
 
 
 def comparable(cases, results):
-    """Swift dictionary order leaves equivalent-spelling prompt ties unspecified.
+    """Equivalent spellings with equal hits may appear in the prompt in any order.
 
     Normalize only those tied output terms for the reference, and require the
     actual bytes to be one of their source spellings. All other text stays exact.
@@ -98,11 +101,8 @@ def corpus():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only', action='store_true')
     parser.add_argument('--write-reference', action='store_true')
     args = parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Reference requires live Swift')
-    if not args.rust_only and platform.system() != 'Darwin': parser.error('Live Swift requires macOS')
     OUT.mkdir(parents=True, exist_ok=True)
     cases = corpus(); payload = encoded(cases)
     subprocess.run(['cargo', 'build', '--locked', '-p', 'madi-core', '--example', 'personal_vocabulary_oracle'], cwd=ROOT, check=True)
@@ -110,28 +110,10 @@ def main():
     rust = json.loads(subprocess.check_output([str(executable)], input=payload, cwd=ROOT))
     (OUT / 'rust.json').write_bytes(encoded(rust))
     rust_comparable, ambiguous = comparable(cases, rust)
-    if not args.rust_only:
-        source = SOURCES[2].read_text()
-        declarations = source[source.index('struct Word:'):source.index('/// Stable, process-independent')]
-        declarations += source[source.index('enum SegmentStatus:'):source.index('@Observable')]
-        model = OUT / 'TranscriptValues.swift'
-        model.write_text('import Foundation\n' + declarations)
-        executable = OUT / 'swift-oracle'
-        subprocess.run(['swiftc', str(SOURCES[0]), str(SOURCES[1]), str(model), str(ROOT / 'tests/parity/PersonalVocabularyOracle.swift'), '-o', str(executable)], check=True)
-        swift = json.loads(subprocess.check_output([str(executable)], input=payload))
-        (OUT / 'swift.json').write_bytes(encoded(swift))
-        swift_comparable, swift_ambiguous = comparable(cases, swift)
-        assert ambiguous == swift_ambiguous
-        for index, (expected, actual) in enumerate(zip(swift_comparable, rust_comparable, strict=True)):
-            assert expected == actual, f'PersonalVocabulary mismatch case {index} ({cases[index]["name"]}); inspect out/personal-vocabulary-parity/{{swift,rust}}.json'
     report = dict(cases=len(cases), queries=sum(len(c['queries']) for c in cases), pairs=sum(len(c['pairs']) for c in cases),
-                  corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust_comparable)), canonicalBiasTieCases=ambiguous,
-                  sources={path.relative_to(ROOT).as_posix(): sha(path.read_bytes()) for path in SOURCES})
-    if args.write_reference: REFERENCE.write_text(json.dumps(report, indent=2) + '\n')
-    else: assert report == json.loads(REFERENCE.read_text()), 'Pinned PersonalVocabulary reference changed'
-    report.update(status='passed', nativeSwiftRun=not args.rust_only,
-                  scope='Pure vocabulary learning/matching, display correction and prompt policy; native owner, file effects and UI remain separate')
-    (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+                  corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust_comparable)), canonicalBiasTieCases=ambiguous)
+    (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
 
 

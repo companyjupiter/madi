@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Compare combined correction and stable-line policy to original Swift bodies."""
+"""Check the combined correction pass and the stable-line scan (pinned from the retired Swift app).
+
+Covers word and line identity, edits, the target/cache/preview gates and reset.
+"""
 import argparse
 import copy
 import hashlib
@@ -9,19 +12,13 @@ from pathlib import Path
 import platform
 import random
 import subprocess
-import sys
 import uuid
 
-sys.dont_write_bytecode = True
-from check_transcript_store_parity import HOOK, SOURCES as STORE_SOURCES
+from pinned_reference import check
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/text-passes-parity'
 REFERENCE = ROOT / 'design/parity/text-passes-reference.json'
-BASE = ROOT / 'apps/macos/Sovereign'
-CONTROLLER = BASE / 'SessionController.swift'
-SOURCES = [*STORE_SOURCES, *[BASE / 'Transcript' / name for name in
-    ['PersonalVocabulary.swift', 'GlossaryStore.swift', 'KoreanNumberFormatter.swift']], CONTROLLER]
 
 
 def encoded(value):
@@ -90,65 +87,19 @@ def corpus():
     return cases
 
 
-def swift_harness():
-    controller = CONTROLLER.read_text(encoding="utf-8")
-    start = controller.index('    private func translateStableLines(')
-    end = controller.index('        lines = transcript.lines   // a pass may have rewritten line text', start)
-    stable = controller[start:end] + '    }\n'
-    start = controller.index('    private func applyTextPasses(')
-    end = controller.index('\n    /// The source revision', start)
-    apply = controller[start:end]
-    # Exactly the source's pre-translation scan and complete combined pass.
-    # Only translation dispatch is excluded; the original store is compiled too.
-    return '''import Foundation
-@MainActor final class TextPassHarness {
-    let transcript = TranscriptStore()
-    var glossary = Glossary()
-    var translateTargets: Set<String> = []
-    var livePartial = ""
-    var stablePassHash: [UUID: Int] = [:]
-    static let stableScanWindow = 32
-    var userEditedLines: Set<UUID> = []
-    func tick(_ includingLast: Bool) { translateStableLines(includingLast: includingLast) }
-    func sweep() { for line in transcript.lines { applyTextPasses(line) } }
-''' + stable + apply + '\n}\n'
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only', action='store_true')
     parser.add_argument('--write-reference', action='store_true')
     args = parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Reference requires live Swift')
-    if not args.rust_only and platform.system() != 'Darwin': parser.error('Live Swift requires macOS')
     OUT.mkdir(parents=True, exist_ok=True)
     cases = corpus(); payload = encoded(cases)
     subprocess.run(['cargo', 'build', '--locked', '-p', 'madi-core', '--example', 'text_passes_oracle'], cwd=ROOT, check=True)
     executable = ROOT / 'target/debug/examples' / ('text_passes_oracle.exe' if platform.system() == 'Windows' else 'text_passes_oracle')
     rust = json.loads(subprocess.check_output([str(executable)], input=payload, cwd=ROOT))
     (OUT / 'rust.json').write_bytes(encoded(rust))
-    if not args.rust_only:
-        source = OUT / 'OriginalTranscriptStore.swift'
-        source.write_text(STORE_SOURCES[0].read_text(encoding="utf-8") + HOOK, encoding="utf-8")
-        harness = OUT / 'TextPassHarness.swift'; harness.write_text(swift_harness(), encoding="utf-8")
-        stubs = OUT / 'Diagnostics.swift'
-        original = (ROOT / 'tests/parity/TranscriptStoreOracle.swift').read_text(encoding="utf-8")
-        stubs.write_text(original[:original.index('struct InputWord:')], encoding='utf-8')
-        executable = OUT / 'swift-oracle'
-        subprocess.run(['swiftc', '-parse-as-library', str(source), *[str(path) for path in SOURCES[1:-1]],
-                        str(harness), str(stubs), str(ROOT / 'tests/parity/TextPassesOracle.swift'), '-o', str(executable)], check=True)
-        swift = json.loads(subprocess.check_output([str(executable)], input=payload))
-        (OUT / 'swift.json').write_bytes(encoded(swift))
-        for case, expected, actual in zip(cases, swift, rust, strict=True):
-            for index, (a, b) in enumerate(zip(expected, actual, strict=True)):
-                assert a == b, f'Text pass mismatch {case["name"]} step {index} {case["steps"][index]}; inspect out/text-passes-parity/{{swift,rust}}.json'
-    report = dict(cases=len(cases), snapshots=sum(map(len, rust)), corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust)),
-                  sources={path.relative_to(ROOT).as_posix(): sha(path.read_bytes()) for path in SOURCES})
-    if args.write_reference: REFERENCE.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    else: assert report == json.loads(REFERENCE.read_text(encoding="utf-8")), 'Pinned text-pass reference changed'
-    report.update(status='passed', nativeSwiftRun=not args.rust_only,
-                  scope='Unchanged combined display pass and pre-translation stable scan with the original transcript store. Word/line identity, edits, target/cache/preview gates and reset; translation dispatch, clocks and UI excluded.')
+    report = dict(cases=len(cases), snapshots=sum(map(len, rust)), corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust)))
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
 
 

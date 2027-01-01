@@ -378,9 +378,9 @@ M3 +2.3 MB/분 수정; 회귀용 `LEAK_CHECK` DebugAllocator 빌드).
 화자 id 상한(D1), 타사 파인튜닝 가중치 드롭인, 가중치 매핑 madvise. 엔진 센트로이드 병합은
 아직 후보.
 
-### 1.0.0 이전의 SwiftUI 앱 (`apps/macos/Sovereign`, 헤드리스 코어는 `Package.swift`)
+### 1.0.0 이전의 SwiftUI 앱 (삭제됨, 소스는 `be03c97`)
 
-지금 배포하는 앱은 `apps/desktop`입니다. 아래 기능이 모두 옮겨지지는 않았습니다. 예를 들어 질의응답,
+지금 앱은 `apps/desktop`이고 새 작업도 그곳에서 합니다. 아래 기능이 모두 옮겨지지는 않았습니다. 예를 들어 질의응답,
 액션 아이템, 성문, 받아쓰기는 1.0에 없습니다.
 
 | 자산 | 하는 일 | 정본 |
@@ -389,17 +389,16 @@ M3 +2.3 MB/분 수정; 회귀용 `LEAK_CHECK` DebugAllocator 빌드).
 | 화자 표시 | id 발화 10 s 이상일 때만 번호, 그 전엔 `화자분리중…`(S1); 재클러스터에도 안정된 번호; 성문 자동 이름; 정지 시 AI 화자/언어 교정 | PERF_LOG S1 · [`docs/DIAR_EVAL.md`](DIAR_EVAL.md) |
 | 번역 레인: `TranslateEngine`, `TranslationTurnQueue`, `DNAEngineBroker` | 확정 줄 우선 큐, 조각 줄 병합, 2순위 언어 shed + 정지 시 채움, stale 유지 표시, 폭주 상한(T7: 엔진 `%%MAX` + 앱 절단 + 예시 오염 가드), 개정판의 공통 접두를 자르지 않는 에코 제거기(T8), 패널로 토큰 스트리밍 없음(T9), 턴당 워치독 종료 + 재기동 | [`docs/LIVE_TRANSLATE.md`](LIVE_TRANSLATE.md) · [`docs/TRANSLATE_DISPLAY_STABILITY.md`](TRANSLATE_DISPLAY_STABILITY.md)(NE < 0.2 안정 접두 정책; 라이브 패널 NE 0.24–0.27) |
 | 회의 인텔리전스 | 요약 템플릿(회의/강의/인터뷰, 스파인 1), 롤링 실시간 요약(구현됨, 현재 배선 해제), Q&A, 제목, 액션 아이템 | [`docs/MEETING_INTELLIGENCE.md`](MEETING_INTELLIGENCE.md) · [`docs/SUMMARY_TEMPLATES.md`](SUMMARY_TEMPLATES.md) · [`docs/LIVE_SUMMARY.md`](LIVE_SUMMARY.md) |
-| 캡처 | 마이크(장치 선택), ScreenCaptureKit **시스템 오디오**(Teams / Zoom / YouTube), 둘 다; 캡처 준비에 걸린 카운트다운; 무음 경고 | [`docs/SYSTEM_AUDIO.md`](SYSTEM_AUDIO.md) · [`apps/macos/VERIFY_CAPTURE.md`](../apps/macos/VERIFY_CAPTURE.md) |
+| 캡처 | 마이크(장치 선택), ScreenCaptureKit **시스템 오디오**(Teams / Zoom / YouTube), 둘 다; 캡처 준비에 걸린 카운트다운; 무음 경고 | [`docs/SYSTEM_AUDIO.md`](SYSTEM_AUDIO.md) |
 | 디버그 모드(D1) | 설정 → 진단 또는 `MADI_DEBUG=1`: 세션당 번들 하나 `~/Library/Application Support/Madi/debug/<stamp>/` — 엔진 바이트 그대로(`env.txt`, `stdin.log`, `wav/`, `stdout.log`, 이벤트 사본), `store.jsonl`(boundary / merge / join / ledger-flip / spk), `translate.jsonl`(turn / result / shed / wedge / relaunch), `watchdog.jsonl`, `mem.jsonl`, `session.json` | [`docs/DEBUG_MODE.md`](DEBUG_MODE.md) |
-| 제품 표면 | KO / EN / JA UI, 4개 국어 매뉴얼(`docs/manual/`), 받아쓰기, 편집기·리더 기능, `.md` / `.srt` / JSON 내보내기, 첫 실행 모델 온보딩(SHA-256 검증), S3 채널 Sparkle 자동 업데이트, 베타 만료 래치, Figma 디자인 토큰 동기화 | [`apps/macos/DESIGN.md`](../apps/macos/DESIGN.md) · [`docs/EDITOR_FEATURES.md`](EDITOR_FEATURES.md) · [`design/README.md`](../design/README.md) |
+| 제품 표면 | KO / EN / JA UI, 4개 국어 매뉴얼(`docs/manual/`), 받아쓰기, 편집기·리더 기능, `.md` / `.srt` / JSON 내보내기, 첫 실행 모델 온보딩(SHA-256 검증), S3 채널 Sparkle 자동 업데이트, 베타 만료 래치, Figma 디자인 토큰 동기화 | [`docs/EDITOR_FEATURES.md`](EDITOR_FEATURES.md) · [`design/README.md`](../design/README.md) |
 
 ### 측정·검증 도구
 
 | 도구 | 용도 | 실행 |
 |---|---|---|
-| `swift test`(SovereignCore) | 머저·스토어 원장·번역 큐·shed·폭주·stale 유지·번호·디버그 로그 위의 헤드리스 테스트 649건 | `cd apps/macos && swift test` |
-| 캡처 재생 게이트 | 세션의 `stdout.log`를 실제 Decoder → TranscriptStore로 바이트 그대로 재생해 행 수 / 미설명 끊김 / 이음매 중복 행 / 중복 단어 / 겹침 행 / 턴 머리 행 / 번호를 레버 off/on별로 출력 | `MADI_CAPTURE_STDOUT=<bundle>/stdout.log swift test --filter CaptureFragmentationGateTests` |
-| 이벤트 게이트 | 엔진 `EVENTS_FILE` JSONL로 같은 측정(`MADI_EVENTS_JSONL=…`); X1 같은 화면 상태 결함은 못 본다 | 같은 테스트 클래스 |
+| `cargo test` | 전사문 규칙, 번역 큐, 세션과 엔진 처리 | `cargo test --locked --workspace` |
+| `scripts/check_*_parity.py` | 기록된 입력으로 앱 규칙을 실행해 `design/parity`에 저장된 기준값(SwiftUI 앱의 결과)과 비교 | `python3 scripts/check_<name>_parity.py` |
 | `bench/live_capture/` | `tee_transcribe.py`가 실제 앱 → 엔진 스트림을 기록, `replay_capture.py` / `replay_faithful.py`가 오프라인 재생(디버그 번들에도 동작) | [`engine/metal/bench/live_capture/README.md`](../engine/metal/bench/live_capture/README.md) |
 | `longwatch.sh` | 10 s 수집기: 프로세스별 CPU / RSS / 스레드, GPU 사용률, 압축기, 5분마다 메인 스레드 `sample`; PERF_LOG의 모든 라이브 CPU·메모리 수치의 출처 | `engine/metal/bench/wer_runs/prof/longwatch.sh`(`LW_OUT`, `LW_MT`) |
 | `t1_harness.py` | 기록된 턴으로 번역 엔진을 턴 프로토콜대로 구동(번들의 `translate.jsonl`이 그대로 입력) | `engine/metal/bench/wer_runs/t1_harness.py`(`ENGINE`, `MODEL`) |
@@ -410,7 +409,7 @@ M3 +2.3 MB/분 수정; 회귀용 `LEAK_CHECK` DebugAllocator 빌드).
 ### 릴리스 파이프라인
 
 `apps/macos/scripts/madi_release.sh build|upload|publish <version>` 하나가 진입점(`skills/madi-release`
-스킬이 이걸 구동): `make_app.sh`(명시적 소스 목록) → `verify_release_bundle.sh` → DMG → Developer ID
+스킬이 이걸 구동): `apps/desktop/scripts/make_release_app.sh` → `verify_release_bundle.sh` → DMG → Developer ID
 서명 + 공증 + 스테이플(인증서가 있을 때; 없으면 ad-hoc) → 불변 S3 업로드 → 채널 게시. 업데이터는
 CloudFront로 `channels/<channel>/latest.json`과 `appcast.xml`을 읽고 크기 + SHA-256 + URL을 검증하며,
 `releases/index.json`이 게시 버전의 정본이다. 스모크 체크리스트와 태그 규칙은
@@ -419,6 +418,6 @@ CloudFront로 `channels/<channel>/latest.json`과 `appcast.xml`을 읽고 크기
 ### 부속 유틸리티
 
 `tools/`(이벤트 계약 위의 자막·회의록·SRT 방송 — [`docs/EVENTS.md`](EVENTS.md)), `web/`(이벤트
-대시보드 + 브리지 서버, 픽스처), `design/`(Figma ↔ 앱 토큰 동기화).
+대시보드 + 브리지 서버, 픽스처), `design/`(디자인 토큰, Figma 파일, 앱 검사 기준값).
 
 ---

@@ -1,20 +1,9 @@
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
-    println!("cargo:rerun-if-changed=native/AudioDecodeMain.swift");
-    println!("cargo:rerun-if-changed=native/AudioCaptureBridge.swift");
-    println!("cargo:rerun-if-changed=native/UnicodeBridge.swift");
-    println!("cargo:rerun-if-changed=native/LinePlaybackBridge.swift");
+    println!("cargo:rerun-if-changed=native");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
         return;
-    }
-    let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../..");
-    let audio = root.join("apps/macos/Sovereign/Audio");
-    let sources: Vec<_> = ["WavWriter.swift", "Resampler.swift", "AudioDecode.swift"]
-        .map(|name| audio.join(name))
-        .into();
-    for source in &sources {
-        println!("cargo:rerun-if-changed={}", source.display());
     }
     let arch = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
         Ok("aarch64") => "arm64",
@@ -30,8 +19,12 @@ fn main() {
             "-target",
             &format!("{arch}-apple-macosx14.0"),
         ])
-        .args(sources)
-        .arg("native/AudioDecodeMain.swift")
+        .args([
+            "native/WavWriter.swift",
+            "native/Resampler.swift",
+            "native/AudioDecode.swift",
+            "native/AudioDecodeMain.swift",
+        ])
         .arg("-o")
         .arg(&output)
         .output()
@@ -66,20 +59,16 @@ fn main() {
     if env::var("PROFILE").as_deref() == Ok("debug") {
         command.args(["-D", "MADI_CAPTURE_REPLAY"]);
     }
-    for name in [
-        "Resampler.swift",
-        "WavWriter.swift",
-        "AudioDevices.swift",
-        "LinePlayer.swift",
-    ] {
-        let source = audio.join(name);
-        println!("cargo:rerun-if-changed={}", source.display());
-        command.arg(source);
-    }
     let result = command
-        .arg("native/AudioCaptureBridge.swift")
-        .arg("native/UnicodeBridge.swift")
-        .arg("native/LinePlaybackBridge.swift")
+        .args([
+            "native/Resampler.swift",
+            "native/WavWriter.swift",
+            "native/AudioDevices.swift",
+            "native/LinePlayer.swift",
+            "native/AudioCaptureBridge.swift",
+            "native/UnicodeBridge.swift",
+            "native/LinePlaybackBridge.swift",
+        ])
         .arg("-o")
         .arg(out.join("libMadiAudioCapture.a"))
         .output()

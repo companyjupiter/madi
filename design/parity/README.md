@@ -1,14 +1,25 @@
-# UI/UX reference inventory
+# Pinned reference results
+
+The JSON files here are the results the app's rules must reproduce. Each came from running
+the SwiftUI app that Madi 1.0.0 replaced; that source is removed from the tree and stays in
+git history at `be03c97`. Each file lists the sources its
+result came from, with their hashes.
+
+`python3 scripts/check_<name>_parity.py` runs the current Rust and TypeScript over the same
+inputs (`tests/parity/data`, `web/fixtures`) and compares the output with the pinned file.
+CI runs them on macOS and Windows. When behavior is meant to change, run the script with
+`--write-reference`, and explain the new result in the pull request. Do not do it only to
+make a check pass.
+
+The rest of this page is the inventory from the migration to Tauri. It is kept as a record.
+
+## UI/UX reference inventory
 
 Baseline source: `c1390c750f2506e556a277421e146d80195ab797` (Madi 0.4.1 source).
 Native dark Korean first-run/setup captures now exist, with provenance in
 `../../docs/evidence/macos-native-baseline-2026-11-04.json`. They are comparison
 evidence, not an approved full golden matrix. Do not call the browser candidate a
 golden image, and do not update expected images to make a diff pass.
-
-`theme-reference.json` resolves the unmodified shipping Theme.swift with AppKit
-in aqua/darkAqua. It contains the OS and source checksum. The generated CSS uses
-explicit theme selectors. `asset-reference.json` records unchanged copied art.
 
 `translate-reference.json` and `transcribe-reference.json` pin protocol corpus,
 source and output hashes obtained from the unmodified Swift implementation on

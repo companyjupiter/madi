@@ -75,7 +75,7 @@ URL language/theme overrides are transient capture aids and never persisted.
   coercions, four targets, Unicode canonical equality, unknown 64-bit tokens and
   font boundaries. The oracle uses volatile synthetic domains only.
 - The portable gate compares a pinned Swift-normalized fixture and exact result
-  hash; updating it requires `--update-reference` and a new live Swift comparison.
+  hash; updating it requires `--write-reference`.
   Negative-zero bits are carried explicitly because Foundation JSON prints -0 as 0.
 - Local macOS Rust tests pass 84 cases (11 core / 59 platform / 14 protocol),
   including real-file retention, failed commits, canceled replies, shutdown joins,
@@ -88,7 +88,6 @@ URL language/theme overrides are transient capture aids and never persisted.
   headless native admission test, not a Tauri IPC or actual app relaunch test.
   See `../evidence/macos-preferences-2026-11-04.json`.
 
-Run `python3 scripts/check_preferences_parity.py` on macOS, or append
-`--rust-only` to verify portable restoration without Swift. Both paths are wired
-into desktop CI. None of these synthetic/CLI gates substitutes for native
+Run `python3 scripts/check_preferences_parity.py`; desktop CI runs it on macOS and
+Windows. None of these synthetic/CLI gates substitutes for native
 interaction or visual parity.

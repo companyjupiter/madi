@@ -105,7 +105,7 @@ pub async fn settings_metadata(window: tauri::WebviewWindow) -> Result<serde_jso
             madi_core::preferences::UILanguage::Ja => "ja",
         };
         let strings: serde_json::Value =
-            serde_json::from_str(include_str!("../../src/settings-strings.generated.json"))
+            serde_json::from_str(include_str!("../../src/settings-strings.json"))
                 .map_err(|error| error.to_string())?;
         let labels = ["Recording", "Save", "Translation", "Glossary", "Model"]
             .map(|key| strings[key][language].as_str().unwrap_or(key).to_owned());

@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Compare the production frontend follow model with unchanged native Swift."""
+"""Check when the transcript follows the newest line (pinned from the retired Swift app).
+
+State and actions only: geometry, wheel intent, merged lines, unseen count, pill and reset.
+"""
 import argparse
 import hashlib
 import itertools
 import json
 from pathlib import Path
-import platform
 import random
 import subprocess
 import uuid
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/transcript-follow-parity'
 REFERENCE = ROOT / 'design/parity/transcript-follow-reference.json'
-SOURCE = ROOT / 'apps/macos/Sovereign/Transcript/TranscriptFollowModel.swift'
 
 
 def line(i, end=None):
@@ -22,7 +25,7 @@ def line(i, end=None):
 
 def corpus():
     cases = []
-    # Boundary values around every native threshold, in live/file/archive modes.
+    # Boundary values around every threshold, in live/file/archive modes.
     for gap, delta, live in itertools.product(
             [-1, 0, 2, 2.001, 119.999, 120, 120.001, 160, 160.001, 600],
             [-12, -2.001, -2, -1, 0, 1, 2, 2.001, 12], [False, True]):
@@ -36,7 +39,7 @@ def corpus():
             dict(kind='geometry', gap=2400, live=live, lines=lines),
             dict(kind='geometry', gap=0, live=live, lines=lines),
         ]))
-    # The native merge regression, including removal of the last seen identity.
+    # The merge regression, including removal of the last seen identity.
     lines = [line(i) for i in range(5)]
     operations = [dict(kind='geometry', gap=0, live=True, lines=lines),
                   dict(kind='wheel', delta=40, gap=900),
@@ -82,33 +85,17 @@ def corpus():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--frontend-only', action='store_true')
     parser.add_argument('--write-reference', action='store_true')
     args = parser.parse_args()
-    if args.write_reference and args.frontend_only: parser.error('Reference requires live Swift')
-    if not args.frontend_only and platform.system() != 'Darwin': parser.error('Live Swift requires macOS')
     OUT.mkdir(parents=True, exist_ok=True)
     cases = corpus()
     payload = json.dumps(cases, sort_keys=True).encode()
     actual = json.loads(subprocess.check_output(['node', '--experimental-strip-types', str(ROOT / 'tests/parity/transcript_follow_oracle.mjs')], input=payload))
-    if not args.frontend_only:
-        binary = OUT / 'swift-transcript-follow'
-        subprocess.run(['swiftc', '-parse-as-library', str(SOURCE), str(ROOT / 'tests/parity/TranscriptFollowOracle.swift'), '-o', str(binary)], check=True)
-        expected = json.loads(subprocess.check_output([str(binary)], input=payload))
-        if actual != expected:
-            for i, (found, wanted) in enumerate(zip(actual, expected)):
-                if found != wanted: raise AssertionError(json.dumps(dict(case=i, input=cases[i], actual=found, expected=wanted)))
-            raise AssertionError('case count differs')
-    report = dict(schemaVersion=1, status='passed', cases=len(cases), snapshots=sum(len(case['operations']) for case in cases),
-                  swiftComparison='not-run' if args.frontend_only else 'live-unmodified-follow-model',
-                  sources={SOURCE.relative_to(ROOT).as_posix(): hashlib.sha256(SOURCE.read_bytes()).hexdigest()},
-                  corpusSHA256=hashlib.sha256(payload).hexdigest(), resultSHA256=hashlib.sha256(json.dumps(actual, sort_keys=True).encode()).hexdigest(),
-                  scope='Pure state/action parity: live/static geometry, wheel intent, merge identity/time, unseen count, pill, reset and threshold boundaries. No native wheel/scrollbar events, layout or animation comparison.')
-    keys = ('cases', 'snapshots', 'sources', 'corpusSHA256', 'resultSHA256')
-    if args.write_reference: REFERENCE.write_text(json.dumps({key:report[key] for key in keys}, indent=2)+'\n')
-    reference = json.loads(REFERENCE.read_text())
-    for key in keys: assert reference[key] == report[key], f'Follow reference differs: {key}'
-    (OUT / 'report.json').write_text(json.dumps(report, indent=2)+'\n')
+    (OUT / 'result.json').write_text(json.dumps(actual), encoding='utf-8')
+    report = dict(cases=len(cases), snapshots=sum(len(case['operations']) for case in cases),
+                  corpusSHA256=hashlib.sha256(payload).hexdigest(), resultSHA256=hashlib.sha256(json.dumps(actual, sort_keys=True).encode()).hexdigest())
+    (OUT / 'report.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
 
 

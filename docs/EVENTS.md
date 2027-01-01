@@ -4,17 +4,16 @@ The `transcribe` engine has two output surfaces:
 
 1. **stdout text** — the original human/Swift contract (`=== WORD TIMESTAMPS ===`,
    `[t0s-t1s] word «conf x»`, `SPK/SPKFIX/SPKOV`, `<<SEG_END>>`, `<<FLUSH_END>>`,
-   `[perf]`). **Frozen** — parsed by `apps/macos/Sovereign/Engine/EngineProtocol.swift`
-   and its unit tests. Never change its shape.
+   `[perf]`). **Frozen** — parsed by `crates/madi-protocol`
+   and its tests. Never change its shape.
 2. **structured events** — this document. **Opt-in**: set `EVENTS_FILE=<path>`
    and the engine writes one JSON object per line to that file, *in addition*
    to stdout (stdout stays byte-identical — verified). This is the machine
    contract the Web dashboard and any future consumer binds to.
 
-> Why a second surface instead of changing stdout: the Swift app + tests depend
+> Why a second surface instead of changing stdout: the app and its tests depend
 > on the text shape, and mixing JSON into the same stream would break greppable
-> human output. A separate sink keeps both clean. A future Swift migration can
-> switch to this file without a flag day.
+> human output. A separate sink keeps both clean.
 
 ## Stream shape
 

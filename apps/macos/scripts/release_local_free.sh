@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-usage: release_local_free.sh <version> [--upload|--publish|--publish-local] [--offline] [--skip-tests] [--beta-expiry YYYY-MM-DD] [--json]
+usage: release_local_free.sh <version> [--upload|--publish|--publish-local] [--skip-tests] [--beta-expiry YYYY-MM-DD] [--json]
 
 Build a local free-account macOS release.
   default          build artifacts only
@@ -45,7 +45,7 @@ while [ "$#" -gt 0 ]; do
       [ "$MODE" = build ] || die "choose only one of --upload, --publish, or --publish-local"
       MODE="publish"
       ;;
-    --offline|--skip-tests|--json)
+    --skip-tests|--json)
       PASSTHRU+=("$1")
       ;;
     --beta-expiry)

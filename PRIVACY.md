@@ -41,7 +41,7 @@ file or diagnostic bundle, the destination chosen by that user controls it.
 Madi connects to the network only for software and model delivery:
 
 - the speech model and optional translation model are downloaded from the URLs
-  declared in `AssetManifest.swift`; downloaded files are verified by SHA-256;
+  declared in `crates/madi-core/src/assets.rs`; downloaded files are verified by SHA-256;
 - update metadata and appcast files are read from `madi.devart.tv`; and
 - Sparkle downloads an update selected by the user and verifies its EdDSA
   signature. The legacy updater also verifies byte size and SHA-256.

@@ -1,0 +1,8 @@
+{
+  "scanFixtures": 3,
+  "scanNodes": 2017,
+  "calendarCases": 57,
+  "statsCorpusSHA256": "4357442c8b6c6b73a8c72cfc465fdbf111170abe213880552958b0747423bd29",
+  "resultSHA256": "7611b289affb896173193c314a7a2168171d8480f11ba733390f1b361ebc4c8e",
+  "koreanResultSHA256": "8d9eda475d21d6ae29e3dfe01060c083e6bd48370cd1c9e534bf2b3b46436ee4"
+}

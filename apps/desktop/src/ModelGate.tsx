@@ -1,6 +1,6 @@
 import type { ModelArtwork, ModelCommand, ModelDownload, ModelSnapshot } from './models';
 import { localized } from './platformText';
-import copy from './model-strings.generated.json';
+import copy from './model-strings.json';
 import './model-gate.css';
 
 type Language = 'ko' | 'en' | 'ja';

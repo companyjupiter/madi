@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Replay synchronous transcript/edit state against the shipping Swift model.
+"""Replay transcript growth and edits through the store (pinned from the retired Swift app).
 
-No production Swift method body is changed. A same-file extension supplies
-fixture UUIDs and explicitly delivers the render timer. The synchronous main
-does not yield to the Swift MainActor: no wall-clock timer races enter this
-model comparison. Native timer scheduling and visible UI need separate gates.
+The oracle supplies fixture IDs and delivers each render explicitly, so no
+wall-clock timer takes part. Timer scheduling and visible UI need separate checks.
 """
 import argparse
 import copy
@@ -17,26 +15,11 @@ import random
 import subprocess
 import uuid
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/transcript-store-parity'
 REFERENCE = ROOT / 'design/parity/transcript-store-reference.json'
-BASE = ROOT / 'apps/macos/Sovereign'
-SOURCES = [BASE / ('Transcript/' + name + '.swift') for name in
-           ('TranscriptStore', 'WordMerger', 'SpeakerID', 'SpeakerDisplayNumber', 'LiveFeatureWiring', 'EnergyArc')]
-SOURCES.append(BASE / 'Engine/EngineProtocol.swift')
-HOOK = '''
-extension TranscriptStore {
-    func oracleIngestWord(_ word: Word) { merger.add(word); rebuildLive() }
-    func oracleDeliverRender() {
-        guard renderScheduled else { return }
-        renderScheduled = false
-        publishDisplayLines(lines, invalidateEnergy: false)
-    }
-    var oracleRenderPending: Bool { renderScheduled }
-    var oracleFixPending: Bool { spkFixRebuildScheduled }
-    var oracleDisplayRevision: UInt64 { displayRevision }
-}
-'''
 
 def word(t0, t1, text, conf=1.0, **kw):
     return dict(op='word', word=dict(t0=t0, t1=t1, text=text, conf=conf), **kw)
@@ -74,8 +57,8 @@ def corpus():
             word(1.1,1.4,'incoming'),dict(op='break'),dict(op='finish'),dict(op='render'),dict(op='reset')])
     for before,after in [('é','e\u0301'),('가','가'),('ΟΣ','οσ'),('ΟΣ','ος'),('Hi!\u0301','hi'),('Hi!','hi'),('9️⃣','9')]:
         case('cosmetic-'+before+'-'+after,[word(0,.4,before),dict(op='translate',lang='en',text='translation'),dict(op='suppress',lang='ja'),dict(op='edit',text=after),dict(op='render'),dict(op='break'),dict(op='finish')])
-    # Preserve the concrete frozen-prefix and edited-row regressions from
-    # SameSpeakerJoinTests, not just random speaker changes.
+    # Keep the concrete frozen-prefix and edited-row regressions, not just
+    # random speaker changes.
     for edited,join in itertools.product((False,True),(False,True)):
         steps=[label('speaker',0,1,2,.9),label('speaker',2,2,2,.05),label('speaker',4,3,8,.9),dict(op='break')]
         for i,text in enumerate('It was during the pandemic so the story goes and then more'.split()):
@@ -129,8 +112,8 @@ def corpus():
             else: steps.append(dict(op='render'))
             steps[-1]['inspect']=i%4==0
         case('random-'+str(seed),steps+[dict(op='flushFix'),dict(op='finish'),dict(op='render'),dict(op='archive'),dict(op='load'),dict(op='reset')],island=seed%2==1,weak=.2 if seed%2 else 0)
-    fixtures=sorted((ROOT/'web/fixtures').glob('*.events.jsonl'));fixture_words=0
-    for path in fixtures:
+    fixture_words=0
+    for path in sorted((ROOT/'web/fixtures').glob('*.events.jsonl')):
         steps=[]
         for raw in path.read_text(encoding='utf-8').splitlines():
             v=json.loads(raw);typ=v.get('t')
@@ -143,45 +126,22 @@ def corpus():
             else: continue
             steps[-1]['inspect']=len(steps)%31==0
         case(path.name,steps+[dict(op='flushFix'),dict(op='finish'),dict(op='render')],island='ko' in path.name,weak=.2 if 'ko' in path.name else 0)
-    return cases,fixtures,fixture_words
+    return cases,fixture_words
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only',action='store_true');parser.add_argument('--write-reference',action='store_true')
+    parser.add_argument('--write-reference',action='store_true')
     args=parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('A reference requires live Swift')
     OUT.mkdir(parents=True,exist_ok=True)
-    source=OUT/'OriginalTranscriptStore.swift'
-    source.write_text(SOURCES[0].read_text(encoding='utf-8')+HOOK,encoding='utf-8')
-    swift=OUT/'swift-transcript-store'
-    if not args.rust_only:
-        subprocess.run(['swiftc','-parse-as-library',str(source),*[str(p) for p in SOURCES[1:]],str(ROOT/'tests/parity/TranscriptStoreOracle.swift'),'-o',str(swift)],check=True)
     subprocess.run(['cargo','build','--locked','-p','madi-platform','--example','transcript_store_oracle'],cwd=ROOT,check=True)
-    cases,fixtures,fixture_words=corpus();payload=json.dumps(cases,ensure_ascii=False,sort_keys=True).encode()
+    cases,fixture_words=corpus();payload=json.dumps(cases,ensure_ascii=False,sort_keys=True).encode()
     suffix='.exe' if os.name=='nt' else ''
     rust=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples'/('transcript_store_oracle'+suffix))],input=payload))
-    if not args.rust_only:
-        expected=json.loads(subprocess.check_output([str(swift)],input=payload))
-        if rust!=expected:
-            for case,a,b in zip(cases,expected,rust):
-                if a!=b:
-                    for i,(sa,sb) in enumerate(zip(a,b)):
-                        if sa!=sb:
-                            inspected=[j for j,s in enumerate(case['steps']) if s.get('inspect',True)]
-                            report=dict(case=case,step=inspected[i],snapshot=i,swift=sa,rust=sb)
-                            (OUT/'mismatch.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-                            raise SystemExit(f'Transcript store mismatch: {case["name"]} step {inspected[i]}; see {OUT}/mismatch.json')
-                    raise SystemExit('Transcript store snapshot count mismatch')
-            raise SystemExit('Transcript store case count mismatch')
-    report=dict(schemaVersion=1,status='passed',cases=len(cases),snapshots=sum(map(len,rust)),fixtureWords=fixture_words,
-                swiftComparison='not-run' if args.rust_only else 'live-unmodified-model-bodies-with-deterministic-ID-and-render-delivery-hooks',
-                sources={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in [*SOURCES,*fixtures]},
-                corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest(),
-                scope='Finite transcript inputs plus 1566 fixture word payloads (not full stdout replay): exact line/word identity, text bytes, times/confidence, grouping, speaker fixes/numbers, overlap, edits, translation provenance, suppression, reload/reset and explicit display delivery. No wall-clock scheduling, UI pixels, translation generation or archive serialization.')
-    keys=('cases','snapshots','fixtureWords','sources','corpusSHA256','resultSHA256')
-    if args.write_reference: REFERENCE.write_text(json.dumps({k:report[k] for k in keys},indent=2)+'\n')
-    reference=json.loads(REFERENCE.read_text())
-    for key in keys: assert reference[key]==report[key],f'Transcript store reference differs: {key}'
-    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+    (OUT/'rust.json').write_text(json.dumps(rust,ensure_ascii=False),encoding='utf-8')
+    report=dict(cases=len(cases),snapshots=sum(map(len,rust)),fixtureWords=fixture_words,
+                corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest())
+    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
+    print(json.dumps(report,indent=2))
 
 if __name__=='__main__': main()

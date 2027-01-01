@@ -4,40 +4,38 @@ The repeatable path to build a local `Madi.app`, and the smoke checklist a relea
 candidate must pass before distribution. All scripts live in `apps/macos/scripts/`
 and resolve the repo root from their own location, so they run from anywhere.
 
-Product identity (from `apps/macos/Sovereign/Info.plist`): name **Madi**, bundle id
+Product identity (set by `apps/desktop/scripts/make_release_app.sh`): name **Madi**, bundle id
 **`com.companyjupiter.madi`**, executable **Madi**.
 
 ---
 
 ## 1. Local build (unsigned / ad-hoc)
 
-No Xcode project — the app is built entirely with `swiftc`.
-
 ```sh
-apps/macos/scripts/make_app.sh [outdir]     # default → apps/macos/build/Madi.app
-SEED_MODEL=1 apps/macos/scripts/make_app.sh  # also symlink the repo Q8 model into App Support
-MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh  # source-only bundle
+apps/macos/scripts/fetch_runtime_assets.sh   # once
+MADI_VERSION="$(cat VERSION)" MADI_BUILD=1 apps/desktop/scripts/make_release_app.sh out   # → out/Madi.app
 ```
 
-`make_app.sh` will build the engine first if `engine/metal/out/transcribe` is
-missing (`build_engine.sh`, needs Zig 0.17.1 + `xcrun metal`), then compile the
-retired SwiftUI app's sources, assemble the bundle, and **ad-hoc** codesign it for local dev.
-The source-only mode omits the two source-unavailable translation runners and
-their license file. Release builds explicitly require the pair.
+This builds the speech engine from source (Zig 0.17.1 + `xcrun metal`), builds the
+Tauri app, adds Sparkle, and **ad-hoc** codesigns the result for local use. Put
+`MADI_BUNDLE_TRANSLATE_ENGINES=0` in front for a source-only bundle: it omits the two
+source-unavailable translation runners and their license file. Release builds
+require the pair.
 
 Canonical bundle layout it produces:
 
 ```
 Madi.app/Contents/
   MacOS/Madi                     # the app
+  MacOS/madi-audio-decode        # opens audio and video files (crates/madi-platform/native)
   MacOS/transcribe               # Zig/Metal speech engine
   MacOS/translate-engine-4b      # quality-profile LLM runner (prebuilt, engine/prebuilt/)
   MacOS/translate-engine-2b      # 8 GB realtime-profile LLM runner (prebuilt, engine/prebuilt/)
   Resources/LICENSE, NOTICE, THIRD_PARTY_LICENSES.md, TRANSLATE_ENGINE_LICENSE.md
   Resources/whisper.metallib     # sealed by the bundle signature
   Resources/assets-small/*.bin   # the 7 files the engine opens at runtime
-  Resources/manual/index.html    # offline user manual (Help menu)
-  Info.plist, AppIcon.icns, logo, *.svg
+  Frameworks/Sparkle.framework   # in-app updates
+  Info.plist, Resources/AppIcon.icns
 ```
 
 The large `model.safetensors` (speech) and the optional translate GGUF are **not**
@@ -47,15 +45,14 @@ bundled — they download on first run / on demand into Application Support.
 
 | asset | size | policy |
 |---|---|---|
-| engine + metallib + 7 `.bin` assets | small | **bundled** (`assemble_bundle.sh` / `make_app.sh`, same 7-file list) |
-| `translate-engine-{4b,2b}` (DNA3 runners) | ~1.5 MB each | **bundled in product releases** from `engine/prebuilt/` — separately licensed binaries built from the private `sovereignLLM` project, SHA-256 checked against `engine/prebuilt/SHA256SUMS`; omitted when `MADI_BUNDLE_TRANSLATE_ENGINES=0` |
-| `model.q8.safetensors` (speech) | ~830 MB | **downloaded** first run, SHA-256 verified (`ModelDownloader`) |
-| `DNA3.0-2B…gguf` (8 GB LLM) | ~1.3 GB | **downloaded** on demand, SHA-256 verified (`TranslateModelDownloader`) |
-| `DNA3.0-4B…gguf` (16 GB+ LLM) | ~2.8 GB | **downloaded** on demand, SHA-256 verified (`TranslateModelDownloader`) |
+| engine + metallib + 7 `.bin` assets | small | **bundled** (`scripts/prepare_desktop_runtime.mjs`, pinned in `design/parity/runtime-assets-reference.json`) |
+| `translate-engine-{4b,2b}` (DNA3 runners) | ~1.5 MB each | **bundled in product releases** from `engine/prebuilt/` — separately licensed binaries built from the private `sovereignLLM` project, SHA-256 checked against `engine/prebuilt/MANIFEST.json`; omitted when `MADI_BUNDLE_TRANSLATE_ENGINES=0` |
+| `model.q8.safetensors` (speech) | ~830 MB | **downloaded** first run, SHA-256 verified |
+| `DNA3.0-2B…gguf` (8 GB LLM) | ~1.3 GB | **downloaded** on demand, SHA-256 verified |
+| `DNA3.0-4B…gguf` (16 GB+ LLM) | ~2.8 GB | **downloaded** on demand, SHA-256 verified |
 
-Bundled `.bin` list is kept in sync between `make_app.sh` (`ASSETS[]`) and
-`assemble_bundle.sh` (`SMALL[]`) — both are the files `transcribe.zig` opens via
-`bpe_dir`. Weights/tokenizer JSON are `@embedFile`'d into the engine, not bundled.
+The seven `.bin` files are the ones `transcribe.zig` opens at runtime.
+Weights/tokenizer JSON are `@embedFile`'d into the engine, not bundled.
 
 ## 2. Developer ID sign + notarize (distribution)
 
@@ -111,12 +108,12 @@ Uses `create-dmg` if installed, else `hdiutil`. Staples the DMG too.
 
 ## Local S3 release (canonical path)
 
-From 1.0.0 this CLI builds the Tauri application in `apps/desktop`; 0.x still
-builds the Swift application. `plan` reports which one as `app`. The checked-in
+This CLI builds the Tauri application in `apps/desktop`. It refuses 0.x: that was the
+retired SwiftUI app, and its source is at its release tags. The checked-in
 Tauri configuration remains the isolated parity harness:
 `apps/desktop/scripts/make_release_app.sh` derives the product name, bundle
 identifier and version, and is the only supported way to build the product.
-There is no offline or prerelease variant for 1.0.0 and later.
+There is no offline or prerelease variant.
 
 1.0.0 introduces a new Sparkle key because the one that signed 0.4.1 and earlier
 is lost. Those apps cannot install an update in place. The feed marks every
@@ -145,12 +142,12 @@ Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts
 the exact subcommands below:
 
 ```sh
-apps/macos/scripts/madi_release.sh plan 0.1.0 --json
-apps/macos/scripts/madi_release.sh build 0.1.0 --json
-apps/macos/scripts/madi_release.sh upload 0.1.0 --json
-apps/macos/scripts/madi_release.sh publish 0.1.0 --json
-apps/macos/scripts/madi_release.sh promote-github 0.1.0 --json
-apps/macos/scripts/madi_release.sh prune 0.1.0 --dry-run --json
+apps/macos/scripts/madi_release.sh plan 1.1.0 --json
+apps/macos/scripts/madi_release.sh build 1.1.0 --json
+apps/macos/scripts/madi_release.sh upload 1.1.0 --json
+apps/macos/scripts/madi_release.sh publish 1.1.0 --json
+apps/macos/scripts/madi_release.sh promote-github 1.1.0 --json
+apps/macos/scripts/madi_release.sh prune 1.1.0 --dry-run --json
 ```
 
 `plan` is read-only. `build` creates or reuses local artifacts. `upload`
@@ -187,16 +184,16 @@ The S3 work lives in `apps/macos/scripts/prune_s3_releases.sh`
 default = `build`, `--upload` = `upload`, `--publish-local` = `publish`, and
 `--publish` = `promote-github`.
 
-The CLI accepts `--offline`, `--skip-tests`, `--beta-expiry YYYY-MM-DD`, and
+The CLI accepts `--skip-tests`, `--beta-expiry YYYY-MM-DD`, and
 `--json`. `--json` makes the command emit a single JSON object; all other logs
 go to stderr. Build output lives under `build/local-release/<version>/`, and
 the manifest is written to `build/local-release/<version>/manifest.json`.
 
-The build flow validates shell files, runs the S3 publisher tests and Swift
-tests, builds and checks the app bundle, creates lowercase
+The build flow validates shell files, runs the release script tests and the
+Rust and interface tests, builds and checks the app bundle, creates lowercase
 `madi-<version>-arm64.dmg` artifacts, and writes `SHA256SUMS.txt`. The script
 records the current git SHA and dirty state in the manifest and reuses existing
-artifacts only when the version, git SHA, offline flag, and checksums still
+artifacts only when the version, git SHA and checksums still
 match. A dirty working tree forces a rebuild.
 
 Local uploads use the credentials already available to the AWS CLI
@@ -213,8 +210,7 @@ MADI_DOWNLOAD_BASE_URL=https://madi.devart.tv
 The script always refreshes and verifies the seven runtime assets from the
 pinned `runtime-assets/v1` archive before a new build. Set both
 `MADI_RELEASE_ASSETS_URL` and `MADI_RELEASE_ASSETS_SHA256` only when
-intentionally moving to a different immutable archive. An offline build
-downloads and verifies the Q8 speech model only when it is not already present.
+intentionally moving to a different immutable archive.
 
 The engine build pins the app and transcription engine to the declared macOS
 14.0 minimum, independent of the macOS/Xcode version on the build machine.
@@ -225,9 +221,8 @@ host-runner defaults from leaking into customer binaries.
 Completed artifacts are retained. If an S3 or metadata update fails, rerun the
 same command. `build` and `upload` reuse matching artifacts when the manifest is
 still valid. `publish` keeps the lower-case S3 naming convention and refuses to
-overwrite an existing version with different bytes. When reusing a standard-only
-release root, the CLI prunes any stale offline DMG before upload so a previous
-offline build cannot leak into a later standard release. GitHub promotion
+overwrite an existing version with different bytes. When reusing a
+release root, the CLI removes any other DMG before upload. GitHub promotion
 remains available only as the legacy `promote-github` path.
 
 The in-app updater reads `channels/<MADIChannel>/latest.json` through CloudFront,
@@ -236,11 +231,11 @@ requires the schema-1 channel/version contract, pins DMG URLs to
 SHA-256 before opening a downloaded image. GitHub remains the human-facing
 release/support page, not the binary update feed.
 
-Madi also ships Sparkle 2 for one-click self-update. `make_app.sh` fetches the
-pinned Sparkle binary distribution, links `Sparkle.framework`, embeds
+Madi also ships Sparkle 2 for one-click self-update. `make_release_app.sh` fetches the
+pinned Sparkle binary distribution, embeds
 `SUFeedURL=https://madi.devart.tv/channels/<channel>/appcast.xml`, and copies the
-framework into `Contents/Frameworks`. `SUPublicEDKey` is already pinned in the
-source plist; override it with `SPARKLE_PUBLIC_ED_KEY` only for tests; never
+framework into `Contents/Frameworks`. `SUPublicEDKey` comes from
+`apps/macos/scripts/sparkle-public-key`; override it with `SPARKLE_PUBLIC_ED_KEY` only for tests; never
 rotate the Sparkle EdDSA key. During publish, `publish_s3_release.sh` writes
 and uploads `channels/<channel>/appcast.xml`; pass `SPARKLE_PRIVATE_KEY_FILE` or
 `SPARKLE_PRIVATE_KEY` so `sign_update` can add `sparkle:edSignature`. Set
@@ -309,9 +304,9 @@ its release and tag had already been deleted on 2026-07-19.
 Build a fresh bundle, then verify each item on a clean machine / clean App Support.
 
 **Pre-flight (automated)**
-- [ ] `cd apps/macos && swift test` — core suite green (this is the CI release gate).
+- [ ] `cargo test --locked --workspace` and `npm --prefix apps/desktop run test:ui` are green.
 - [ ] `bash -n apps/macos/scripts/*.sh` — all packaging scripts parse.
-- [ ] `make_app.sh` completes and prints `✅`; translation-enabled bundles have `MacOS/{Madi,transcribe,translate-engine-2b,translate-engine-4b}` and `Resources/assets-small/` with 7 `.bin` files.
+- [ ] `madi_release.sh build <version>` completes and prints `✅`; it runs `verify_release_bundle.sh` on the app.
 
 **First launch (clean App Support: no `~/Library/Application Support/Madi/`)**
 - [ ] App launches; **model setup gate** appears before any recording control is usable.
@@ -343,76 +338,22 @@ See [DEMO.md](DEMO.md) for a reproducible transcript/export proof to attach to a
 
 ---
 
-## GitHub Actions release definitions (manual until notarized)
+## Runtime assets and storage
 
-Two release workflows are maintained:
-
-| workflow | current state | purpose |
-|---|---|---|
-| `.github/workflows/release-macos-free.yml` | manual only | Free-account build: ad-hoc signed, explicitly unnotarized DMG |
-| `.github/workflows/release-macos-paid.yml.disabled` | disabled | Developer ID signing, notarization, stapled DMG |
-
-Both paths run tests, build the engine/app, validate the bundle, create DMGs and
-checksums, attach them to a GitHub Release, and update the Homebrew Cask after a
-published stable release. Both paths use the customer-facing
-`madi-<version>-arm64.dmg` filename convention; the free build remains clearly
-marked as unnotarized in the GitHub Release title and notes. They use the
-standard `macos-26` Apple-silicon runner rather than a billable larger runner.
-
-After Developer ID and notarization credentials are ready, switch workflows:
-
-```sh
-mv .github/workflows/release-macos-free.yml \
-   .github/workflows/release-macos-free.yml.disabled
-mv .github/workflows/release-macos-paid.yml.disabled \
-   .github/workflows/release-macos-paid.yml
-```
-
-The free workflow intentionally has no PR or tag trigger. It may be invoked
-manually through **Actions → Release macOS (free account) → Run workflow**
-only when an explicitly unnotarized artifact is wanted. The release CLI above
-remains the source of truth; keep the free workflow disabled once the paid,
-notarized workflow is enabled so a tag cannot publish two competing builds.
-
-The runtime archive is a versioned build dependency created before an app release,
-not an output of that same app build. Its URL and digest are public metadata, so
-configure them as **GitHub Actions repository variables**, not secrets:
-
-| repository variable | value |
-|---|---|
-| `MADI_RELEASE_ASSETS_URL` | HTTPS URL of the pinned small-assets tarball |
-| `MADI_RELEASE_ASSETS_SHA256` | SHA-256 of that tarball |
-
-Path: **Settings → Secrets and variables → Actions → Variables**.
-
-Add a fine-grained `HOMEBREW_TAP_TOKEN` Actions secret with **Contents: Read and
-write** access to `companyjupiter/homebrew-tap`. Published stable releases use it
-to update `Casks/madi.rb`; drafts, beta releases and release candidates do not
-change the tap. The workflow uploads the DMG and `SHA256SUMS.txt` to the GitHub
-Release before publishing it, so the Cask never points at a missing asset.
-
-For the paid workflow, create a GitHub environment named `release`, restrict it to
-the release branch or tags, and add all Developer ID/notarization secrets:
-
-| secret | value |
-|---|---|
-| `MACOS_SIGN_ID` | `Developer ID Application: … (TEAMID)` identity |
-| `MACOS_CERTIFICATE_P12_BASE64` | base64-encoded Developer ID `.p12` |
-| `MACOS_CERTIFICATE_PASSWORD` | password of that `.p12` |
-| `APPLE_NOTARY_KEY_ID` | App Store Connect API key ID |
-| `APPLE_NOTARY_ISSUER_ID` | App Store Connect API issuer ID |
-| `APPLE_NOTARY_KEY_P8_BASE64` | base64-encoded `AuthKey_….p8` |
+App releases are built and published from a release Mac with the CLI above. No GitHub
+workflow builds a release. One workflow, `.github/workflows/publish-runtime-assets.yml`,
+publishes the small-assets archive that every build downloads. It is run by hand.
 
 Translation is bundled only as a complete engine pair. The pair is committed in
 `engine/prebuilt/` (binaries only — the source lives in the private `sovereignLLM`
 project; `apps/macos/scripts/update_translate_engines.sh` refreshes the folder and
 its `SHA256SUMS` / `MANIFEST.json`), so local and CI builds need no configuration.
-`MADI_TRANSLATE_ENGINE_{2B,4B}_{URL,SHA256}` remain as an override that downloads a
-different pair; the legacy unsuffixed URL/SHA pair is a 4B fallback, and an override
-must still supply both engines.
 
-Create the small-assets archive once from a validated engine workspace, upload it
-to versioned immutable storage, and record its digest in the environment secret:
+After a published stable release, `apps/macos/scripts/update_homebrew_cask.sh` writes the
+new version and checksum into a checkout of `companyjupiter/homebrew-tap`
+(`Casks/madi.rb`). Beta releases and release candidates do not change the tap.
+
+To move to a different archive, create it from a validated engine workspace:
 
 ```sh
 tar -czf madi-runtime-assets-v1.tar.gz -C engine/metal/assets \
@@ -421,16 +362,11 @@ tar -czf madi-runtime-assets-v1.tar.gz -C engine/metal/assets \
 shasum -a 256 madi-runtime-assets-v1.tar.gz
 ```
 
-The workflow refuses to build if the archive hash is wrong, any runtime asset is
-missing, the bundle version is wrong, or either executable is not arm64. Release
-metadata is injected into the built bundle, so CI never edits the tracked
-`Info.plist`.
-
 ### S3 binary storage
 
 DMGs are stored only in S3. GitHub Releases are optional legacy metadata and
-S3 download links, not duplicate binary attachments. Configure these repository
-variables for both workflows:
+S3 download links, not duplicate binary attachments. The runtime-assets workflow reads
+these repository variables:
 
 | repository variable | example |
 |---|---|
@@ -448,19 +384,17 @@ s3://devart-teamjupiter-downloads-artdapne2/madi/
   releases/index.json
   releases/0.9.1/
     madi-0.9.1-arm64.dmg
-    madi-0.9.1-offline-arm64.dmg
     SHA256SUMS.txt
     release.json
   channels/beta/latest.json
   channels/stable/latest.json
 ```
 
-Version paths are immutable: CI stores each object's SHA-256 in S3 metadata and
-refuses to overwrite an existing key with different bytes. When `publish` is
-enabled, the workflow uploads all versioned objects first and updates the small
-channel `latest.json` and `releases/index.json` documents afterward. Draft runs
-with `publish=false` upload versioned artifacts but do not expose them in either
-mutable document.
+Version paths are immutable: the publisher stores each object's SHA-256 in S3 metadata and
+refuses to overwrite an existing key with different bytes. `publish` uploads all
+versioned objects first and updates the small channel `latest.json` and
+`releases/index.json` documents afterward. `upload` stores the versioned artifacts
+without exposing them in either mutable document.
 
 `releases/index.json` is the download site's source of truth. The publisher adds
 the standard `macos-arm64` DMG with its object key, SHA-256, byte size, and first

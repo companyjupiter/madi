@@ -49,7 +49,6 @@ same source-pinned result and both jobs preserve their reports in CI.
 
 ```sh
 python3 scripts/check_coverage_parity.py
-python3 scripts/check_coverage_parity.py --rust-only
 cargo test --locked -p madi-platform coverage_
 ```
 

@@ -10,9 +10,9 @@
 #   APP_PW    app-specific password  (or set NOTARY_PROFILE for a stored profile)
 #   NOTARY_KEY, NOTARY_KEY_ID, NOTARY_ISSUER  App Store Connect API key triplet
 set -euo pipefail
-APP="${1:?usage: sign_notarize.sh <path/to/Sovereign.app>}"
+APP="${1:?usage: sign_notarize.sh <path/to/Madi.app>}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENT="${SIGN_ENTITLEMENTS:-$HERE/../Sovereign/Sovereign.entitlements}"
+ENT="$HERE/../../desktop/src-tauri/Capture.entitlements"
 : "${SIGN_ID:?set SIGN_ID}"
 
 echo "[1/4] sign embedded executables (inner first)"
@@ -25,12 +25,8 @@ while IFS= read -r -d '' exe; do
   codesign --force --options runtime --timestamp \
     --entitlements "$ENT" --sign "$SIGN_ID" "$exe"
 done < <(find "$APP/Contents/MacOS" -type f -perm -111 -print0)
-# metallib lives in Resources/ (make_app.sh) or MacOS/ (assemble_bundle.sh);
-# sign whichever exists. In Resources/ the outer bundle signature already seals
-# it — signing here is harmless and keeps --strict happy for the MacOS/ layout.
-for mlib in "$APP/Contents/Resources/whisper.metallib" "$APP/Contents/MacOS/whisper.metallib"; do
-  [ -f "$mlib" ] && codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$mlib"
-done
+codesign --force --options runtime --timestamp --sign "$SIGN_ID" \
+  "$APP/Contents/Resources/whisper.metallib"
 if [ -d "$APP/Contents/Frameworks/Sparkle.framework" ]; then
   SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
   [ -d "$SPARKLE/Versions/B/XPCServices/Downloader.xpc" ] \

@@ -51,7 +51,6 @@ against the same source-pinned reference; source checkout rules retain LF bytes.
 
 ```sh
 python3 scripts/check_pipeline_status_parity.py
-python3 scripts/check_pipeline_status_parity.py --rust-only
 ```
 
 Native workflow regressions exercise held translation through done/edit/reset,

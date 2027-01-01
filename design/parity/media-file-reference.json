@@ -1,0 +1,18 @@
+{
+  "cases": 39,
+  "acceptedExtensions": [
+    "",
+    ".WAV",
+    ".aac",
+    ".aiff",
+    ".avi",
+    ".flac",
+    ".m4a",
+    ".mov",
+    ".mp3",
+    ".mp4",
+    ".mpeg",
+    ".wav"
+  ],
+  "resultSHA256": "44967f9e546da60c67dc44fbbcb0999d2a3fced6b8f314a74ca6e7cb3cb73140"
+}

@@ -64,10 +64,9 @@ when a line changed (`content_revision`), and the graph once per recorded second
 Swift does. While paused the graph also follows line changes, because the clock
 stands still.
 
-All gates pin source/fixture/corpus/result hashes in `design/parity`. Windows
-runs `--rust-only` against those live-Swift-generated references; that is not a
-live Swift run on Windows. CI retains reports and normalizes source fixture
-line endings. Regenerating a reference requires a successful live comparison.
+All gates pin source/fixture/corpus/result hashes in `design/parity`. macOS
+and Windows run against those references. CI retains reports and normalizes source
+fixture line endings.
 
 ## Native execution evidence
 

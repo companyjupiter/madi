@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Word identity, display and commit comparison against original WordMerger.swift."""
+"""Check how words are merged, displayed and committed (pinned from the retired Swift app).
+
+Word inputs only: no transcript grouping or UI.
+"""
 import argparse
 import hashlib
 import itertools
@@ -9,11 +12,11 @@ from pathlib import Path
 import subprocess
 import uuid
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/word-merger-parity'
 REFERENCE = ROOT / 'design/parity/word-merger-reference.json'
-STORE = ROOT / 'apps/macos/Sovereign/Transcript/TranscriptStore.swift'
-MERGER = ROOT / 'apps/macos/Sovereign/Transcript/WordMerger.swift'
 
 def word(t0, t1, text, conf=1.0, inspect=True):
     return dict(op='word', word=dict(t0=t0, t1=t1, text=text, conf=conf), inspect=inspect)
@@ -43,8 +46,7 @@ def corpus():
         steps=[word(i*.3, i*.3+.25, text) for i in range(15)] + [dict(op='finish')]
         case('normalized-phrase-'+text, steps)
     fixture_words=0
-    fixtures=sorted((ROOT / 'web/fixtures').glob('*.events.jsonl'))
-    for path in fixtures:
+    for path in sorted((ROOT / 'web/fixtures').glob('*.events.jsonl')):
         steps=[]
         for raw in path.read_text(encoding='utf-8').splitlines():
             value=json.loads(raw)
@@ -53,43 +55,22 @@ def corpus():
                 steps.append(word(value['t0'], value['t1'], value['text'], value.get('conf',1), inspect=len(steps)%16==0))
             # Fixture `seg` rows are metadata, not WordSectionBegin markers.
         steps.append(dict(op='finish')); case(path.name, steps)
-    return cases, fixtures, fixture_words
+    return cases, fixture_words
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only',action='store_true');parser.add_argument('--write-reference',action='store_true')
+    parser.add_argument('--write-reference',action='store_true')
     args=parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('A reference requires live Swift')
     OUT.mkdir(parents=True,exist_ok=True)
-    text=STORE.read_text(encoding='utf-8')
-    original_word=text[text.index('struct Word:'):text.index('\nstruct Line:')]
-    source=OUT/'OriginalWord.swift';source.write_text('import Foundation\n'+original_word,encoding='utf-8')
-    swift=OUT/'swift-word-merger'
-    if not args.rust_only:
-        subprocess.run(['swiftc','-parse-as-library',str(source),str(MERGER),str(ROOT/'tests/parity/WordMergerOracle.swift'),'-o',str(swift)],check=True)
     subprocess.run(['cargo','build','--locked','-p','madi-platform','--example','word_merger_oracle'],cwd=ROOT,check=True)
-    cases,fixtures,fixture_words=corpus();payload=json.dumps(cases,ensure_ascii=False,sort_keys=True).encode()
+    cases,fixture_words=corpus();payload=json.dumps(cases,ensure_ascii=False,sort_keys=True).encode()
     suffix='.exe' if os.name=='nt' else ''
     rust=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples'/('word_merger_oracle'+suffix))],input=payload))
-    if not args.rust_only:
-        expected=json.loads(subprocess.check_output([str(swift)],input=payload))
-        if rust!=expected:
-            for case,a,b in zip(cases,expected,rust):
-                if a!=b:
-                    report=dict(case=case,swift=a,rust=b)
-                    (OUT/'mismatch.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-                    raise SystemExit('Word merger mismatch: '+case['name']+'; see out/word-merger-parity/mismatch.json')
-            raise SystemExit('Word merger result count mismatch')
-    report=dict(schemaVersion=1,status='passed',cases=len(cases),snapshots=sum(map(len,rust)),fixtureWords=fixture_words,
-                swiftComparison='not-run' if args.rust_only else 'live-unmodified-merger-and-word-source',
-                sources={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in [STORE,MERGER,*fixtures]},
-                corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest(),
-                scope='Finite word inputs: committed/display/suffix/since snapshots, exact times/confidence/text/UUID identity, held word, watermark and duplicate counters; not full transcript grouping or UI')
-    keys=('cases','snapshots','fixtureWords','sources','corpusSHA256','resultSHA256')
-    if args.write_reference: REFERENCE.write_text(json.dumps({k:report[k] for k in keys},indent=2)+'\n')
-    reference=json.loads(REFERENCE.read_text())
-    for key in keys: assert reference[key]==report[key],f'Word merger reference differs: {key}'
-    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+    (OUT/'rust.json').write_text(json.dumps(rust,ensure_ascii=False),encoding='utf-8')
+    report=dict(cases=len(cases),snapshots=sum(map(len,rust)),fixtureWords=fixture_words,
+                corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest())
+    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
     print(json.dumps(report,indent=2))
 
 if __name__=='__main__': main()

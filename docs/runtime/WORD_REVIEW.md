@@ -44,7 +44,6 @@ The oracle excludes SwiftUI observation scheduling, actual audio and visual UI.
 
 ```sh
 python3 scripts/check_review_parity.py
-python3 scripts/check_review_parity.py --rust-only
 ```
 
 Workflow regressions cover threshold refresh without new transcription, immediate

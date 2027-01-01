@@ -278,13 +278,12 @@ printf 'unsupported fake gh invocation: %s\n' "$*" >&2
 exit 2
 SH
 
-cat > "$FAKE_BIN/swift" <<'SH'
+cat > "$FAKE_BIN/cargo" <<'SH'
 #!/usr/bin/env bash
 exit 0
 SH
 
-cp "$FAKE_BIN/swift" "$FAKE_BIN/cargo"
-cp "$FAKE_BIN/swift" "$FAKE_BIN/npm"
+cp "$FAKE_BIN/cargo" "$FAKE_BIN/npm"
 
 cat > "$FAKE_BIN/curl" <<'SH'
 #!/usr/bin/env bash
@@ -358,12 +357,7 @@ jq -e '.version == "1.2.3" and .channel == "stable"' "$WORK/stdout" >/dev/null \
 [ -s "$WORK/stderr" ] && die "plan --json should keep stderr empty on success"
 pass
 
-[ "$(json_field "$WORK/stdout" '.app')" = desktop ] || die "1.x should build the desktop app"
-pass
-expect_ok "plan 0.x should succeed" run_cli plan 0.4.1 --json
-[ "$(json_field "$WORK/stdout" '.app')" = swift ] || die "0.x should build the Swift app"
-pass
-expect_fail "desktop builds have no offline variant" run_cli build 1.2.3 --offline --skip-tests --json
+expect_fail "0.x is the retired app" run_cli plan 0.4.1 --json
 
 expect_ok "plan beta semver should map channel=beta" run_cli plan 1.2.3-beta.1 --json
 [ "$(json_field "$WORK/stdout" '.channel')" = "beta" ] || die "beta prerelease should map to beta channel"
@@ -402,7 +396,7 @@ pass
 expect_fail "invalid semver should be rejected" run_cli plan 1.2 --json
 expect_fail "unknown subcommand should be rejected" run_cli nonsense 1.2.3 --json
 expect_fail "invalid beta expiry should be rejected" run_cli plan 1.2.3 --beta-expiry tomorrow --json
-expect_fail "promote-github must reject offline flag" run_cli promote-github 1.2.3 --offline --json
+expect_fail "the removed offline flag should be rejected" run_cli plan 1.2.3 --offline --json
 
 rm -rf "$TEST_RELEASE_ROOT"
 mkdir -p "$TEST_RELEASE_ROOT"
@@ -426,7 +420,6 @@ jq -n \
       assetsUrl: $assets_url,
       assetsSha256: $assets_sha256,
       betaExpiry: "2026-12-01",
-      includeOffline: false,
       signing: "adhoc",
       artifacts: [
         {name: ("madi-" + $version + "-arm64.dmg")}
@@ -501,7 +494,7 @@ expect_ok "upload should prune stale offline artifacts from a reused standard re
   run_cli upload "$TEST_RELEASE_VERSION" --skip-tests --json
 [ ! -f "$TEST_RELEASE_ROOT/madi-$TEST_RELEASE_VERSION-offline-arm64.dmg" ] \
   || die "upload should remove stale offline dmg before publishing"
-jq -e '.includeOffline == false and (.artifacts | length == 1)' "$WORK/stdout" >/dev/null \
+jq -e '.artifacts | length == 1' "$WORK/stdout" >/dev/null \
   || die "upload manifest should stay standard-only after pruning stale offline artifacts"
 if grep -q "madi-$TEST_RELEASE_VERSION-offline-arm64.dmg" "$MOCK_AWS_LOG"; then
   die "upload should not send a stale offline dmg to fake S3"

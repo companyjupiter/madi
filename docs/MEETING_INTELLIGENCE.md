@@ -1,5 +1,9 @@
 # On-device meeting intelligence (summary + action items)
 
+> **Retired app.** This describes the SwiftUI app that Madi 1.0.0 replaced. Its source is in
+> git history at `be03c97`, not in the tree. Use it as background only: new work goes in
+> Rust and TypeScript ([where code goes](../CONTRIBUTING.md#where-code-goes)).
+
 The product moat: whisper.cpp is ASR-only; cloud meeting tools (Otter, Fireflies,
 Granola) summarize but **upload your meeting to a server**. Sovereign runs the
 summary on the **same bundled DNA3.0-4B local LLM** used for translation — the

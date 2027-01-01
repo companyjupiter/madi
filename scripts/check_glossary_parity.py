@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare glossary restoration/mutations with unchanged shipping Swift sources."""
+"""Check glossary restoration, mutations and display order against results pinned from the retired Swift app.
+
+Storage only: no matcher, learning integration or Settings UI. On macOS the
+bridge that reads the old preferences must restore the same glossaries.
+"""
 import argparse
 import hashlib
 import json
@@ -8,11 +12,11 @@ import platform
 import random
 import subprocess
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/glossary-parity'
 REFERENCE = ROOT / 'design/parity/glossary-reference.json'
-STORE = ROOT / 'apps/macos/Sovereign/Transcript/GlossaryStore.swift'
-VIEW = ROOT / 'apps/macos/Sovereign/UI/GlossarySettingsView.swift'
 
 
 def canonical(value):
@@ -50,7 +54,7 @@ def corpus():
     values.append(json.dumps(dict(schemaVersion=2, entries={'회의록': dict(wrong='회의록', right='회의실', hits=2), '오픈소스': dict(wrong='오픈소스', right='오픈쏘스', hits=4)})))
     for number in ['-9223372036854775809', '-9223372036854775808', '9223372036854775806', '9223372036854775807', '9223372036854775808', '-9223372036854775809.0', '-9223372036854775808.0', '9223372036854775807.0', '-9.223372036854775809e18', '1e3', '-1e3', '1e100', '-1e100', '1.0000000000000001']:
         values.append('{"schemaVersion":2,"minHits":' + number + '}')
-    # Avoid learning into Int.max: Swift traps there; the Rust owner rejects it.
+    # Avoid learning into Int.max: the glossary rejects it.
     cases = [dict(raw=raw, operations=operations if '92233720368547758' not in (raw or '') else [], queries=queries) for raw in values]
     rng = random.Random(527195)
     words = ['회의록', '오픈소스', 'éclair', 'e\u0301clair', '가나다', '가나다', 'Alpha', 'Ωμέγα', '👩‍💻개발', '']
@@ -70,11 +74,8 @@ def corpus():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only', action='store_true')
     parser.add_argument('--write-reference', action='store_true')
     args = parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Reference requires live Swift')
-    if not args.rust_only and platform.system() != 'Darwin': parser.error('Live Swift requires macOS')
     OUT.mkdir(parents=True, exist_ok=True)
     cases = corpus()
     payload = canonical(cases)
@@ -82,32 +83,14 @@ def main():
     executable = ROOT / 'target/debug/examples' / ('glossary_oracle.exe' if platform.system() == 'Windows' else 'glossary_oracle')
     rust = json.loads(subprocess.check_output([str(executable)], input=payload, cwd=ROOT))
     (OUT / 'rust.json').write_bytes(canonical(rust))
-    if not args.rust_only:
-        # The Settings row order is compiled from its original computed property.
-        body = VIEW.read_text().split('private var entries: [GlossaryEntry] {', 1)[1].split('private var totalCount:', 1)[0]
-        body = body.rsplit('}', 1)[0].replace('session.glossary.entries', 'entries')
-        extension = OUT / 'GlossaryDisplay.swift'
-        extension.write_text('extension Glossary { var parityDisplayEntries: [GlossaryEntry] {' + body + '} }\n')
-        oracle = OUT / 'swift-oracle'
-        subprocess.run(['swiftc', str(STORE), str(extension), str(ROOT / 'tests/parity/GlossaryOracle.swift'), '-o', str(oracle)], check=True)
-        swift = json.loads(subprocess.check_output([str(oracle)], input=payload))
-        (OUT / 'swift.json').write_bytes(canonical(swift))
-        for index, (expected, actual) in enumerate(zip(swift, rust, strict=True)):
-            assert expected == actual, f'Glossary mismatch case {index}: inspect out/glossary-parity/{{swift,rust}}.json'
+    if platform.system() == 'Darwin':
         subprocess.run(['cargo', 'build', '--locked', '-p', 'madi-platform', '--example', 'glossary_bridge'], cwd=ROOT, check=True)
         native = json.loads(subprocess.check_output([str(ROOT / 'target/debug/examples/glossary_bridge')], input=canonical([case['raw'] for case in cases]), cwd=ROOT))
-        assert native == [case['states'][0]['stored'] for case in swift], 'Native Foundation glossary restoration mismatch'
+        assert native == [case['states'][0]['stored'] for case in rust], 'Native Foundation glossary restoration mismatch'
     report = dict(cases=len(cases), states=sum(1 + len(c['operations']) for c in cases),
-                  corpusSHA256=digest(payload), resultSHA256=digest(canonical(rust)),
-                  sources={path.relative_to(ROOT).as_posix(): digest(path.read_bytes()) for path in [STORE, VIEW]})
-    if args.write_reference:
-        REFERENCE.write_text(json.dumps(report, indent=2) + '\n')
-    else:
-        assert report == json.loads(REFERENCE.read_text()), 'Pinned glossary reference changed'
-    report.update(status='passed', nativeSwiftRun=not args.rust_only,
-                  nativeFoundationBridgeRun=not args.rust_only,
-                  scope='Glossary storage, schema restoration and mutations only; no matcher, learning integration, persistent owner or Settings UI')
-    (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+                  corpusSHA256=digest(payload), resultSHA256=digest(canonical(rust)))
+    (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
 
 

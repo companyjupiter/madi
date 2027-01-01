@@ -95,7 +95,7 @@ Native overwrite dialogs themselves have not been exercised in this stage.
   aggregation, 2,017 nodes in three temporary fixtures and 57 calendar cases.
 - `check_export_parity.py`: live unchanged Exporters/EditorCuts, 610 cases,
   1,566 fixture words and 3,502 cues; exact JSON bytes in 373 deterministic-order
-  cases. Windows uses `--rust-only` against pinned source/corpus/result hashes.
+  cases.
 - Rust tests: stale scans/stats/rows/pickers, preference retention, statistics
   summary exclusion and fresh mtime, checkpoint ownership after folder/toggle
   changes, all five manual formats, latest edits, stale exports, failed writes

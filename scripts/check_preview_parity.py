@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Compare live-preview scheduling, text policy and UI progression to shipping Swift."""
+"""Check live-preview scheduling, text policy and typewriter frames against results pinned from the retired Swift app."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import random
+import re
 import subprocess
-from check_asr_config_parity import block
+
+from pinned_reference import check
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/preview-parity'
 REFERENCE = ROOT / 'design/parity/preview-reference.json'
-SWIFT = ROOT / 'apps/macos/Sovereign'
+TYPEWRITER = ROOT / 'apps/desktop/src/useShownInterim.ts'
 
 
 def encoded(value):
@@ -67,86 +68,11 @@ def cases():
     return result
 
 
-DRIVER = r'''
-@MainActor final class Typer {
-    var frames:[String]=[]
-    var shownInterim:String { didSet { if oldValue != shownInterim { frames.append(shownInterim) } } }
-    var typerTask:Task<Void,Never>? = nil
-    init(_ shown:String) { shownInterim=shown }
-    TYPEWRITER
-}
-@main enum Driver {
-    @MainActor static func main() async throws {
-        let cases=try JSONSerialization.jsonObject(with:FileHandle.standardInput.readDataToEndOfFile()) as! [[String:Any]]
-        var results:[Any]=[]
-        for c in cases {
-            switch c["kind"] as! String {
-            case "trim":
-                let text=c["text"] as! String
-                let words=(c["words"] as! [String]).map { PreviewTrim.TimedWord(t0:0,t1:0.1,text:$0) }
-                results.append(["forced":PreviewTrim.forcedPrefix(committed:c["committed"] as! [String],gate:c["gate"] as! String),"tail":PreviewTrim.visibleTail(words:words,forced:c["forced"] as! String),"counted":PreviewTrim.trimByCount(text,dropping:c["count"] as! Int),"bounded":!text.isEmpty && text.count <= 512])
-            case "gate":
-                var gate=InterimSourceGate(maxStall:c["maxStall"] as! Int,fastFirst:c["fastFirst"] as! Bool)
-                var rows:[[String:String]]=[]
-                for v in c["sequence"] as! [Any] {
-                    let shown:String
-                    if let text=v as? String {shown=gate.commit(text)} else {gate.reset();shown=""}
-                    rows.append(["shown":shown,"committed":gate.committedText])
-                }
-                results.append(rows)
-            case "scheduler":
-                let lane=PreviewEngine();var submitted:[[String:Any]]=[];var shown:[String]=[];var rows:[[String:Any]]=[]
-                lane.onWords={words,_,forced in shown.append(PreviewTrim.visibleTail(words:words,forced:forced))}
-                for op in c["operations"] as! [[String:Any]] {
-                    var consumed:Any=NSNull()
-                    switch op["op"] as! String {
-                    case "start":lane.start { url,offset in let forced="forced \(submitted.count)";submitted.append(["id":url.lastPathComponent,"offset":offset,"forced":forced]);return forced }
-                    case "stop":lane.stop()
-                    case "admit":lane.setAdmitted(op["value"] as! Bool)
-                    case "feed":lane.feed(wav:URL(fileURLWithPath:"/owned/"+(op["id"] as! String)),offset:op["offset"] as! Double)
-                    default:
-                        let event:EngineEvent
-                        switch op["event"] as! String {
-                        case "begin":event = .previewBegin
-                        case "end":event = .previewEnd
-                        case "partial":event = .previewPartial("ignored")
-                        case "word":event = .previewWord(t0:0,t1:0.1,text:op["text"] as! String)
-                        case "segment":event = .segmentEnd
-                        default:event = .flushEnd
-                        }
-                        consumed=lane.consume(event)
-                    }
-                    rows.append(["submitted":submitted,"shown":shown,"consumed":consumed])
-                }
-                results.append(rows)
-            case "dedupe":results.append(InterimDedupe.continuation(committedTail:c["tail"] as! String,hypothesis:c["hypothesis"] as! String,minAnchor:c["minAnchor"] as! Int))
-            case "typing":
-                let typer=Typer(c["shown"] as! String);typer.syncInterim(c["target"] as! String)
-                await typer.typerTask?.value
-                results.append(typer.frames)
-            default:fatalError("unknown case")
-            }
-        }
-        FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:results,options:[.sortedKeys]))
-    }
-}
-'''
-
-
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only',action='store_true')
     parser.add_argument('--write-reference',action='store_true')
     args=parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Native Swift required to write reference')
-    if not args.rust_only and platform.system()!='Darwin': parser.error('Native Swift requires macOS')
     OUT.mkdir(parents=True,exist_ok=True)
-    sources=[SWIFT/p for p in ('Engine/PreviewEngine.swift','Transcript/PreviewTrim.swift','Engine/TranslationStability.swift','Transcript/InterimDedupe.swift','UI/TranscriptView.swift','Engine/EngineProtocol.swift')]
-    source_gate=block(sources[2].read_text(encoding='utf-8'), 'struct InterimSourceGate {')
-    typing=block(sources[4].read_text(encoding='utf-8'), '    private func syncInterim(_ target: String) {').replace('private func','func',1)
-    assert 'try? await Task.sleep(nanoseconds: 24_000_000)' in typing
-    # Preserve every state transition; yield instead of sleeping between frames.
-    typing=typing.replace('try? await Task.sleep(nanoseconds: 24_000_000)', 'await Task.yield()')
     payload=encoded(cases())
     (OUT/'cases.json').write_bytes(payload)
     subprocess.run([os.environ.get('CARGO','cargo'),'build','--locked','-p','madi-core','--example','preview_oracle'],cwd=ROOT,check=True)
@@ -155,20 +81,10 @@ def main():
     frontend=json.loads(subprocess.check_output(['node',str(ROOT/'tests/parity/preview_frontend_oracle.mjs')],input=payload))
     actual=[a if c['kind'] in ('trim','gate','scheduler') else b for c,a,b in zip(cases(),rust,frontend,strict=True)]
     (OUT/'result.json').write_bytes(encoded(actual))
-    if not args.rust_only:
-        driver=OUT/'PreviewOracle.swift'
-        driver.write_text('import Foundation\n'+source_gate+'\n'+DRIVER.replace('TYPEWRITER',typing),encoding='utf-8')
-        binary=OUT/'swift-oracle'
-        subprocess.run(['xcrun','swiftc','-parse-as-library',str(driver),*[str(sources[i]) for i in (0,1,3,5)],'-o',str(binary)],check=True)
-        expected=json.loads(subprocess.check_output([str(binary)],input=payload))
-        (OUT/'swift.json').write_bytes(encoded(expected))
-        for i,(case,want,got) in enumerate(zip(cases(),expected,actual,strict=True)):
-            assert want==got,json.dumps(dict(index=i,case=case,swift=want,actual=got),ensure_ascii=False,indent=2)
-    report=dict(cases=len(cases()),corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(actual)).hexdigest(),sources={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},typewriterTickMilliseconds=24)
-    if args.write_reference: REFERENCE.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-    else: assert report==json.loads(REFERENCE.read_text(encoding='utf-8')),'Preview reference changed'
-    report.update(status='passed',nativeSwiftRun=not args.rust_only,frontendRun=True)
+    tick=re.search(r'setTimeout\(step, (\d+)\)',TYPEWRITER.read_text(encoding='utf-8'))
+    report=dict(cases=len(actual),corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(actual)).hexdigest(),typewriterTickMilliseconds=int(tick[1]))
     (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
     print(json.dumps(report,indent=2))
 
 

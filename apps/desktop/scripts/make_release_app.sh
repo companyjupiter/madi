@@ -15,13 +15,19 @@ command -v jq >/dev/null || { echo "❌ jq is required" >&2; exit 1; }
 
 # The checked-in configuration stays the isolated parity harness. Derive the
 # product from it so window and security settings cannot drift apart.
-OVERLAY="$(jq -c --arg version "$MADI_VERSION" --arg build "$MADI_BUILD" '{
+# MADI_BUNDLE_TRANSLATE_ENGINES=0 leaves out the separately licensed engines.
+OVERLAY="$(jq -c --arg version "$MADI_VERSION" --arg build "$MADI_BUILD" \
+  --arg engines "${MADI_BUNDLE_TRANSLATE_ENGINES:-1}" --slurpfile macos "$DESKTOP/src-tauri/tauri.macos.conf.json" '{
   productName: "Madi",
   mainBinaryName: "Madi",
   version: $version,
   identifier: "com.companyjupiter.madi",
   app: { windows: (.app.windows | map(if .label == "main" then .title = "Madi" else . end)) },
-  bundle: { active: true, category: "Productivity", macOS: { bundleVersion: $build } }
+  bundle: {
+    active: true, category: "Productivity", macOS: { bundleVersion: $build },
+    externalBin: ($macos[0].bundle.externalBin
+      | map(select($engines != "0" or (contains("translate-engine") | not))))
+  }
 }' "$DESKTOP/src-tauri/tauri.conf.json")"
 
 TARGET="$(cd "$ROOT" && cargo metadata --locked --no-deps --format-version 1 | jq -r .target_directory)"
@@ -34,12 +40,12 @@ mkdir -p "$OUT"
 rm -rf "$OUT/Madi.app"
 ditto "$BUILT" "$OUT/Madi.app"
 PLIST="$OUT/Madi.app/Contents/Info.plist"
-# Same updater and feed as the Swift releases. Never change the public key again:
+# Same updater and feed as the releases before 1.0.0. Never change the public key again:
 # installed copies reject a replacement that drops or changes it.
 SPARKLE_DIR="$("$ROOT/apps/macos/scripts/ensure_sparkle.sh")"
 mkdir -p "$OUT/Madi.app/Contents/Frameworks"
 ditto "$SPARKLE_DIR/Sparkle.framework" "$OUT/Madi.app/Contents/Frameworks/Sparkle.framework"
-SPARKLE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$ROOT/apps/macos/Sovereign/Info.plist")"
+SPARKLE_KEY="$(cat "$ROOT/apps/macos/scripts/sparkle-public-key")"
 CHANNEL="${MADI_CHANNEL:-stable}"
 for entry in "MADIFullVersion $MADI_VERSION" "MADIChannel $CHANNEL" "SUPublicEDKey $SPARKLE_KEY" \
   "SUFeedURL https://madi.devart.tv/channels/$CHANNEL/appcast.xml"; do

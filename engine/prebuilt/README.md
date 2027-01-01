@@ -20,12 +20,10 @@ else in Madi builds from source.
 | `translate-engine-2b` | DNA3.0-2B i1-Q4_K_M (8 GB Macs) | `SHA256SUMS` |
 | `MANIFEST.json` | provenance: sha256, size, LC_UUID, build time, the sovereignLLM commit that last touched each engine | — |
 
-`apps/macos/scripts/make_app.sh` bundles these by default and refuses a file whose
-SHA-256 does not match `SHA256SUMS`. It also copies [`LICENSE.md`](LICENSE.md) into the
+`scripts/prepare_desktop_runtime.mjs` bundles these by default and refuses a file whose
+SHA-256 does not match `MANIFEST.json`. It also copies [`LICENSE.md`](LICENSE.md) into the
 app as `Contents/Resources/TRANSLATE_ENGINE_LICENSE.md`, because that license permits
-redistribution only when its text travels with the binaries. `TRANSLATE_ENGINE_4B` / `TRANSLATE_ENGINE_2B`
-point it at other binaries (a fresh engine build, a CI download); those are not
-checked against this folder.
+redistribution only when its text travels with the binaries.
 
 Maintainers refresh the folder after rebuilding the engines:
 

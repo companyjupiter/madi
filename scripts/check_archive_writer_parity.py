@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare real-file archive writer transitions with unchanged shipping Swift."""
+"""Check real-file archive writer transitions against results pinned from the retired Swift app.
+
+Pointer/error presence, names and contents after checkpoint, reset, rename, summary and
+I/O failure. Error wording, cross-volume moves and crash durability are not compared.
+"""
 import argparse
 import hashlib
 import json
@@ -8,10 +12,10 @@ from pathlib import Path
 import random
 import subprocess
 import unicodedata
+from pinned_reference import check
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out/archive-writer-parity'
-SOURCE=ROOT/'apps/macos/Sovereign/Session/SessionArchiveWriter.swift'
 REFERENCE=ROOT/'design/parity/archive-writer-reference.json'
 
 def step(op,**args): return dict(op=op,**args)
@@ -38,12 +42,11 @@ def corpus():
         case('sequence-'+str(index),*steps)
     return cases
 
-def portable_result(result, heading_normalization=True):
+def portable_result(result):
     # macOS URL paths use filesystem decomposition. Windows retains its native
     # filename representation. Compare those names canonically across hosts,
     # including only the generated filename in a summary heading; body bytes
-    # remain exact. Live macOS also compares headings byte-for-byte. Paths are
-    # canonical in both modes because fixture setup uses different path APIs.
+    # remain exact.
     result=json.loads(json.dumps(result))
     for states in result:
         for state in states:
@@ -53,7 +56,7 @@ def portable_result(result, heading_normalization=True):
                 if value!='directory':
                     content=bytes.fromhex(value).decode('utf-8')
                     heading,sep,body=content.partition('\n\n')
-                    if heading_normalization and heading.startswith('# ') and heading.endswith(' — 회의 요약') and sep:
+                    if heading.startswith('# ') and heading.endswith(' — 회의 요약') and sep:
                         content=unicodedata.normalize('NFC',heading)+sep+body
                     value=content.encode().hex()
                 files[unicodedata.normalize('NFC',path)]=value
@@ -62,32 +65,15 @@ def portable_result(result, heading_normalization=True):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only',action='store_true');parser.add_argument('--write-reference',action='store_true')
+    parser.add_argument('--write-reference',action='store_true')
     args=parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Reference requires live Swift')
-    OUT.mkdir(parents=True,exist_ok=True);swift=OUT/'swift-archive-writer'
-    if not args.rust_only:
-        subprocess.run(['swiftc','-parse-as-library',str(SOURCE),str(ROOT/'tests/parity/ArchiveWriterOracle.swift'),'-o',str(swift)],check=True)
+    OUT.mkdir(parents=True,exist_ok=True)
     subprocess.run(['cargo','build','--locked','-p','madi-platform','--example','archive_writer_oracle'],cwd=ROOT,check=True)
     cases=corpus();payload=json.dumps(cases,sort_keys=True).encode();suffix='.exe' if os.name=='nt' else ''
-    rust=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples'/('archive_writer_oracle'+suffix))],input=payload))
-    if not args.rust_only:
-        expected=json.loads(subprocess.check_output([str(swift)],input=payload))
-        if portable_result(rust,False)!=portable_result(expected,False):
-            for case,a,b in zip(cases,portable_result(expected,False),portable_result(rust,False)):
-                if a!=b:
-                    (OUT/'mismatch.json').write_text(json.dumps(dict(case=case,swift=a,rust=b),ensure_ascii=False,indent=2),encoding='utf-8')
-                    raise SystemExit('Archive writer mismatch: '+case['name'])
-            raise SystemExit('Archive writer result count mismatch')
-    portable=portable_result(rust)
-    report=dict(schemaVersion=1,status='passed',cases=len(cases),snapshots=sum(map(len,rust)),
-                swiftComparison='not-run' if args.rust_only else 'live-unmodified-writer-source',
-                sources={SOURCE.relative_to(ROOT).as_posix():hashlib.sha256(SOURCE.read_bytes()).hexdigest()},
-                corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(portable,sort_keys=True).encode()).hexdigest(),
-                scope='Real temporary files: pointer/error presence, canonical names and contents after checkpoint, reset, rename, summary and I/O failure. Live macOS compares full file bytes exactly; portable reference additionally compares filename-derived summary headings canonically, with body bytes exact. Error wording, cross-volume moves, crash durability and native UI are not compared. Concurrent allocation is verified separately in Rust.')
-    keys=('cases','snapshots','sources','corpusSHA256','resultSHA256')
-    if args.write_reference:REFERENCE.write_text(json.dumps({key:report[key] for key in keys},indent=2)+'\n',encoding='utf-8')
-    reference=json.loads(REFERENCE.read_text(encoding='utf-8'))
-    for key in keys:assert report[key]==reference[key],f'Archive writer reference differs: {key}'
-    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps(report,indent=2))
+    result=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples'/('archive_writer_oracle'+suffix))],input=payload))
+    report=dict(cases=len(cases),snapshots=sum(map(len,result)),corpusSHA256=hashlib.sha256(payload).hexdigest(),
+                resultSHA256=hashlib.sha256(json.dumps(portable_result(result),sort_keys=True).encode()).hexdigest())
+    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
+    print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

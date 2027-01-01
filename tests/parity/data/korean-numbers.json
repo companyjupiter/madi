@@ -1,0 +1,31 @@
+{
+  "KoreanNumberFormatterTests": [
+    "천구백사십년", "1940년", "천구백육십삼 년", "1963년", "십오일", "15일", "삼십오분", "35분", "이천이십년 팔월", "2020년 8월", "팔월", "8월", "오분",
+    "5분", "천 년", "1000년", "열한시 삼십오분", "11시 35분", "오후 열한시", "오후 11시", "두시 삼십분", "2시 30분", "열두시 오분", "12시 5분",
+    "스물세 살", "23살", "아홉 명", "9명", "열아홉 명", "19명", "두 개 이상", "2개 이상", "이번", "이번", "한 번 더", "한 번 더", "이", "this",
+    "이 시기에", "이 시기에", "이 년에", "이 년에", "사고", "사고", "제일", "제일", "1만 년", "1만 년", "softCounter 없이", "softCounter 없이",
+    "소중한 일을", "소중한 일을", "방대한 시설", "방대한 시설", "낭자한 시대", "낭자한 시대", "계열 세포", "계열 세포", "일요일", "일요일", "Hello world 2024",
+    "Hello world 2024", "2020年 8月", "2020年 8月", "会议在三点", "会议在三点", "", "", "숫자 없는 평범한 문장입니다", "숫자 없는 평범한 문장입니다",
+    "1940년", "1940년", "천구백사십년 팔월 십오일에", "1940년 8월 15일에", "천구백사십", "이만삼천", "천사람", "스물세", "스물세", "이천이십년", "십오일",
+    "삼십오분", "이천이십", "이천", "십오", "삼십", "삼십오", "열한", "스물",
+    ")\n        }\n    }\n\n    func testConversionAppearsOnlyWhenTheCounterArrives() {\n        XCTAssertEqual(f(",
+    "), ", ")\n        XCTAssertEqual(f(", "), ",
+    ")   // …and only now\n    }\n\n    func testFormattingIsIdempotent() {\n        // The stable-line pass re-runs on every word ingest; a second pass over\n        // already-formatted text must be a no-op or it would churn the display.\n        let once = f(",
+    ")\n        XCTAssertEqual(f(once), once)\n        XCTAssertEqual(once, ",
+    ")\n    }\n\n    func testGrowthSequenceConvertsExactlyOnce() {\n        // Simulate the live tail growing word by word: the rendered text must\n        // never convert and then change its mind.\n        var seen: [String] = []\n        var text = ",
+    "\n        for word in [", ", ", ", ", ", ", ", ", "] {\n            text = text.isEmpty ? word : text + ",
+    " + word\n            seen.append(f(text))\n        }\n        XCTAssertEqual(seen.last, ",
+    ")\n        // The anti-churn property: once something renders as digits it stays\n        // digits — no render may take a digit run away from the one before it.\n        func digitRuns(_ s: String) -> [String] {\n            s.split(whereSeparator: { !$0.isNumber }).map(String.init)\n        }\n        for i in 1..<seen.count {\n            for run in digitRuns(seen[i - 1]) {\n                XCTAssertTrue(digitRuns(seen[i]).contains(run),\n                              ",
+    ")\n            }\n        }\n    }\n\n    /// guard 4: a counter that runs straight into a verb ending is not a counter.\n    func testGuard4_politeImperativeIsNotATime() {\n        XCTAssertEqual(KoreanNumberFormatter.format(",
+    "), ", ")\n        XCTAssertEqual(KoreanNumberFormatter.format(", "), ",
+    ")\n        XCTAssertEqual(KoreanNumberFormatter.format(", "), ",
+    ")\n        // real times keep converting: a particle or a space may follow the counter\n        XCTAssertEqual(KoreanNumberFormatter.format(",
+    "), ", ")\n        XCTAssertEqual(KoreanNumberFormatter.format(", "), ",
+    ")\n        XCTAssertEqual(KoreanNumberFormatter.format(", "), "
+  ],
+  "KoreanNumberFormatterGuard5Tests": [
+    "바이쉬 놀러 오시면 제가 소개시켜 드리겠습니다.", "바이쉬 놀러 오시면 제가 소개시켜 드리겠습니다.", "여기 사시면 편해요", "여기 사시면 편해요", "일시적으로 구시가지에 사시사철",
+    "일시적으로 구시가지에 사시사철", "오시는 분들은 오시라고", "오시는 분들은 오시라고", "오시에 만나요", "5시에 만나요", "오시까지 오세요", "5시까지 오세요", "오시 반에",
+    "5시 반에", "지금 오시.", "지금 5시.", "열한시 삼십오분", "11시 35분", "삼시 반부터", "3시 반부터"
+  ]
+}

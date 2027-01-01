@@ -1,0 +1,132 @@
+{
+  "sizes": [
+    "Zero KB",
+    "1 byte",
+    "999 bytes",
+    "1 KB",
+    "867.5 MB",
+    "1.31 GB",
+    "2.78 GB",
+    "2.18 GB",
+    "3.65 GB"
+  ],
+  "liveFallbackTitles": [
+    "회의 1970-01-01 0900",
+    "회의 2025-01-01 0900",
+    "회의 2026-11-04 2300"
+  ],
+  "symbols": {
+    "error": [
+      14.0,
+      13.0
+    ],
+    "header": [
+      40.0,
+      43.0
+    ],
+    "privacy": [
+      12.0,
+      13.0
+    ],
+    "required": [
+      22.0,
+      23.0
+    ],
+    "translation": [
+      24.0,
+      22.0
+    ],
+    "cancel": [
+      17.0,
+      16.0
+    ],
+    "caption": [
+      16.0,
+      15.0
+    ],
+    "captionOn": [
+      16.0,
+      15.0
+    ],
+    "export": [
+      14.0,
+      17.0
+    ],
+    "folder": [
+      35.0,
+      28.0
+    ],
+    "follow": [
+      12.0,
+      13.0
+    ],
+    "linePause": [
+      14.0,
+      14.0
+    ],
+    "linePlay": [
+      14.0,
+      14.0
+    ],
+    "micChevron": [
+      10.0,
+      7.0
+    ],
+    "play": [
+      14.0,
+      16.0
+    ],
+    "plus": [
+      17.0,
+      16.0
+    ],
+    "reconcileWand": [
+      16.0,
+      14.0
+    ],
+    "reviewDown": [
+      13.0,
+      8.0
+    ],
+    "reviewNext": [
+      10.0,
+      14.0
+    ],
+    "reviewPause": [
+      15.0,
+      15.0
+    ],
+    "reviewPlay": [
+      15.0,
+      15.0
+    ],
+    "reviewPrevious": [
+      10.0,
+      14.0
+    ],
+    "reviewUp": [
+      13.0,
+      8.0
+    ],
+    "reviewWarning": [
+      15.0,
+      14.0
+    ],
+    "warning": [
+      49.0,
+      45.0
+    ],
+    "overlay.caption": [
+      16.0,
+      15.0
+    ],
+    "overlay.close": [
+      12.0,
+      11.0
+    ],
+    "overlay.mic": [
+      10.0,
+      13.0
+    ]
+  }
+}

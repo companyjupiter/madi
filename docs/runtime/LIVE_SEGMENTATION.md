@@ -34,11 +34,11 @@ inputs. Rejected changes preserve the previous configuration and buffered PCM.
 
 ## Verification
 
-`python3 scripts/check_segmenter_parity.py` compiles the original Swift source
-with the original WAV constants and compares it to the Rust implementation.
+`python3 scripts/check_segmenter_parity.py` compares the Rust implementation with
+results recorded from the original Swift source and WAV constants.
 Every emitted segment and preview is checked by full little-endian PCM SHA-256,
 exact floating-point offset bits, body count, pending count and speech flag.
-The frozen reference runs on Windows with `--rust-only`; all text/source hashes
+All text/source hashes
 use explicit UTF-8 and LF paths.
 
 The corpus covers 225 sequences, 24,347 snapshots and 2,676 segments. It includes

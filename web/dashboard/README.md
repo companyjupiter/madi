@@ -50,7 +50,7 @@ src/
 ```
 
 - **Theming**: edit `design/tokens.json` (Figma is the upstream); colors flow to
-  both this dashboard (`theme.css`) and the macOS app (`Theme.swift`). Keep the
+  both this dashboard (`theme.css`) and the desktop app (`apps/desktop/src/theme.css`). Keep the
   speaker palette and low-confidence amber consistent across both products.
 - **New panels**: add a component to `panels.tsx`, place it in `App.tsx`'s
   `gridTemplateAreas`. The grid is the layout contract.

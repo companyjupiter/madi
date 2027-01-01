@@ -140,7 +140,7 @@ cd apps/desktop && npm ci && npm run test:ui
 | Mac speech engine | `engine/metal` | Zig and Metal, with speaker recognition |
 | Windows speech engine | `engine/cpu` | the Mac engine's Zig source with a CPU backend (`engine/metal/cpu_backend.zig`), and Direct3D 11 shaders for the encoder; an older C++ engine opens audio files |
 | Translation engines | `engine/prebuilt` | Mac and Windows, shipped as binaries |
-| Before 1.0.0 | `apps/macos` | the retired SwiftUI app, plus the scripts that still release the Mac app |
+| Mac release | `apps/macos` | the scripts that build, sign and publish the Mac app |
 
 The speech engine runs as a separate process. On an M4 Pro the Mac engine peaks at 1.05 GB of memory and makes 2.17% word errors on
 LibriSpeech clean. [The Mac speech engine](docs/ENGINE.md) has the command-line tools, all
