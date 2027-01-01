@@ -1608,7 +1608,8 @@ pub fn main(init: std.process.Init) !void {
         evReady();
         // capability tokens the app may gate on: preview-fp = `PREVIEW <wav> %%FP <text>`
         // preview-at = `PREVIEW <wav> %%AT <offset>`: speaker rows follow previews too
-        try out.print("[caps] preview-fp{s}\n", .{if (live_diar != null) " preview-at" else ""});
+        // preview-hear = `PREVIEW <wav> %%AT <offset> %%HEAR`: speaker rows only, no words
+        try out.print("[caps] preview-fp{s}\n", .{if (live_diar == null) "" else if (mtl.cpu_build) " preview-at preview-hear" else " preview-at"});
         try out.print("[stream] ready (model resident; feed '<offset> <wav>' lines on stdin)\n", .{});
     }
     var stdin_buf: [8192]u8 = undefined;
@@ -1750,6 +1751,10 @@ pub fn main(init: std.process.Init) !void {
                 // (in a German session, German) into the fresh window.
                 preview_forced = &.{};
                 var pv = std.mem.trim(u8, trimmed["PREVIEW ".len..], " \t\r");
+                // A CPU build that is behind leaves the words to the sentence. What
+                // the speaker model hears now, the sentence does not wait for.
+                const hear_only = mtl.cpu_build and std.mem.endsWith(u8, pv, " %%HEAR");
+                if (hear_only) pv = std.mem.trim(u8, pv[0 .. pv.len - " %%HEAR".len], " \t\r");
                 // S2 (2026-09-02): `PREVIEW <wav> %%FP <agreed source text>` — the app's
                 // LocalAgreement gate has already frozen this prefix of the open window's
                 // hypothesis; teacher-force it (BPE-encoded, KV-filled by the S1 batched
@@ -1779,6 +1784,12 @@ pub fn main(init: std.process.Init) !void {
                             std.debug.print("[diar] preview {s}: {s}\n", .{ pv, @errorName(e) });
                         g_laps.speakers += heard.read();
                     } else |_| {};
+                }
+                if (hear_only) {
+                    try out.print("<<PREVIEW_BEGIN>>\n<<PREVIEW_END>>\n", .{});
+                    const ms = g_laps.speakers / 1_000_000;
+                    if (ms > 0) try out.print("[time] speakers ahead of the sentence, all {d} ms\n", .{ms});
+                    continue :job;
                 }
                 cur_path = pv;
             } else {

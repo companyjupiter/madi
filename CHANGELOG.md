@@ -27,6 +27,12 @@ release and provenance policy.
   finished sentence that turned into endless invented words was written out to the limit
   and then thrown away; now it stops as soon as it repeats itself or is longer than
   anyone can speak. In tests the transcripts stayed the same.
+- On Windows, a live meeting catches up faster when the PC slows down. Once finished
+  sentences take longer than 4 seconds to appear, the gray preview pauses and leaves them
+  the engine, until they take less than 3. Speakers are worked out while a sentence is
+  still being spoken, so it no longer waits for them, with the live preview off as well.
+- Recordings longer than 30 seconds no longer lose sentences that were cut in two every
+  30 seconds: each part now ends in a pause when its last 12 seconds hold one.
 - On Windows, translation can run on a discrete graphics chip as well. Madi measures it
   against the CPU once and uses the faster one. An integrated chip is left to speech
   recognition and the CPU translates, because the two together were too much for it. The

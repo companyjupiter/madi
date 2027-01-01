@@ -15,6 +15,10 @@ pub struct Configuration {
     pub first_segment_seconds: f64,
     pub preview_seconds: f64,
     pub preview_enabled: bool,
+    /// Publish the same windows without previews: a slow engine works out the
+    /// speakers while the sentence is still being spoken.
+    #[serde(default)]
+    pub hear_ahead: bool,
 }
 impl Default for Configuration {
     fn default() -> Self {
@@ -25,6 +29,7 @@ impl Default for Configuration {
             first_segment_seconds: 1.5,
             preview_seconds: 1.0,
             preview_enabled: false,
+            hear_ahead: false,
         }
     }
 }
@@ -41,6 +46,7 @@ impl Configuration {
             first_segment_seconds: window.min(1.5),
             overlap_seconds: (window * 0.3).clamp(1.0, 3.0),
             preview_enabled: settings.live_preview_enabled,
+            hear_ahead: cfg!(windows) && setup.diarize,
             ..Self::default()
         }
     }
@@ -223,7 +229,7 @@ impl CaptureStream {
             self.emit_segment(segment, output);
             self.samples_since_preview = 0;
         }
-        if self.configuration.preview_enabled {
+        if self.configuration.preview_enabled || self.configuration.hear_ahead {
             // The source counts this WHOLE input after a cut, not only the remainder.
             self.samples_since_preview += samples.len();
             let interval = (self.configuration.preview_seconds * f64::from(SAMPLE_RATE)) as usize;

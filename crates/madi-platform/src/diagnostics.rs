@@ -45,7 +45,9 @@ pub fn note(text: Arguments) {
 /// hold what was said.
 pub(crate) fn engine_timing(line: &str) -> bool {
     if let Some(rest) = line.strip_prefix("[time] ") {
-        return (rest.starts_with("preview ") || rest.starts_with("sentence "))
+        return ["preview ", "sentence ", "speakers "]
+            .iter()
+            .any(|kind| rest.starts_with(kind))
             && rest.ends_with(" ms")
             && rest.len() < 160
             && rest.is_ascii();
@@ -62,6 +64,9 @@ mod tests {
         assert!(engine_timing("[5] encoder weights loaded (32 layers)"));
         assert!(engine_timing(
             "[time] preview 4.0 s: speakers 80, sound 20, encoder 900, words 300 for 12 of 12 tokens in 1 passes, all 1310 ms"
+        ));
+        assert!(engine_timing(
+            "[time] speakers ahead of the sentence, all 410 ms"
         ));
         for line in [
             "[prompt] biasing 2 word(s)",

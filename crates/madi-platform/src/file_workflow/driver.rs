@@ -159,4 +159,16 @@ impl Driver {
             _ => Ok(false),
         }
     }
+    #[cfg(any(target_os = "macos", windows))]
+    pub async fn hear(
+        &self,
+        run: RunId,
+        wav: crate::capture_pipeline::OwnedWav,
+        offset: f64,
+    ) -> io::Result<bool> {
+        match (self, run) {
+            (Self::Live(live), RunId::Live(run)) => live.hear(run, wav, offset).await,
+            _ => Ok(false),
+        }
+    }
 }
