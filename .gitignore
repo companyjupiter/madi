@@ -9,6 +9,10 @@ Thumbs.db
 .idea/
 .vscode/
 
+# ── Local instructions for coding agents ─────────────────────────
+AGENTS.md
+CLAUDE.md
+
 # ── Build outputs ────────────────────────────────────────────────
 target/
 node_modules/

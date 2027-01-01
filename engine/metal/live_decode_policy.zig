@@ -12,6 +12,13 @@ pub fn canLockLanguage(dropped: bool, text_tokens: usize, text_bytes: usize, avg
         std.math.isFinite(avg_logprob) and std.math.isFinite(minimum) and avg_logprob >= minimum;
 }
 
+/// The most tokens that this much sound can need. The fastest speech measured
+/// (Chinese read at 330 words a minute) takes 9.5 a second and lectures 4 to 6,
+/// so a pass that writes more is inventing words.
+pub fn tokenBudget(samples: usize) u32 {
+    return @intCast(16 + samples * 12 / 16000);
+}
+
 // BPE tokens split Unicode scalars. Interim output may end halfway through a
 // Korean syllable or emoji; withhold only that suffix until the next token.
 // Invalid interior bytes are not a renderable hypothesis.
@@ -36,6 +43,16 @@ test "a weak opening cannot fix the session language before credible speech" {
     try std.testing.expect(!canLockLanguage(false, 0, 20, 0, -1.0));
     try std.testing.expect(!canLockLanguage(false, 5, 0, 0, -1.0));
     try std.testing.expect(!canLockLanguage(false, 5, 20, std.math.nan(f32), -1.0));
+}
+
+test "the token budget leaves room for fast speech and stops a runaway" {
+    try std.testing.expectEqual(@as(u32, 16), tokenBudget(0));
+    try std.testing.expectEqual(@as(u32, 172), tokenBudget(13 * 16000));
+    for ([_]usize{ 1, 5, 13, 30 }) |seconds| {
+        const budget = tokenBudget(seconds * 16000);
+        try std.testing.expect(budget > seconds * 95 / 10 + 10);
+        try std.testing.expect(budget < 443); // what a pass writes when nothing stops it
+    }
 }
 
 test "auto language follows clear speech changes but holds through ambiguity" {

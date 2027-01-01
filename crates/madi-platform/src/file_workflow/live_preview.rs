@@ -1,6 +1,7 @@
 use super::*;
 use crate::capture_pipeline::OwnedWav;
 use madi_core::preview::{self, Scheduler, SourceGate};
+use std::collections::VecDeque;
 
 pub(super) struct LivePreview {
     pub scheduler: Scheduler<OwnedWav>,
@@ -9,7 +10,15 @@ pub(super) struct LivePreview {
     /// Without it, rows printed just before a commit would briefly regroup the
     /// provisional text that commit is about to replace.
     pub labelled: bool,
+    /// The engine can work out the speakers without decoding words.
+    pub hears: bool,
     enabled: bool,
+    /// The preview lane runs: the language is known and previews are on.
+    words: bool,
+    /// When each sentence still in the engine's queue ended.
+    ended: VecDeque<Instant>,
+    /// Finished sentences wait too long, so previews leave them the engine.
+    behind: bool,
     source: SourceGate,
     /// When the running preview was sent, and when the next one may be.
     sent: Option<Instant>,
@@ -26,22 +35,41 @@ fn pause_after(cost: Duration) -> Duration {
         cost / 2
     }
 }
+/// A preview costs as much as a sentence. Once a sentence took longer than 4 s
+/// to appear there is no room for both; below 3 s there is again.
+fn falls_behind(behind: bool, waited: Duration) -> bool {
+    waited > Duration::from_secs(if behind { 3 } else { 4 })
+}
 impl LivePreview {
     pub fn new(enabled: bool, language_selected: bool) -> Self {
         let mut scheduler = Scheduler::default();
-        if enabled && language_selected {
+        if language_selected {
             scheduler.start();
         }
         Self {
             scheduler,
             enabled,
+            words: enabled && language_selected,
+            ended: VecDeque::new(),
+            behind: false,
             segments_pending: 0,
             labelled: false,
+            hears: false,
             source: SourceGate::default(),
             sent: None,
             resume: None,
             times: Vec::new(),
         }
+    }
+    /// The engine takes sentences in order, so the first one in is the first out.
+    pub fn sentences_pending(&mut self, count: usize, now: Instant) {
+        self.segments_pending = count;
+        while self.ended.len() > count {
+            let waited = now.duration_since(self.ended.pop_front().unwrap());
+            // On a Mac the engine is far ahead of any speaker.
+            self.behind = cfg!(windows) && falls_behind(self.behind, waited);
+        }
+        self.ended.resize(count, now);
     }
 }
 impl Worker {
@@ -57,16 +85,33 @@ impl Worker {
                     4
                 })
         });
-        preview.scheduler.set_admitted(
-            self.state.phase == ViewPhase::Recording
-                && preview.segments_pending == 0
-                && preview.resume.is_none_or(|at| Instant::now() >= at)
+        let words = preview.words && !preview.behind;
+        let admitted = if words {
+            preview.resume.is_none_or(|at| Instant::now() >= at)
                 // On a Mac both engines share one chip. On Windows the translation
                 // has the processor to itself, or yields on the chip.
                 && (cfg!(windows) || !self.translations.dna_busy || aged)
+        } else {
+            preview.hears
+        };
+        preview.scheduler.set_admitted(
+            self.state.phase == ViewPhase::Recording
+                && preview.segments_pending == 0
+                && admitted
                 && !self.closing,
         );
         if let Some((wav, offset)) = preview.scheduler.take_ready() {
+            if !words {
+                match self.session.hear(run, wav.clone(), offset).await {
+                    Ok(true) => preview.scheduler.submitted(String::new()),
+                    Ok(false) => preview.scheduler.retry((wav, offset)),
+                    Err(error) => {
+                        eprintln!("speakers ahead of the sentence: {error}");
+                        preview.scheduler.stop();
+                    }
+                }
+                return;
+            }
             let shown = self
                 .store
                 .displayed_words(offset)
@@ -145,14 +190,13 @@ impl Worker {
         match event {
             // SessionController consults the current toggle at language lock;
             // toggling after an already-started lane does not stop that lane.
-            Event::LanguageDetected(_)
-                if self
+            Event::LanguageDetected(_) => {
+                preview.words |= self
                     .preferences
                     .as_ref()
                     .map_or(preview.enabled, |preferences| {
                         preferences.snapshot().settings.live_preview_enabled
-                    }) =>
-            {
+                    });
                 preview.scheduler.start()
             }
             Event::WordSectionBegin => preview.source.reset(),
@@ -173,5 +217,27 @@ mod tests {
     fn only_slow_previews_are_spaced_out() {
         assert_eq!(pause_after(Duration::from_millis(450)), Duration::ZERO);
         assert_eq!(pause_after(Duration::from_secs(2)), Duration::from_secs(1));
+    }
+    #[test]
+    fn previews_stop_while_sentences_wait_too_long() {
+        let after = |behind, tenths: u64| falls_behind(behind, Duration::from_millis(tenths * 100));
+        assert!(!after(false, 39));
+        assert!(after(false, 41));
+        assert!(after(true, 31));
+        assert!(!after(true, 29));
+    }
+    #[test]
+    fn a_wait_runs_from_the_end_of_that_sentence() {
+        let mut preview = LivePreview::new(true, true);
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        preview.sentences_pending(1, at(0));
+        preview.sentences_pending(2, at(3)); // the second one ends
+        preview.sentences_pending(1, at(5)); // the first one took 5 s
+        assert_eq!(preview.ended, [at(3)]);
+        assert_eq!(preview.behind, cfg!(windows));
+        preview.sentences_pending(0, at(5)); // the second one only 2
+        assert!(!preview.behind);
+        assert_eq!(preview.segments_pending, 0);
     }
 }

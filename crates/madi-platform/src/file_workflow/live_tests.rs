@@ -81,6 +81,65 @@ async fn preview_latest_only_yields_to_commit_and_never_enters_archive_or_export
 async fn preview_text_is_split_by_speaker_only_when_the_engine_labels_previews() {
     preview_lane("preview-fp preview-at").await;
 }
+/// The window of a slow PC with the live preview turned off.
+#[tokio::test]
+async fn speakers_are_worked_out_ahead_of_a_sentence_without_showing_a_preview() {
+    let (root, live) = fixture(
+        r#"
+print('[caps] preview-fp preview-at preview-hear\n[stream] ready',flush=True)
+for line in sys.stdin:
+    line=line.rstrip('\n')
+    if line=='FLUSH':
+        print('<<FLUSH_END>>',flush=True);break
+    if line.startswith('PREVIEW '):
+        assert line.endswith(' %%AT 0.000 %%HEAR'),line
+        print('SPK 0 2 1 1\n<<PREVIEW_BEGIN>>\n<<PREVIEW_END>>',flush=True)
+        with (root/'heard').open('a') as heard:heard.write('x')
+    else:
+        print('=== WORD TIMESTAMPS ===\n[0.0s-0.4s] Hello\n[0.5s-0.9s] world.\n<<SEG_END>>',flush=True)
+"#,
+    );
+    let workflow = FileWorkflow::new(
+        Configuration {
+            decoder: live.resources.executable.clone(),
+            resources: live.resources,
+            scratch_parent: live.scratch_parent,
+        },
+        |_| {},
+    )
+    .unwrap();
+    let (input, events, mut controls) = input();
+    let mut request = request(input);
+    request.settings.common.language_token = Some(50259);
+    request.capture.preview_enabled = false;
+    request.capture.hear_ahead = true;
+    request.capture.first_segment_seconds = 4.;
+    workflow.start_live(request, None).await.unwrap();
+    events.send(Event::Started).unwrap();
+    let active = state(&workflow, |s| s.phase == ViewPhase::Recording).await;
+    for count in 1..=2 {
+        events.send(samples(16000)).unwrap();
+        timeout(Duration::from_secs(10), async {
+            while std::fs::read(root.path().join("heard")).map_or(0, |x| x.len()) < count {
+                sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+    assert!(workflow.snapshot().partial.is_empty());
+    events.send(samples(32000)).unwrap();
+    state(&workflow, |s| !s.lines.is_empty()).await;
+    workflow
+        .live_control(active.generation, LiveControl::Stop)
+        .await
+        .unwrap();
+    control(&mut controls, Control::Stop).await;
+    events.send(Event::Stopped).unwrap();
+    let done = state(&workflow, |s| !s.phase.is_busy()).await;
+    assert_eq!(done.lines[0].line.text(), "Hello world.");
+    workflow.shutdown().await.unwrap();
+}
 async fn preview_lane(capabilities: &str) {
     const PREVIEW_ENGINE: &str = r#"
 print('[caps] CAPABILITIES',flush=True)

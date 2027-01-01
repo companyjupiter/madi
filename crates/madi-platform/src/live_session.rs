@@ -119,6 +119,12 @@ enum Command {
         forced: String,
         reply: oneshot::Sender<io::Result<bool>>,
     },
+    Hear {
+        run: RunId,
+        wav: OwnedWav,
+        offset: f64,
+        reply: oneshot::Sender<io::Result<bool>>,
+    },
     Reset(oneshot::Sender<()>),
     Shutdown,
 }
@@ -164,6 +170,7 @@ impl LiveSession {
                 language_locked: false,
                 preview_forced_prefix: false,
                 preview_offset: false,
+                preview_hear: false,
             }
             .execute(),
         );
@@ -214,6 +221,19 @@ impl LiveSession {
                 wav,
                 offset,
                 forced,
+                reply,
+            })
+            .map_err(|_| closed())?;
+        received.await.map_err(|_| closed())?
+    }
+    /// A preview without words: only the speakers are worked out.
+    pub(crate) async fn hear(&self, run: RunId, wav: OwnedWav, offset: f64) -> io::Result<bool> {
+        let (reply, received) = oneshot::channel();
+        self.commands
+            .send(Command::Hear {
+                run,
+                wav,
+                offset,
                 reply,
             })
             .map_err(|_| closed())?;
@@ -331,6 +351,8 @@ struct Worker {
     preview_forced_prefix: bool,
     /// The engine labels speakers from previews and wants their start time.
     preview_offset: bool,
+    /// The engine can work out the speakers without decoding words.
+    preview_hear: bool,
 }
 fn wall_seconds(configuration: &Configuration) -> f64 {
     #[cfg(all(test, target_os = "macos"))]
@@ -458,6 +480,7 @@ impl Worker {
                         self.language_locked=request.settings.common.language_token.is_some();
                         self.preview_forced_prefix=false;
                         self.preview_offset=false;
+                        self.preview_hear=false;
                         let config = request.capture.clone();
                         let parent = self.standby.root().unwrap_or_else(|| self.configuration.scratch_parent.clone());
                         let pipeline = tokio::task::spawn_blocking(move || CapturePipeline::new(config, &parent)).await.map_err(io::Error::other)?;
@@ -477,8 +500,11 @@ impl Worker {
                     }
                     Some(Command::Pause(_) | Command::Resume(_) | Command::Stop(_) | Command::InputDevice(..)) => {}
                     Some(Command::Preview {run,wav,offset,forced,reply}) => {
-                        let result=self.submit_preview(run,wav,offset,&forced);
+                        let result=self.submit_preview(run,wav,offset,Some(&forced));
                         let _=reply.send(result);
+                    }
+                    Some(Command::Hear {run,wav,offset,reply}) => {
+                        let _=reply.send(self.submit_preview(run,wav,offset,None));
                     }
                     Some(Command::Reset(reply)) => {
                         let effects = self.core.reset(); self.effects(effects).await?;
@@ -548,17 +574,20 @@ impl Worker {
         run: RunId,
         wav: OwnedWav,
         offset: f64,
-        forced: &str,
+        forced: Option<&str>, // None: the speakers only
     ) -> io::Result<bool> {
         if run != self.run
             || *self.core.phase() != Phase::Recording
             || !self.language_locked
             || self.coverage.pending() != 0
             || self.preview_lease.is_some()
-            || !self
-                .request
-                .as_ref()
-                .is_some_and(|request| request.capture.preview_enabled)
+            || !self.request.as_ref().is_some_and(|request| {
+                if forced.is_some() {
+                    request.capture.preview_enabled
+                } else {
+                    request.capture.hear_ahead && self.preview_hear
+                }
+            })
         {
             return Ok(false);
         }
@@ -576,7 +605,7 @@ impl Worker {
             .path()
             .to_str()
             .ok_or_else(|| io::Error::other("non UTF-8 preview WAV"))?;
-        let one = forced.replace('\n', " ");
+        let one = forced.unwrap_or_default().replace('\n', " ");
         // Foundation whitespacesAndNewlines additionally includes U+200B.
         let one = one.trim_matches(|c: char| c.is_whitespace() || c == '\u{200b}');
         // EngineProcess rejects protocol controls even if a future hypothesis
@@ -587,6 +616,8 @@ impl Worker {
             && !one.contains(['\r', '\0'])
         {
             format!(" %%FP {one}")
+        } else if forced.is_none() {
+            " %%HEAR".into()
         } else {
             String::new()
         };
@@ -799,6 +830,7 @@ impl Worker {
             EngineEvent::Capabilities(caps) => {
                 self.preview_forced_prefix = caps.iter().any(|cap| cap == "preview-fp");
                 self.preview_offset = caps.iter().any(|cap| cap == "preview-at");
+                self.preview_hear = caps.iter().any(|cap| cap == "preview-hear");
                 self.emit(UpdateKind::Capabilities(caps));
                 Vec::new()
             }
@@ -868,6 +900,7 @@ impl Worker {
                 Effect::StartEngine { token, file: None } => {
                     self.preview_forced_prefix = false;
                     self.preview_offset = false;
+                    self.preview_hear = false;
                     let recordings = self
                         .pipeline
                         .as_ref()

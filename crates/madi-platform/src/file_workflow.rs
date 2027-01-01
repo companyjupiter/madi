@@ -1397,7 +1397,7 @@ impl Worker {
             } => {
                 self.coverage_gaps = gaps;
                 if let Some(preview) = &mut self.live_preview {
-                    preview.segments_pending = segments_in_flight;
+                    preview.sentences_pending(segments_in_flight, Instant::now());
                 }
                 if self.render.is_none() {
                     self.render = Some(Instant::now() + Duration::from_millis(33));
@@ -1406,6 +1406,7 @@ impl Worker {
             Live::Capabilities(caps) => {
                 if let Some(preview) = &mut self.live_preview {
                     preview.labelled = caps.iter().any(|cap| cap == "preview-at");
+                    preview.hears = caps.iter().any(|cap| cap == "preview-hear");
                 }
             }
             Live::Preview { offset, wav } => {

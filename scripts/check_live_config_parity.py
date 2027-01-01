@@ -102,6 +102,9 @@ struct Case:Decodable {
     binary=ROOT/'target/debug/examples'/('live_config_oracle.exe' if os.name=='nt' else 'live_config_oracle')
     env={k:v for k,v in os.environ.items() if k not in KEYS}
     rust=json.loads(subprocess.check_output([str(binary)],input=payload,env=env))
+    # The Swift app has no such setting: a slow Windows engine works out the speakers early.
+    for case,actual in zip(cases,rust,strict=True):
+        assert actual['capture'].pop('hearAhead')==(os.name=='nt' and case['diarize']),'hearAhead is for Windows with speakers on'
     (OUT/'rust.json').write_bytes(encoded(rust))
     if not args.rust_only:
         swift_binary=OUT/'swift-oracle'
@@ -113,7 +116,7 @@ struct Case:Decodable {
     report=dict(cases=len(cases),corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(rust)).hexdigest(),extractedSourceSHA256=hashlib.sha256((config+launch+properties+policy+capture_settings).encode()).hexdigest(),sources={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in (ENGINE,SESSION,PATH_POLICY)})
     if args.write_reference: REFERENCE.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     else: assert report==json.loads(REFERENCE.read_text(encoding='utf-8')),'Pinned live configuration changed'
-    report.update(status='passed',nativeSwiftRun=not args.rust_only,scope='Live launch options, language candidates, multi-target window and preview settings; no engine, capture hardware or UI execution',intentionalDifference='Rust clears unset engine-owned keys and validates the canonical owned stream root')
+    report.update(status='passed',nativeSwiftRun=not args.rust_only,scope='Live launch options, language candidates, multi-target window and preview settings; no engine, capture hardware or UI execution',intentionalDifference='Rust clears unset engine-owned keys and validates the canonical owned stream root; hearAhead exists only in Rust and is on only for Windows with speakers on')
     (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(report,indent=2))
 

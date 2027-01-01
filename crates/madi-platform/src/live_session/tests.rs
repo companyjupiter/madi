@@ -140,9 +140,10 @@ async fn control(controls: &mut mpsc::UnboundedReceiver<Control>, expected: Cont
         Some(expected)
     );
 }
+/// Waits for what the engine writes: its file exists a moment before the text does.
 async fn marker(path: &Path) {
     timeout(Duration::from_secs(8), async {
-        while !path.exists() {
+        while std::fs::metadata(path).map_or(0, |file| file.len()) == 0 {
             sleep(Duration::from_millis(10)).await;
         }
     })
@@ -162,6 +163,10 @@ async fn preview_transport_checks_language_committed_backlog_pause_run_root_and_
         ("", ""),
         ("preview-fp", " %%FP line safe"),
         ("preview-fp preview-at", " %%AT 10.250 %%FP line safe"),
+        (
+            "preview-fp preview-at preview-hear",
+            " %%AT 10.250 %%FP line safe",
+        ),
     ] {
         let (root, configuration) = fixture(
         &r#"
@@ -189,6 +194,7 @@ for line in sys.stdin:
         let (input, events, mut controls) = input();
         let mut request = request(input);
         request.capture.preview_enabled = true;
+        request.capture.hear_ahead = true;
         request.capture.first_segment_seconds = 4.;
         let run = session.start(request).await.unwrap().unwrap();
         events.send(CaptureEvent::Started).unwrap();
@@ -350,6 +356,32 @@ for line in sys.stdin:
             )
         })
         .await;
+        let hears = capabilities.contains("preview-hear");
+        assert_eq!(
+            session.hear(run, wav.clone(), 10.25).await.unwrap(),
+            hears,
+            "only an engine that can leave the words out is asked to"
+        );
+        if hears {
+            marker(&root.path().join("command-3")).await;
+            assert!(
+                std::fs::read_to_string(root.path().join("command-3"))
+                    .unwrap()
+                    .ends_with(" %%AT 10.250 %%HEAR")
+            );
+            assert!(
+                !session.hear(run, wav.clone(), 10.25).await.unwrap(),
+                "one job in flight"
+            );
+            std::fs::write(root.path().join("release-preview-3"), "").unwrap();
+            until(&mut session, |k| {
+                matches!(
+                    k,
+                    UpdateKind::Output(Output::Stdout(transcribe::Event::PreviewEnd))
+                )
+            })
+            .await;
+        }
         session.stop(run).unwrap();
         control(&mut controls, Control::Stop).await;
         events.send(CaptureEvent::Stopped).unwrap();

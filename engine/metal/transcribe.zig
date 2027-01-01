@@ -510,13 +510,15 @@ const Laps = struct {
     encoder: u64 = 0,
     words: u64 = 0,
     tokens: u32 = 0,
+    written: u32 = 0, // with those of discarded passes
+    passes: u32 = 0,
     fn print(l: *Laps, out: *std.Io.Writer, preview: bool, samples: usize) !void {
         const ms = struct {
             fn f(ns: u64) u64 {
                 return ns / 1_000_000;
             }
         }.f;
-        try out.print("[time] {s} {d:.1} s: speakers {d}, sound {d}, encoder {d}, words {d} for {d} tokens, all {d} ms\n", .{ if (preview) "preview" else "sentence", @as(f64, @floatFromInt(samples)) / 16000, ms(l.speakers), ms(l.sound), ms(l.encoder), ms(l.words), l.tokens, ms(l.total.read()) });
+        try out.print("[time] {s} {d:.1} s: speakers {d}, sound {d}, encoder {d}, words {d} for {d} of {d} tokens in {d} passes, all {d} ms\n", .{ if (preview) "preview" else "sentence", @as(f64, @floatFromInt(samples)) / 16000, ms(l.speakers), ms(l.sound), ms(l.encoder), ms(l.words), l.tokens, l.written, l.passes, ms(l.total.read()) });
     }
 };
 var g_laps: Laps = undefined;
@@ -1606,7 +1608,8 @@ pub fn main(init: std.process.Init) !void {
         evReady();
         // capability tokens the app may gate on: preview-fp = `PREVIEW <wav> %%FP <text>`
         // preview-at = `PREVIEW <wav> %%AT <offset>`: speaker rows follow previews too
-        try out.print("[caps] preview-fp{s}\n", .{if (live_diar != null) " preview-at" else ""});
+        // preview-hear = `PREVIEW <wav> %%AT <offset> %%HEAR`: speaker rows only, no words
+        try out.print("[caps] preview-fp{s}\n", .{if (live_diar == null) "" else if (mtl.cpu_build) " preview-at preview-hear" else " preview-at"});
         try out.print("[stream] ready (model resident; feed '<offset> <wav>' lines on stdin)\n", .{});
     }
     var stdin_buf: [8192]u8 = undefined;
@@ -1748,6 +1751,10 @@ pub fn main(init: std.process.Init) !void {
                 // (in a German session, German) into the fresh window.
                 preview_forced = &.{};
                 var pv = std.mem.trim(u8, trimmed["PREVIEW ".len..], " \t\r");
+                // A CPU build that is behind leaves the words to the sentence. What
+                // the speaker model hears now, the sentence does not wait for.
+                const hear_only = mtl.cpu_build and std.mem.endsWith(u8, pv, " %%HEAR");
+                if (hear_only) pv = std.mem.trim(u8, pv[0 .. pv.len - " %%HEAR".len], " \t\r");
                 // S2 (2026-09-02): `PREVIEW <wav> %%FP <agreed source text>` — the app's
                 // LocalAgreement gate has already frozen this prefix of the open window's
                 // hypothesis; teacher-force it (BPE-encoded, KV-filled by the S1 batched
@@ -1777,6 +1784,12 @@ pub fn main(init: std.process.Init) !void {
                             std.debug.print("[diar] preview {s}: {s}\n", .{ pv, @errorName(e) });
                         g_laps.speakers += heard.read();
                     } else |_| {};
+                }
+                if (hear_only) {
+                    try out.print("<<PREVIEW_BEGIN>>\n<<PREVIEW_END>>\n", .{});
+                    const ms = g_laps.speakers / 1_000_000;
+                    if (ms > 0) try out.print("[time] speakers ahead of the sentence, all {d} ms\n", .{ms});
+                    continue :job;
                 }
                 cur_path = pv;
             } else {
@@ -2799,9 +2812,12 @@ pub fn main(init: std.process.Init) !void {
             }
             const max_gen: u32 = MAX_TOK - PL - F - 1;
             // A preview on a CPU build is not worth a second try: the sentence
-            // itself follows. A decode that runs away stops at 12 tokens a second.
+            // itself follows.
             const quick = mtl.cpu_build and preview_job;
             const pass_got: usize = if (split_len > 0) split_len else cgot - @min(@as(usize, seek_fr) * 320, cgot); // samples in this window
+            // On a CPU 443 invented tokens take ten seconds, which a live meeting
+            // does not make up again. Metal writes them in one.
+            const budget: u32 = if (mtl.cpu_build) F + live_decode_policy.tokenBudget(pass_got) else max_gen;
             const pass_off: f32 = @as(f32, @floatFromInt(seek_fr)) * 0.02; // window start within the chunk (s)
             // Seed phase: fill KV[0..P-1) without prediction — recorded as ONE
             // command buffer (indirect embed/pos/step; positions restart each
@@ -2934,7 +2950,8 @@ pub fn main(init: std.process.Init) !void {
                 // the app renders the segment's text WHILE it decodes instead of
                 // all-at-once at SEG_END. Opt-in env → the frozen stdout text
                 // contract is untouched for every existing consumer.
-                if (quick and !done and (n_text > F + 16 + @as(u32, @intCast(pass_got / 16000)) * 12 or
+                // The rules below would discard such a pass at its end anyway.
+                if (mtl.cpu_build and !done and (n_text > budget or
                     tokenCollapse(out_tokens[PL .. PL + n_text]) or tokenDiversityCollapse(out_tokens[PL .. PL + n_text])))
                 {
                     runaway = true;
@@ -2968,6 +2985,7 @@ pub fn main(init: std.process.Init) !void {
                 }
             }
             n_tok_total += n_text;
+            g_laps.written += n_text;
             // this pass's avg_logprob: mean ln(softmax prob) over its tokens
             // (d_conf[pos] = argmax prob). High for confident decodes — a genuine
             // repeat stays high (jfk3 3× real repeat −0.03), only DEGENERATE decodes
@@ -2986,6 +3004,7 @@ pub fn main(init: std.process.Init) !void {
             }
             // P3: sentence-length period ×2 — truncate at the end of the first copy
             // unless the cross-attention says the second copy is real speech.
+            var cut = false;
             if (envF("LOOP_P2", 1) > 0) {
                 if (tokenPeriod2(loop_txt[0..n_loop])) |p2| {
                     const nf: usize = @max(@min((pass_got + 319) / 320, @as(usize, ENC_SEQ)), 8);
@@ -2995,6 +3014,7 @@ pub fn main(init: std.process.Init) !void {
                         try out.print("[loop-p2] chunk {d}: period {d} x2 at {d} — truncated {d} → {d} tokens (shift {d} span {d}/{d} fr)\n", .{ cchunk + 1, p2.period, p2.start, n_text, keep, adv.shift, adv.span1, adv.span2 });
                         n_text = keep;
                         n_loop = p2.start + p2.period;
+                        cut = true;
                     } else {
                         try out.print("[loop-p2] chunk {d}: period {d} x2 at {d} — kept, second copy advances (shift {d} span {d}/{d} fr)\n", .{ cchunk + 1, p2.period, p2.start, adv.shift, adv.span1, adv.span2 });
                     }
@@ -3008,7 +3028,7 @@ pub fn main(init: std.process.Init) !void {
             // each period, which defeats exact-match runs; 2026-07-13 폭파) OR a
             // degenerate decode (avg_logprob below LOGPROB_RESCUE, default −1.0 —
             // Whisper's threshold).
-            const loopy = tokenCollapse(loop_txt[0..n_loop]) or tokenDiversityCollapse(loop_txt[0..n_loop]);
+            const loopy = tokenCollapse(loop_txt[0..n_loop]) or tokenDiversityCollapse(loop_txt[0..n_loop]) or (runaway and !cut);
             // F2 (2026-09-10): coverage rescue. A plain pass can stop after a few
             // confident tokens and silently drop most of a 30 s chunk — Korean
             // talk-show file mode lost 6 of 37 chunks that way (2–24 words for
@@ -3125,6 +3145,7 @@ pub fn main(init: std.process.Init) !void {
         const dec_gpu_ns = dt2.read() -| host_ns;
         g_laps.words += dec_gpu_ns + host_ns;
         g_laps.tokens += n_tok_total;
+        g_laps.passes += total_passes;
         if (!preview_job) {
             g_t_dec += dec_gpu_ns;
             g_t_dtw += host_ns;
