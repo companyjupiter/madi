@@ -61,7 +61,7 @@ mod tests {
     fn only_steps_and_times_reach_the_log() {
         assert!(engine_timing("[5] encoder weights loaded (32 layers)"));
         assert!(engine_timing(
-            "[time] preview 4.0 s: speakers 80, sound 20, encoder 900, words 300 for 12 tokens, all 1310 ms"
+            "[time] preview 4.0 s: speakers 80, sound 20, encoder 900, words 300 for 12 of 12 tokens in 1 passes, all 1310 ms"
         ));
         for line in [
             "[prompt] biasing 2 word(s)",

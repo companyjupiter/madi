@@ -23,6 +23,10 @@ release and provenance policy.
   in fewer steps, so it no longer holds up every sentence. Speaker names appear up to
   1.4 seconds later than before. Previews follow each other sooner, and one that runs
   away into invented words is cut off instead of blocking the meeting for seconds.
+- On Windows, music, noise or echo can no longer hold a meeting up for half a minute. A
+  finished sentence that turned into endless invented words was written out to the limit
+  and then thrown away; now it stops as soon as it repeats itself or is longer than
+  anyone can speak. In tests the transcripts stayed the same.
 - On Windows, translation can run on a discrete graphics chip as well. Madi measures it
   against the CPU once and uses the faster one. An integrated chip is left to speech
   recognition and the CPU translates, because the two together were too much for it. The
