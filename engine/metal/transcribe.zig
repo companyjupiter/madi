@@ -16,6 +16,7 @@
 const std = @import("std");
 pub const host = @import("host.zig");
 const live_decode_policy = @import("live_decode_policy.zig");
+const file_chunks = @import("file_chunks.zig");
 const mtl = @import("metal_backend.zig");
 pub const mel = @import("mel.zig");
 pub const encoder = @import("encoder.zig");
@@ -1843,8 +1844,24 @@ pub fn main(init: std.process.Init) !void {
                 @memset(vp_claimed.items, false);
             }
         }
-        const n_chunks: usize = if (total <= mel.CHUNK_SAMPLES) 1 else (total + mel.CHUNK_SAMPLES - 1) / mel.CHUNK_SAMPLES;
-        if (!stream) try out.print("[8] audio: {d} samples ({d:.1}s) → {d} chunk(s) × 30s\n", .{ total, @as(f64, @floatFromInt(total)) / 16000.0, n_chunks });
+        // A recorded file's windows end in pauses, so that a sentence is not
+        // cut at a 30 s mark and lost (file_chunks.zig). A live segment is one
+        // window already. FILE_PAUSE_CUT=0 keeps the 30 s grid, for comparison.
+        const chunk_starts: []usize = if (!stream and total > mel.CHUNK_SAMPLES and envF("FILE_PAUSE_CUT", 1) > 0) plan: {
+            const loudness = try alloc.alloc(f32, total / file_chunks.FRAME);
+            defer alloc.free(loudness);
+            var frames: usize = 0;
+            while (frames < loudness.len) {
+                const read = mel.loadWavChunk(wav, frames * file_chunks.FRAME, samples);
+                const wrote = file_chunks.frameRms(samples[0..read], loudness[frames..]);
+                if (wrote == 0) break;
+                frames += wrote;
+            }
+            break :plan try file_chunks.planStarts(alloc, loudness[0..frames], total);
+        } else try file_chunks.fixedStarts(alloc, total);
+        defer alloc.free(chunk_starts);
+        const n_chunks = chunk_starts.len;
+        if (!stream) try out.print("[8] audio: {d} samples ({d:.1}s) → {d} chunk(s) of up to 30s\n", .{ total, @as(f64, @floatFromInt(total)) / 16000.0, n_chunks });
         full.clearRetainingCapacity();
         var timer = host.Timer.start();
         var chunk: usize = 0;
@@ -1861,9 +1878,19 @@ pub fn main(init: std.process.Init) !void {
             var slot_got: [8]usize = undefined;
             var slot_nenv: [8]usize = undefined;
             gather: while (chunk < n_chunks and nb < enc_batch) {
-            const got = mel.loadWavChunk(wav, chunk * mel.CHUNK_SAMPLES, samples);
+            const chunk_start = chunk_starts[chunk];
+            const last_chunk = chunk + 1 >= n_chunks;
+            const read = mel.loadWavChunk(wav, chunk_start, samples);
+            // A window that ends in a pause is shorter than what was read.
+            const got = if (last_chunk) read else @min(read, chunk_starts[chunk + 1] - chunk_start);
+            // Speaker windows are a fixed length. The last one of a window cut
+            // at a pause reaches into the audio that follows, so that the
+            // speech before the pause keeps its speaker; the decoder does not
+            // see that audio (zeroed before the mel).
+            const spk_len = if (last_chunk) got else @min(read, (got + SEG_SAMP - 1) / SEG_SAMP * SEG_SAMP);
+            @memset(samples[spk_len..read], 0);
             if (chunk > 0 and got == 0) { reached_end = true; break :gather; }
-            const t_off: f32 = g_off + @as(f32, @floatFromInt(chunk)) * 30.0;
+            const t_off: f32 = g_off + @as(f32, @floatCast(@as(f64, @floatFromInt(chunk_start)) / 16000.0));
 
             // Silero speech mask for this chunk (32 ms frames). Drives both
             // gates below: diar windows without ≥0.25 s of speech get their
@@ -1896,7 +1923,7 @@ pub fn main(init: std.process.Init) !void {
                 const pk = raw_pk;
                 if (pk > 1e-6 and pk < AGC_ACTIVATE) {
                     const g = @min(AGC_GAIN_MAX, AGC_TARGET / pk);
-                    for (samples[0..got]) |*x| x.* *= g;
+                    for (samples[0..spk_len]) |*x| x.* *= g;
                 }
             }
             const gate_samples: []f32 = samples[0..got];
@@ -1934,7 +1961,7 @@ pub fn main(init: std.process.Init) !void {
             // accumulates for end-of-file k-means; stream mode clusters online
             // (resident centroids) and emits "SPK <gtime> <id>" right away.
             if (!preview_job and (!stream or stream_diar)) {
-            const nwin = got / SEG_SAMP;
+            const nwin = spk_len / SEG_SAMP;
             if (nwin > 0) {
                 // Diar embeddings (ResNet34) — skipped entirely when 화자 분리 is off.
                 // VAD/OSD/crms below still run (they gate transcription, not diar).
@@ -2352,7 +2379,7 @@ pub fn main(init: std.process.Init) !void {
         // silero intervals are complete at this point; whisper encode/decode
         // contributes nothing to the RTTM. ~20× faster VoxConverse sweeps.
         if (host.getenv("DIAR_ONLY") != null) {
-            if (got < mel.CHUNK_SAMPLES) { reached_end = true; chunk += 1; break :gather; }
+            if (last_chunk) { reached_end = true; chunk += 1; break :gather; }
             chunk += 1;
             continue :gather;
         }
@@ -2361,12 +2388,13 @@ pub fn main(init: std.process.Init) !void {
         const seg_rms = maxWinRms(gate_samples, got); // loudest 1 s window, [-1,1] RMS (AGC-normalized)
         if (seg_rms <= vad_thresh or chunk_speech_s < 0.25) {
             if (n_chunks > 1) try out.print("\n[chunk {d}/{d} @ {d:.0}s] ({s} — skipped)\n", .{ chunk + 1, n_chunks, t_off, if (seg_rms <= vad_thresh) @as([]const u8, "silence") else "non-speech" });
-            if (got < mel.CHUNK_SAMPLES) { reached_end = true; chunk += 1; break :gather; }
+            if (last_chunk) { reached_end = true; chunk += 1; break :gather; }
             chunk += 1;
             continue :gather;
         }
 
         // front-end: mel → Conv1D×2 → enc_input (into this chunk's batch slot)
+        @memset(samples[got..spk_len], 0);
         var mt = host.Timer.start();
         mel.melSpectrogram(samples, mel_filters, mel_buf);
         const mel_ns = mt.read();
@@ -2396,7 +2424,7 @@ pub fn main(init: std.process.Init) !void {
         slot_rawpk[nb] = raw_pk;
         slot_chunk[nb] = chunk;
         nb += 1;
-        if (got < mel.CHUNK_SAMPLES) { reached_end = true; chunk += 1; break :gather; }
+        if (last_chunk) { reached_end = true; chunk += 1; break :gather; }
         chunk += 1;
         } // gather
         if (nb == 0) break;
