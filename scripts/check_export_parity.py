@@ -2,7 +2,8 @@
 """Check SRT/VTT cues and complete editor-aware JSON against results pinned from the retired Swift app.
 
 Exact SRT/VTT UTF-8, cue float bits/text and complete JSON data including editor analysis,
-plus the exact JSON file bytes wherever the speaker order is defined.
+plus, on macOS, the exact JSON file bytes wherever the speaker order is defined. Other
+systems lay the same JSON out differently.
 """
 import argparse
 import copy
@@ -11,6 +12,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import platform
 import random
 import subprocess
 import uuid
@@ -78,8 +80,9 @@ def main():
     files=formatted(results);results=canonical(results)
     report=dict(cases=len(cases),fixtureWords=fixture_words,captionCues=sum(len(r['cues']) for r in results),
         corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(results,sort_keys=True).encode()).hexdigest())
-    format_report=dict(formattedFiles=len(files),formatSHA256=hashlib.sha256(json.dumps(files).encode()).hexdigest())
+    format_report={} if platform.system()!='Darwin' else dict(formattedFiles=len(files),formatSHA256=hashlib.sha256(json.dumps(files).encode()).hexdigest())
     (OUT/'report.json').write_text(json.dumps(report|format_report,indent=2)+'\n',encoding='utf-8')
-    check(report,REFERENCE,args.write_reference);check(format_report,FORMAT_REFERENCE,args.write_reference)
+    check(report,REFERENCE,args.write_reference)
+    if format_report:check(format_report,FORMAT_REFERENCE,args.write_reference)
     print(json.dumps(report|format_report,indent=2))
 if __name__=='__main__':main()

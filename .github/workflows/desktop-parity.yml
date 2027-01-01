@@ -145,6 +145,7 @@ jobs:
           done
       - name: Compare the shared behavior with the pinned results
         run: |
+          failed=""
           for check in scripts/check_*_parity.py; do
             case "$RUNNER_OS:$(basename "$check")" in
               *:check_desktop_package_parity.py) continue ;; # needs the app bundle; see below
@@ -154,9 +155,10 @@ jobs:
               Windows:check_workspace_parity.py) continue ;;
             esac
             echo "::group::$check"
-            python -X warn_default_encoding -W error::EncodingWarning "$check"
+            python -X warn_default_encoding -W error::EncodingWarning "$check" || failed="$failed $check"
             echo "::endgroup::"
           done
+          [ -z "$failed" ] || { echo "::error::Failed:$failed"; exit 1; }
       - name: Build the standalone debug parity host
         run: cargo build --locked -p madi-desktop --features custom-protocol
       - name: Verify the relocated macOS app and native decoder
