@@ -40,7 +40,7 @@ Windows의 Ctrl 대응, Finder/Explorer 표기처럼 플랫폼에 따른 조작�
 | 저장 | Markdown 회의 파일·동반 요약, UserDefaults, Application Support의 모델·데이터 | 기존 경로와 설정을 조사하고 비파괴 마이그레이션을 만든다. |
 | 기능 노출 | 받아쓰기, 보이스프린트, 편집 분석은 플래그로 꺼져 있다. 실시간 요약은 기본 비활성 실험 설정이 있다. | 소스에 존재하는 기능과 실제 제품에 노출되는 기능을 구분한다. 기본값과 기존 사용자 설정을 모두 보존한다. |
 
-관련 근거: [macOS 앱 구조](../apps/macos/README.md), [현재 Theme](../apps/macos/Sovereign/UI/Theme.swift), [창과 화면](../apps/macos/Sovereign/UI/ContentView.swift), [세션 계약](SESSION_LIFECYCLE.md), [엔진 이벤트](EVENTS.md), [번역 엔진 출처](../engine/prebuilt/README.md), [기존 크로스플랫폼 계획](CROSS_PLATFORM.md).
+관련 근거: [macOS 앱 구조](../apps/macos/README.md), [현재 Theme](https://github.com/companyjupiter/madi/blob/be03c97491a048d8e034fbc0bd9d2f5ae2d12369/apps/macos/Sovereign/UI/Theme.swift), [창과 화면](https://github.com/companyjupiter/madi/blob/be03c97491a048d8e034fbc0bd9d2f5ae2d12369/apps/macos/Sovereign/UI/ContentView.swift), [세션 계약](SESSION_LIFECYCLE.md), [엔진 이벤트](EVENTS.md), [번역 엔진 출처](../engine/prebuilt/README.md), [기존 크로스플랫폼 계획](CROSS_PLATFORM.md).
 README와 디자인 시안보다 실제 구현·설정·실행 결과가 우선한다. 현재 체크아웃이 사용자가 기준으로 삼는 배포본과 같은지는 G0에서 버전과 실행 파일 해시로 대조한다.
 
 ## 3. 목표 구조와 책임

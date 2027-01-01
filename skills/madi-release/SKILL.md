@@ -85,7 +85,7 @@ Do not reimplement release logic, mutate S3 directly, or hand-edit `index.json`.
 - Never run raw `aws s3`, `aws cloudfront`, or manual `jq` edits against release metadata when this skill applies.
 - Never edit `releases/index.json` by hand.
 - Never use `--skip-tests` unless the user explicitly requests it.
-- Use `--offline` only for 0.x, when the user explicitly wants the offline DMG included. 1.0.0 and later have no offline variant.
+- 0.x cannot be built: that was the retired SwiftUI app, which is no longer in the tree.
 
 ## Output Contract
 
@@ -99,17 +99,17 @@ Do not reimplement release logic, mutate S3 directly, or hand-edit `index.json`.
 - Plan only:
 
   ```bash
-  apps/macos/scripts/madi_release.sh plan 0.1.0 --json
+  apps/macos/scripts/madi_release.sh plan 1.1.0 --json
   ```
 
 - Local build only:
 
   ```bash
-  apps/macos/scripts/madi_release.sh build 0.1.0 --json
+  apps/macos/scripts/madi_release.sh build 1.1.0 --json
   ```
 
 - Publish to S3 feed:
 
   ```bash
-  apps/macos/scripts/madi_release.sh publish 0.1.0 --json
+  apps/macos/scripts/madi_release.sh publish 1.1.0 --json
   ```

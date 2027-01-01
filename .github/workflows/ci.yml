@@ -23,8 +23,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Verify canonical version mirrors
-        run: apps/macos/scripts/check_version_consistency.sh
+      - name: Keep Swift to the macOS bridge
+        shell: bash
+        run: |
+          stray="$(git ls-files '*.swift' | grep -v '^crates/madi-platform/native/' || true)"
+          [ -z "$stray" ] || {
+            echo "::error::Swift belongs only in crates/madi-platform/native (see CONTRIBUTING.md):"
+            echo "$stray"
+            exit 1
+          }
 
       - name: Validate shell scripts
         shell: bash
@@ -85,24 +92,22 @@ jobs:
       - name: Build dashboard
         run: npm run build
 
+  # The names of this job and the next are required checks in the repository's
+  # branch rules; rename them there first.
   swift-tests:
     name: Swift core tests
     runs-on: macos-latest
     defaults:
       run:
-        working-directory: apps/macos
+        working-directory: crates/madi-platform/native
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run SovereignCore test suite
-        run: swift test
-
       - name: Verify native audio import isolation and cancellation
         run: |
-          swiftc -parse-as-library Sovereign/Audio/AudioDecode.swift \
-            Sovereign/Audio/Resampler.swift Sovereign/Audio/WavWriter.swift \
-            Tests/AudioDecodeLimitTests.swift -o "$RUNNER_TEMP/madi-audio-decode-tests"
+          swiftc -parse-as-library AudioDecode.swift Resampler.swift WavWriter.swift \
+            tests/AudioDecodeLimitTests.swift -o "$RUNNER_TEMP/madi-audio-decode-tests"
           "$RUNNER_TEMP/madi-audio-decode-tests"
 
   source-only-app:
@@ -112,8 +117,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          fetch-depth: 0
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install Rust
+        run: rustup toolchain install 1.99.1 --profile minimal
 
       - name: Install Zig 0.17.1
         shell: bash
@@ -135,7 +148,7 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/madi-source-only"
-          MADI_BUNDLE_TRANSLATE_ENGINES=0 SPARKLE_ENABLED=0 STRICT_ASSETS=1 \
-            apps/macos/scripts/make_app.sh "$out"
-          version="$(/usr/libexec/PlistBuddy -c 'Print :MADIFullVersion' "$out/Madi.app/Contents/Info.plist")"
+          version="$(cat VERSION)"
+          MADI_BUNDLE_TRANSLATE_ENGINES=0 MADI_VERSION="$version" MADI_BUILD=1 \
+            apps/desktop/scripts/make_release_app.sh "$out"
           apps/macos/scripts/verify_release_bundle.sh "$out/Madi.app" "$version" absent

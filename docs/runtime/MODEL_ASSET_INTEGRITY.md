@@ -51,9 +51,7 @@ missing/directory paths, Unicode and an 8 MiB buffer boundary. Originals remain
 unchanged. Rust regressions additionally cover special files and read-only lookup.
 
 `design/parity/asset-manifest-reference.json` pins source, corpus and result
-hashes. Windows runs `--rust-only` against that reference and explicitly reports
-no live Swift execution. Reference replacement requires the explicit
-`--write-reference` option and a successful live macOS comparison. Symlink
+hashes. Reference replacement requires the explicit `--write-reference` option. Symlink
 creation failures fail the check rather than silently skipping coverage.
 
 The local installed-model receipt

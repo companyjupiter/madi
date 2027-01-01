@@ -28,7 +28,7 @@ def main():
     info = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
     assert info["CFBundleIdentifier"] == "tv.devart.madi.parity"
     assert info["LSMinimumSystemVersion"] == "14.0"
-    source_info = plistlib.loads((ROOT / "apps/macos/Sovereign/Info.plist").read_bytes())
+    source_info = plistlib.loads((ROOT / "apps/desktop/src-tauri/Info.plist").read_bytes())
     capture_usage_keys = ["NSMicrophoneUsageDescription", "NSScreenCaptureUsageDescription", "NSAudioCaptureUsageDescription"]
     assert all(info[key] == source_info[key] for key in capture_usage_keys)
     executable_name = info["CFBundleExecutable"]
@@ -115,6 +115,7 @@ def main():
         assert missing.returncode == 1 and not missing.stdout.strip() and b"os error 2" in missing.stderr
         # Each required executable and asset must be found in the copied bundle;
         # absent files or a symlink back to the original checkout cannot pass.
+        # A bundle without the translation engines is allowed, a linked one is not.
         required = [helper, *[helper.with_name(name) for name in engines],
                     *[relocated / "Contents/Resources/assets-small" / asset["name"] for asset in runtime_assets["files"]]]
         for path in required:
@@ -123,7 +124,11 @@ def main():
             path.rename(hidden)
             try:
                 missing = subprocess.run([str(executable), "--runtime-layout"], cwd=root, env=environment, capture_output=True)
-                assert missing.returncode == 1 and not missing.stdout.strip()
+                if path.name.startswith("translate-engine-"):
+                    key = "translate" + path.name[-2:]
+                    assert missing.returncode == 0 and json.loads(missing.stdout) == dict(layout, **{key: None})
+                else:
+                    assert missing.returncode == 1 and not missing.stdout.strip()
                 path.symlink_to(original)
                 linked = subprocess.run([str(executable), "--runtime-layout"], cwd=root, env=environment, capture_output=True)
                 assert linked.returncode == 1 and not linked.stdout.strip()

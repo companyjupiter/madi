@@ -76,8 +76,8 @@ python3 scripts/check_archive_writer_parity.py
 cargo test --locked -p madi-platform
 ```
 
-On Windows the two differential scripts use `--rust-only` against pinned Swift
-source/corpus/result hashes. Live macOS compares 284 format/reopen cases including
+The two differential scripts compare with pinned Swift source/corpus/result hashes:
+284 format/reopen cases including
 1,566 fixture words, and 48 real-file writer sequences with 825 intermediate
 states. Format comparisons use exact UTF-8 and floating-point bits, with UUID
 identity invariants rather than equal randomly generated UUID values.

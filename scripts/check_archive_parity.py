@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare Markdown/plain export and lossy reopen with unchanged Swift methods."""
+"""Check Markdown/plain export and lossy reopen against results pinned from the retired Swift app.
+
+Exact UTF-8 export; reopened names, word times/confidence, translations and identity
+invariants. Fresh UUID values are not compared.
+"""
 import argparse
 import hashlib
 import itertools
@@ -10,17 +14,11 @@ import random
 import subprocess
 import unicodedata
 import uuid
-import sys
-sys.dont_write_bytecode = True
-from check_model_gate_parity import block
+from pinned_reference import check
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/archive-parity'
 REFERENCE = ROOT / 'design/parity/archive-reference.json'
-STORE = ROOT / 'apps/macos/Sovereign/Transcript/TranscriptStore.swift'
-EXPORT = ROOT / 'apps/macos/Sovereign/Transcript/Exporters.swift'
-ARCHIVE = ROOT / 'apps/macos/Sovereign/Transcript/TranscriptArchive.swift'
-SPEAKER = ROOT / 'apps/macos/Sovereign/Transcript/SpeakerID.swift'
 
 def word(text, conf=1.0, start=0):
     return dict(id=str(uuid.UUID(int=1)),t0=start,t1=start+.25,text=text,conf=conf)
@@ -67,8 +65,8 @@ def corpus():
             rows.extend([f'- **[{randomizer.randrange(0,720):02}:{randomizer.randrange(100):02}] {who}** {body}',
                          '  - [번역:en] value','ignored','  - [번역:en] replacement'])
         case('random-'+str(index),archive='\n'.join(rows))
-    fixtures=sorted((ROOT/'web/fixtures').glob('*.events.jsonl')); fixture_words=0
-    for path in fixtures:
+    fixture_words=0
+    for path in sorted((ROOT/'web/fixtures').glob('*.events.jsonl')):
         words=[]
         for row in path.read_text(encoding='utf-8').splitlines():
             event=json.loads(row)
@@ -77,45 +75,21 @@ def corpus():
         fixture_words+=len(words)
         lines=[line(words[i:i+12],start=words[i]['t0'],speaker=i%3) for i in range(0,len(words),12)]
         case(path.name,lines,names={'0':'Alice','1':'미확인'})
-    return cases,fixtures,fixture_words
+    return cases,fixture_words
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only',action='store_true'); parser.add_argument('--write-reference',action='store_true')
+    parser.add_argument('--write-reference',action='store_true')
     args=parser.parse_args()
-    if args.rust_only and args.write_reference: parser.error('Reference requires live Swift')
     OUT.mkdir(parents=True,exist_ok=True)
-    store=STORE.read_text(encoding='utf-8'); export=EXPORT.read_text(encoding='utf-8')
-    source='import Foundation\n'+store[store.index('struct Word:'):store.index('/// Stable, process-independent')]
-    source+='\n'+block(store,'enum SegmentStatus: Equatable')+'\nenum Exporters {\n'
-    threshold=next(row for row in export.splitlines() if 'private static let confidenceThreshold =' in row)
-    source+=threshold+'\n'+'\n'.join(block(export,marker) for marker in ('static func markdown(', 'private static func renderWords(', 'static func plainText(', 'private static func timecode('))+'\n}\n'
-    original=OUT/'OriginalArchiveTypes.swift'; original.write_text(source,encoding='utf-8')
-    swift=OUT/'swift-archive'
-    if not args.rust_only:
-        subprocess.run(['swiftc','-parse-as-library',str(original),str(SPEAKER),str(ARCHIVE),str(ROOT/'tests/parity/ArchiveOracle.swift'),'-o',str(swift)],check=True)
     subprocess.run(['cargo','build','--locked','-p','madi-platform','--example','archive_oracle'],cwd=ROOT,check=True)
-    cases,fixtures,fixture_words=corpus(); payload=json.dumps(cases,ensure_ascii=False,sort_keys=True).encode()
+    cases,fixture_words=corpus(); payload=json.dumps(cases,ensure_ascii=False,sort_keys=True).encode()
     suffix='.exe' if os.name=='nt' else ''
-    rust=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples'/('archive_oracle'+suffix))],input=payload))
-    if not args.rust_only:
-        expected=json.loads(subprocess.check_output([str(swift)],input=payload))
-        if rust!=expected:
-            for case,a,b in zip(cases,expected,rust):
-                if a!=b:
-                    (OUT/'mismatch.json').write_text(json.dumps(dict(case=case,swift=a,rust=b),ensure_ascii=False,indent=2),encoding='utf-8')
-                    raise SystemExit('Archive mismatch: '+case['name']+'; see out/archive-parity/mismatch.json')
-            raise SystemExit('Archive result count mismatch')
-    report=dict(schemaVersion=1,status='passed',cases=len(cases),fixtureWords=fixture_words,
-                swiftComparison='not-run' if args.rust_only else 'live-unmodified-export-methods-and-archive-source',
-                sources={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in [STORE,EXPORT,ARCHIVE,SPEAKER,*fixtures]},
-                corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(json.dumps(rust,sort_keys=True).encode()).hexdigest(),
-                scope='Exact UTF-8 Markdown/plain export; reopened names, word times/confidence, translations and identity invariants. Fresh UUID values differ intentionally. Does not verify native UI, file writes, SRT/VTT/JSON export or invalid Swift-trapping numeric inputs.')
-    keys=('cases','fixtureWords','sources','corpusSHA256','resultSHA256')
-    if args.write_reference: REFERENCE.write_text(json.dumps({key:report[key] for key in keys},indent=2)+'\n',encoding='utf-8')
-    reference=json.loads(REFERENCE.read_text(encoding='utf-8'))
-    for key in keys: assert reference[key]==report[key],f'Archive reference differs: {key}'
+    result=json.loads(subprocess.check_output([str(ROOT/'target/debug/examples'/('archive_oracle'+suffix))],input=payload))
+    report=dict(cases=len(cases),fixtureWords=fixture_words,corpusSHA256=hashlib.sha256(payload).hexdigest(),
+                resultSHA256=hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest())
     (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
     print(json.dumps(report,indent=2))
 
 if __name__=='__main__': main()

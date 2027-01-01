@@ -17,8 +17,9 @@ pub const ASSET_NAMES: [&str; 7] = [
 pub struct RuntimeBundle {
     pub decoder: PathBuf,
     pub transcribe: PathBuf,
-    pub translate_2b: PathBuf,
-    pub translate_4b: PathBuf,
+    /// Absent from a bundle built without the separately licensed engines.
+    pub translate_2b: Option<PathBuf>,
+    pub translate_4b: Option<PathBuf>,
     pub assets_directory: PathBuf,
 }
 
@@ -63,11 +64,15 @@ pub fn bundled() -> io::Result<RuntimeBundle> {
     for name in ASSET_NAMES {
         checked(assets.join(name), false)?;
     }
+    let optional = |path: PathBuf| match std::fs::symlink_metadata(&path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        _ => checked(path, true).map(Some),
+    };
     Ok(RuntimeBundle {
         decoder: checked(binaries.join("madi-audio-decode"), true)?,
         transcribe: checked(binaries.join("transcribe"), true)?,
-        translate_2b: checked(binaries.join("translate-engine-2b"), true)?,
-        translate_4b: checked(binaries.join("translate-engine-4b"), true)?,
+        translate_2b: optional(binaries.join("translate-engine-2b"))?,
+        translate_4b: optional(binaries.join("translate-engine-4b"))?,
         assets_directory: assets,
     })
 }

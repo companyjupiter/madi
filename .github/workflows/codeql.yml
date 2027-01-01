@@ -38,10 +38,12 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build_mode }}
 
-      - name: Build Swift core
+      - name: Build the macOS bridge
         if: matrix.language == 'swift'
-        working-directory: apps/macos
-        run: swift build
+        working-directory: crates/madi-platform/native
+        run: |
+          swiftc -parse-as-library -emit-library -static -module-name MadiAudioBridge \
+            ./*.swift -o "$RUNNER_TEMP/libMadiAudioBridge.a"
 
       - name: Analyze
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

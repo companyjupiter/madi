@@ -72,7 +72,7 @@ drop events and the chooser stage a path in Rust; the UI receives only name and
 size. Clearing selection does not delete the original file. The staged card and
 CTA availability are implemented, with native interaction/visual validation
 pending. Windows selection is not implemented. See
-`docs/runtime/NATIVE_FILE_STAGING.md` for scope and the live Swift comparison.
+`docs/runtime/NATIVE_FILE_STAGING.md` for scope.
 
 The macOS first-run guide now uses the original model size gate and hardware
 selection, with native `ByteCountFormatter` labels and runtime SF Symbols. It
@@ -89,17 +89,10 @@ Windows retains the ready-model setup harness; no macOS model downloads run ther
 
 The start screen is derived from `ContentView.setToStartCard` at `c1390c7`.
 It reuses the original wordmark and SVG files; it is not based on the analytics
-dashboard or old design mockups. AppKit-resolved colors are recorded in
-`design/parity/theme-reference.json`. On macOS, refresh them with:
-
-```sh
-python3 scripts/capture_theme_reference.py
-python3 scripts/sync_desktop_resources.py
-```
-
-The old `design/gen_theme.py` must not be run: it overwrites adaptive colors.
-Generated CSS is a reference for the captured OS, not a claim that Windows or
-another macOS version renders identically.
+dashboard or old design mockups. Colors are in `src/theme.css`, in light and dark;
+they were resolved with AppKit on one macOS version, so Windows or another macOS
+version may not render them identically. Wording is in `src/strings.json`,
+`src/model-strings.json` and `src/settings-strings.json`.
 
 A read-only browser fixture is available only in the Vite dev server at
 `/?fixture=setup&theme=light` (or `dark`, with `lang=ko|en|ja`). It does not emulate

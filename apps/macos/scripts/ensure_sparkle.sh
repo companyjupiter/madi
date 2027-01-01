@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# ensure_sparkle.sh — fetch the pinned Sparkle binary distribution for Madi's
-# swiftc-only build and release scripts. Prints the vendor directory path.
+# ensure_sparkle.sh — fetch the pinned Sparkle binary distribution for the
+# release scripts. Prints the vendor directory path.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

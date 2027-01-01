@@ -1,7 +1,6 @@
 # 고려 기능 백로그 (Madi)
 
 즉시 구현하지 않고 **고려만 해 둔** 기능들. 우선순위가 오거나 선행 조건이 충족되면 착수한다.
-(구현/검증 파이프라인: `.claude/workflows/madi-feature-pipeline.mjs` — `Workflow({scriptPath: …})`)
 
 ---
 

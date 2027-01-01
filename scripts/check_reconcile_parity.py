@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Compare the unchanged Swift reconciliation grammar and reply aggregation."""
-import argparse,hashlib,json,os,platform,random,subprocess,struct
+"""Check the reconciliation grammar and reply aggregation against results pinned from the retired Swift app.
+
+Prompt characters, grammar validation, language gates, ordered replies, PCM
+cropping and one-shot output parsing; no model or transcript mutation.
+"""
+import argparse,hashlib,json,os,random,subprocess,struct
 from pathlib import Path
+from pinned_reference import check
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out/reconcile-parity'
 REFERENCE=ROOT/'design/parity/reconcile-reference.json'
-SOURCES=[ROOT/'apps/macos/Sovereign'/p for p in ['Transcript/TranscriptReconciler.swift','Engine/SummaryEngine.swift','Audio/WavWriter.swift','Session/SessionOneShotTranscriber.swift']]
 def encoded(x): return json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')
 def cases():
  rng=random.Random(2026110522)
@@ -32,68 +36,13 @@ def cases():
   output=rng.choice(['noise\n=== TRANSCRIPTION ===\n\n  hello  \n world \n\nignored', '=== TRANSCRIPTION\n\u200b\n한국어\n[perf] end',' === TRANSCRIPTION\nignored','=== TRANSCRIPTION\n','=== TRANSCRIPTION\r\nline\r\n\r\n=== WORD TIMESTAMPS ===','=== TRANSCRIPTION\n \u0301first\nsecond\n=== end','=== TRANSCRIPTION\n[skip]\nnot used','banner\nno header'])
   c.update(wav=list(wav),cropStart=rng.choice([-1.,0.,.0000625,.00008,.003,1.]),cropEnd=rng.choice([0.,.002,.004,.008,1.]),cropPad=rng.choice([0.,.0000625,.2,-.001]),output=output)
  return corpus
-SWIFT=r'''
-import Foundation
-struct C:Decodable { let lines:[Row];let names:[String:String];let uncertain:[Int];let risk:[Int];let numbered:String;let budget:Int;let reply:String;let speakers:[Int];let lineCount:Int;let maxCorrections:Int;let allowed:[Int]?;let language:String;let sessionToken:Int?;let replies:[String?];let wav:[UInt8];let cropStart:Double;let cropEnd:Double;let cropPad:Double;let output:String }
-struct Row:Decodable { let speaker:Int;let text:String;init(from d:Decoder)throws { var c=try d.unkeyedContainer();speaker=try c.decode(Int.self);text=try c.decode(String.self) } }
-final class Replies {
- var reconcileRemaining:Int;var reconcileAcc:[String]=[];var onResult:((String,String?)->Void)?
- init(_ n:Int){reconcileRemaining=n}
- __COMPLETE__
- func finish(_ text:String?)->Any {var result:Any=NSNull();onResult={_,t in result=t as Any? ?? NSNull()};complete("reconcile-part",text);return result}
-}
-enum OneShot {
- __PARSE__
- static func result(_ output:String)->String? {parse(output)}
-}
-@main struct Main {
- static func main()throws {
- let cases=try JSONDecoder().decode([C].self,from:FileHandle.standardInput.readDataToEndOfFile())
- let result:[[String:Any]]=cases.map{c in
- let prompt=TranscriptReconciler.promptInput(lines:c.lines.map{($0.speaker,$0.text)},speakerName:{c.names[String($0)] ?? "화자 \($0)"},uncertain:Set(c.uncertain),languageRisk:Set(c.risk))
- let plan=TranscriptReconciler.parse(c.reply,speakers:Set(c.speakers),lineCount:c.lineCount,maxCorrections:c.maxCorrections,relabelAllowed:c.allowed.map{Set($0)})
- let merges=plan.merges.map{v->[String:Int] in if case let .merge(a,b)=v{return ["from":a,"into":b]};fatalError()}
- let relabels=plan.relabels.map{v->[String:Int] in if case let .relabel(a,b)=v{return ["line":a,"speaker":b]};fatalError()}
- let flags=plan.languageFlags.map{v->[String:Any] in if case let .language(a,b)=v{return ["line":a,"lang":b]};fatalError()}
- let replies=Replies(c.replies.count)
- let source=FileManager.default.temporaryDirectory.appendingPathComponent("madi-crop-oracle-"+UUID().uuidString+".wav")
- var crop:[String:Any]
- do {
- try Data(c.wav).write(to:source)
- let clip=try WavWriter.crop16kMonoPCM(source:source,start:c.cropStart,end:c.cropEnd,pad:c.cropPad)
- crop=["bytes":Array(try Data(contentsOf:clip))]
- try FileManager.default.removeItem(at:clip)
- }catch{crop=["error":(error as NSError).code]}
- try? FileManager.default.removeItem(at:source)
- return ["prompt":prompt,"batches":TranscriptReconciler.promptBatches(c.numbered,budget:c.budget),"instruction":TranscriptReconciler.instruction(),"plan":["merges":merges,"relabels":relabels,"languageFlags":flags],"empty":plan.isEmpty,"languageToken":TranscriptReconciler.languageToken(c.language) as Any? ?? NSNull(),"languageAllowed":TranscriptReconciler.languageFlagAllowed(c.language,sessionLanguageTokenID:c.sessionToken),"completions":c.replies.map{replies.finish($0)},"crop":crop,"transcription":OneShot.result(c.output) as Any? ?? NSNull()]
- }
- FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:result,options:[.sortedKeys]))
- }
-}
-'''
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--rust-only',action='store_true');p.add_argument('--write-reference',action='store_true');a=p.parse_args()
- assert not(a.rust_only and a.write_reference)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--write-reference',action='store_true');a=p.parse_args()
  OUT.mkdir(parents=True,exist_ok=True);data=cases();payload=encoded(data);(OUT/'corpus.json').write_bytes(payload)
  subprocess.run(['cargo','build','--locked','-p','madi-core','--example','reconcile_oracle'],cwd=ROOT,check=True)
  binary=ROOT/'target/debug/examples'/('reconcile_oracle.exe' if os.name=='nt' else 'reconcile_oracle')
  actual=json.loads(subprocess.check_output([str(binary)],input=payload));(OUT/'result.json').write_bytes(encoded(actual))
- if not a.rust_only:
-  assert platform.system()=='Darwin'
-  source=SOURCES[1].read_text(encoding='utf-8');start=source.index('    private func complete(');end=source.index('        if tag == "fold"',start)
-  parse_source=SOURCES[3].read_text(encoding='utf-8');parse_start=parse_source.index('    private static func parse(');parse_end=parse_source.index('    /// Cancellation',parse_start)
-  driver=OUT/'ReconcileOracle.swift';driver.write_text(SWIFT.replace('__COMPLETE__',source[start:end]+'\n    }').replace('__PARSE__',parse_source[parse_start:parse_end]),encoding='utf-8')
-  oracle=OUT/'swift-oracle';subprocess.run(['xcrun','swiftc','-parse-as-library',str(SOURCES[0]),str(SOURCES[2]),str(driver),'-o',str(oracle)],check=True)
-  expected=json.loads(subprocess.check_output([str(oracle)],input=payload));(OUT/'swift.json').write_bytes(encoded(expected))
-  assert len(expected)==len(actual)
-  for i,(want,got) in enumerate(zip(expected,actual,strict=True)):assert want==got,(i,data[i],want,got)
- report=dict(cases=len(data),corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(actual)).hexdigest(),sources={s.relative_to(ROOT).as_posix():hashlib.sha256(s.read_bytes()).hexdigest() for s in SOURCES})
- if a.write_reference:REFERENCE.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
- else:
-  expected_report=json.loads(REFERENCE.read_text(encoding='utf-8'))
-  if report!=expected_report:
-   (OUT/'report.json').write_text(json.dumps(dict(report,status='failed',expected=expected_report),indent=2)+'\n',encoding='utf-8')
-   raise AssertionError({k:{'expected':expected_report.get(k),'actual':v} for k,v in report.items() if v!=expected_report.get(k)})
- report.update(status='passed',nativeSwiftRun=not a.rust_only,scope='Unchanged TranscriptReconciler and SummaryEngine reconcile-part completion body. Prompt characters, grammar validation, language gates, ordered replies, canonical PCM cropping and one-shot output parsing; no model, native correction ownership, transcript mutation or UI acceptance.')
- (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps(report,indent=2))
+ report=dict(cases=len(data),corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(actual)).hexdigest())
+ (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+ check(report,REFERENCE,a.write_reference);print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

@@ -18,7 +18,7 @@ import { SetupIntentQueue } from './SetupIntentQueue';
 import { SettingsWindow } from './SettingsWindow';
 import { openSettings } from './settings';
 import { CaptionWindow } from './CaptionWindow';
-import './theme.generated.css';
+import './theme.css';
 import './styles.css';
 
 const labels: Record<Language, Record<UILanguage, string>> = {

@@ -52,8 +52,8 @@
   "bundle": {
     "active": false,
     "icon": [
-      "../../macos/Sovereign/Resources/AppIcon.icns",
-      "../../macos/Sovereign/Resources/icon_app_madi.png",
+      "icons/AppIcon.icns",
+      "icons/icon_app_madi.png",
       "icons/icon.ico"
     ]
   }

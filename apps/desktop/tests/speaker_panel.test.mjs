@@ -19,7 +19,7 @@ after(() => server.close());
 globalThis.location ??= { search: '' };
 const { SpeakerPanel } = await server.ssrLoadModule('/src/SpeakerPanel.tsx');
 const { GRAPH, historyDots, levelDots, lineAt } = await server.ssrLoadModule('/src/energyGraph.ts');
-const strings = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/strings.generated.json'), 'utf8'));
+const strings = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/strings.json'), 'utf8'));
 
 const energy = {
   values: Array.from({ length: 64 }, (_, i) => i < 32 ? 1 : i < 48 ? 0 : .4),

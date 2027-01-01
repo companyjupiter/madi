@@ -63,7 +63,6 @@ contents and reset cleanup. These tests do not run a real stuck Metal model.
 
 ```sh
 python3 scripts/check_hang_watchdog_parity.py
-python3 scripts/check_hang_watchdog_parity.py --rust-only
 cargo test --locked -p madi-platform hang_watchdog_
 ```
 

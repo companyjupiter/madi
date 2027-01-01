@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Compare counter formatting and both number parsers with unchanged Swift."""
+"""Check counter formatting and both number parsers against results pinned from the retired Swift app.
+
+Also repeated passes and ambiguity guards; not rendered UI or inference accuracy.
+"""
 import argparse
 import hashlib
 import itertools
@@ -7,16 +10,15 @@ import json
 from pathlib import Path
 import platform
 import random
-import re
 import subprocess
 import unicodedata
+
+from pinned_reference import check
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/korean-numbers-parity'
 REFERENCE = ROOT / 'design/parity/korean-numbers-reference.json'
-SOURCE = ROOT / 'apps/macos/Sovereign/Transcript/KoreanNumberFormatter.swift'
-TESTS = [ROOT / 'apps/macos/Tests/SovereignCoreTests' / name for name in [
-    'KoreanNumberFormatterTests.swift', 'KoreanNumberFormatterGuard5Tests.swift']]
+LITERALS = ROOT / 'tests/parity/data/korean-numbers.json'
 
 
 def encoded(value):
@@ -30,11 +32,11 @@ def sha(data):
 def corpus():
     cases = []
     def add(name, text): cases.append(dict(name=name, text=text))
-    # Include every simple string literal used by the shipping guard tests,
-    # including parser inputs and growth prefixes, without copying their code.
-    for test in TESTS:
-        for index, text in enumerate(re.findall(r'"([^"\\]*)"', test.read_text(encoding="utf-8"))):
-            add(test.stem + '-' + str(index), text)
+    # Everything between quotes in the app's guard tests: sentences, parser inputs,
+    # growth prefixes and, where quotes pair up differently, the code in between.
+    for test, texts in json.loads(LITERALS.read_text(encoding='utf-8')).items():
+        for index, text in enumerate(texts):
+            add(test + '-' + str(index), text)
     hard = ['년대', '개월', '시간', '년', '월', '일', '시', '분', '초']
     soft = ['퍼센트', '명', '원', '개', '％', '%', '세', '살', '호']
     numbers = ['영', '공', '일', '이', '삼', '사', '오', '육', '륙', '칠', '팔', '구', '십', '백', '천', '만', '억', '영십', '이십일', '천구백사십', '이만삼천', '억만', '십십', '열', '스물', '스무', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열한', '스물세', '셋', '하나']
@@ -63,31 +65,17 @@ def corpus():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only', action='store_true')
     parser.add_argument('--write-reference', action='store_true')
     args = parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Reference requires live Swift')
-    if not args.rust_only and platform.system() != 'Darwin': parser.error('Live Swift requires macOS')
     OUT.mkdir(parents=True, exist_ok=True)
     cases = corpus(); payload = encoded(cases)
     subprocess.run(['cargo', 'build', '--locked', '-p', 'madi-core', '--example', 'korean_numbers_oracle'], cwd=ROOT, check=True)
     executable = ROOT / 'target/debug/examples' / ('korean_numbers_oracle.exe' if platform.system() == 'Windows' else 'korean_numbers_oracle')
     rust = json.loads(subprocess.check_output([str(executable)], input=payload, cwd=ROOT))
     (OUT / 'rust.json').write_bytes(encoded(rust))
-    if not args.rust_only:
-        executable = OUT / 'swift-oracle'
-        subprocess.run(['swiftc', str(SOURCE), str(ROOT / 'tests/parity/KoreanNumbersOracle.swift'), '-o', str(executable)], check=True)
-        swift = json.loads(subprocess.check_output([str(executable)], input=payload))
-        (OUT / 'swift.json').write_bytes(encoded(swift))
-        mismatches = [(cases[i], expected, actual) for i, (expected, actual) in enumerate(zip(swift, rust, strict=True)) if expected != actual]
-        assert not mismatches, f'{len(mismatches)} Korean number mismatches; first: {mismatches[:3]!r}; inspect out/korean-numbers-parity/{{swift,rust}}.json'
-    report = dict(cases=len(cases), corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust)),
-                  sources={path.relative_to(ROOT).as_posix(): sha(path.read_bytes()) for path in [SOURCE, *TESTS]})
-    if args.write_reference: REFERENCE.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    else: assert report == json.loads(REFERENCE.read_text(encoding="utf-8")), 'Pinned Korean number reference changed'
-    report.update(status='passed', nativeSwiftRun=not args.rust_only,
-                  scope='Counter formatting, repeated passes, Sino/native parsing and ambiguity guards; not rendered UI or inference accuracy.')
+    report = dict(cases=len(cases), corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust)))
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
 
 

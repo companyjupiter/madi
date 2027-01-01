@@ -66,16 +66,10 @@ it avoids waiting forever on a child that ignores termination.
 
 ```sh
 python3 scripts/check_reconcile_parity.py
-python3 scripts/check_reconcile_parity.py --rust-only
 cargo test --locked -p madi-platform reconcile_client
 STREAM=1 APP_FILE=1 cargo test --locked -p madi-platform language_correction
 cargo run --locked -p madi-platform --example language_correction_smoke -- \
   /absolute/engine /absolute/model /absolute/assets /absolute/public-jfk.wav /absolute/output
-xcrun swiftc -parse-as-library apps/macos/Sovereign/Audio/WavWriter.swift \
-  apps/macos/Sovereign/Session/SessionOneShotTranscriber.swift \
-  tests/parity/LanguageCorrectionProbe.swift -o /absolute/output/swift-probe
-/absolute/output/swift-probe /absolute/engine /absolute/model /absolute/assets \
-  /absolute/output/reference-segment.wav
 ```
 
 The public input SHA-256 is
@@ -161,7 +155,6 @@ The CoreFoundation implementation used as algorithm reference is
 ```sh
 cargo test --locked -p madi-platform file_workflow::reconciliation
 python3 scripts/check_reconcile_names_parity.py
-python3 scripts/check_reconcile_names_parity.py --rust-only
 ```
 
 Calendar attendee matching, voice enrollment/auto-recognition, coach refresh,

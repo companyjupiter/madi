@@ -2,28 +2,24 @@
 # Fail-fast structural checks before an app is signed and notarized.
 set -euo pipefail
 
-APP="${1:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either] [swift|desktop]}"
-EXPECTED_VERSION="${2:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent|either] [swift|desktop]}"
-EXPECTED_TRANSLATE_MODE="${3:-either}"
-APP_KIND="${4:-swift}"
+APP="${1:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent]}"
+EXPECTED_VERSION="${2:?usage: verify_release_bundle.sh <Madi.app> <full-version> [bundled|absent]}"
+TRANSLATE_ENGINES="${3:-bundled}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLIST="$APP/Contents/Info.plist"
 
-case "$EXPECTED_TRANSLATE_MODE" in
-  bundled|absent|either) ;;
-  *) echo "❌ translate mode must be bundled, absent, or either" >&2; exit 1 ;;
-esac
-
-case "$APP_KIND" in
-  swift) app_specific=("$APP/Contents/Resources/manual/index.html") ;;
-  desktop) app_specific=("$APP/Contents/MacOS/madi-audio-decode" "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle") ;;
-  *) echo "❌ app kind must be swift or desktop" >&2; exit 1 ;;
-esac
+translation=(
+  "$APP/Contents/MacOS/translate-engine-4b"
+  "$APP/Contents/MacOS/translate-engine-2b"
+)
+# their binary license allows redistribution only with its text alongside
+translation_license="$APP/Contents/Resources/TRANSLATE_ENGINE_LICENSE.md"
 
 required=(
-  "${app_specific[@]}"
   "$APP/Contents/MacOS/Madi"
+  "$APP/Contents/MacOS/madi-audio-decode"
   "$APP/Contents/MacOS/transcribe"
+  "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle"
   "$APP/Contents/Resources/assets-small/WHISPER_BPE.bin"
   "$APP/Contents/Resources/assets-small/mel_filters.bin"
   "$APP/Contents/Resources/assets-small/resnet34_diar.bin"
@@ -36,6 +32,15 @@ required=(
   "$APP/Contents/Resources/THIRD_PARTY_LICENSES.md"
   "$PLIST"
 )
+case "$TRANSLATE_ENGINES" in
+  bundled) required+=("${translation[@]}" "$translation_license") ;;
+  absent)
+    for path in "${translation[@]}" "$translation_license"; do
+      [ ! -e "$path" ] || { echo "❌ source-only bundle unexpectedly contains $path" >&2; exit 1; }
+    done
+    ;;
+  *) echo "❌ translate engines must be bundled or absent" >&2; exit 1 ;;
+esac
 for path in "${required[@]}"; do
   [ -s "$path" ] || { echo "❌ missing or empty: $path" >&2; exit 1; }
 done
@@ -50,9 +55,9 @@ BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
   echo "❌ unexpected bundle identifier: $BUNDLE_ID" >&2
   exit 1
 }
-# Installed Swift releases refuse a Sparkle update without their public key.
+# Installed releases refuse a Sparkle update without their public key.
 UPDATE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null || true)"
-[ "$UPDATE_KEY" = "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$HERE/../Sovereign/Info.plist")" ] || {
+[ "$UPDATE_KEY" = "$(cat "$HERE/sparkle-public-key")" ] || {
   echo "❌ SUPublicEDKey does not match the shipped updater key" >&2
   exit 1
 }
@@ -78,34 +83,10 @@ done
 
 executables=(
   "$APP/Contents/MacOS/Madi"
+  "$APP/Contents/MacOS/madi-audio-decode"
   "$APP/Contents/MacOS/transcribe"
 )
-[ "$APP_KIND" = swift ] || executables+=("$APP/Contents/MacOS/madi-audio-decode")
-translate_4b="$APP/Contents/MacOS/translate-engine-4b"
-translate_2b="$APP/Contents/MacOS/translate-engine-2b"
-if [ -e "$translate_4b" ] || [ -e "$translate_2b" ]; then
-  [ -s "$translate_4b" ] && [ -s "$translate_2b" ] || {
-    echo "❌ translation engines must be bundled as a 4B+2B pair" >&2; exit 1;
-  }
-  # their binary license allows redistribution only with its text alongside
-  [ -s "$APP/Contents/Resources/TRANSLATE_ENGINE_LICENSE.md" ] || {
-    echo "❌ bundled translate engines without Resources/TRANSLATE_ENGINE_LICENSE.md" >&2; exit 1;
-  }
-  executables+=("$translate_4b" "$translate_2b")
-fi
-if [ "$EXPECTED_TRANSLATE_MODE" = "bundled" ]; then
-  [ -s "$translate_4b" ] && [ -s "$translate_2b" ] || {
-    echo "❌ expected bundled translate engines" >&2; exit 1;
-  }
-elif [ "$EXPECTED_TRANSLATE_MODE" = "absent" ]; then
-  [ ! -e "$translate_4b" ] && [ ! -e "$translate_2b" ] || {
-    echo "❌ source-only bundle unexpectedly contains translate engines" >&2; exit 1;
-  }
-  [ ! -e "$APP/Contents/Resources/TRANSLATE_ENGINE_LICENSE.md" ] || {
-    echo "❌ source-only bundle unexpectedly contains the binary-engine license" >&2; exit 1;
-  }
-fi
-
+[ "$TRANSLATE_ENGINES" = absent ] || executables+=("${translation[@]}")
 for executable in "${executables[@]}"; do
   file "$executable" | grep -q 'arm64' || {
     echo "❌ release executable is not arm64: $executable" >&2; exit 1;

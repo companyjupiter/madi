@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare every PCM window/preview with unchanged Swift Segmenter.swift."""
+"""Check every PCM window and preview of the live segmenter (pinned from the retired Swift app)."""
 import argparse
 import hashlib
 import json
@@ -8,14 +8,11 @@ import platform
 import random
 import subprocess
 
+from pinned_reference import check
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/segmenter-parity'
 REFERENCE = ROOT / 'design/parity/segmenter-reference.json'
-SOURCES = [ROOT / name for name in [
-    'apps/macos/Sovereign/Audio/Segmenter.swift',
-    'apps/macos/Sovereign/Audio/WavWriter.swift',
-    'apps/macos/Tests/SovereignCoreTests/SegmenterEarlyFlushTests.swift',
-]]
 
 def encoded(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
@@ -35,7 +32,7 @@ def corpus():
     cases = []
     def add(name, config, operations, group=None):
         cases.append(dict(name=name, configuration=config, operations=operations + [dict(type='flush'), dict(type='flush'), push(0)], invariantGroup=group))
-    # The shipping early-flush test boundaries, plus exact-threshold and peak carry.
+    # Early-flush boundaries, plus exact-threshold and peak carry.
     for name, operations in [
         ('speech-then-silence', [push(48000), push(16000, 40)]),
         ('silence-only', [push(96000, 40)]),
@@ -88,26 +85,14 @@ def corpus():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rust-only', action='store_true')
     parser.add_argument('--write-reference', action='store_true')
     args = parser.parse_args()
-    if args.write_reference and args.rust_only: parser.error('Reference requires live Swift')
-    if not args.rust_only and platform.system() != 'Darwin': parser.error('Live Swift requires macOS')
     OUT.mkdir(parents=True, exist_ok=True)
     cases = corpus(); payload = encoded(cases)
     subprocess.run(['cargo', 'build', '--locked', '-p', 'madi-core', '--example', 'segmenter_oracle'], cwd=ROOT, check=True)
     executable = ROOT / 'target/debug/examples' / ('segmenter_oracle.exe' if platform.system() == 'Windows' else 'segmenter_oracle')
     rust = json.loads(subprocess.check_output([str(executable)], input=payload, cwd=ROOT))
     (OUT / 'rust.json').write_bytes(encoded(rust))
-    if not args.rust_only:
-        executable = OUT / 'swift-oracle'
-        subprocess.run(['swiftc', '-O', *map(str, SOURCES[:2]), str(ROOT / 'tests/parity/SegmenterOracle.swift'), '-o', str(executable)], check=True)
-        swift = json.loads(subprocess.check_output([str(executable)], input=payload))
-        (OUT / 'swift.json').write_bytes(encoded(swift))
-        for case, expected, actual in zip(cases, swift, rust, strict=True):
-            if expected != actual:
-                differences = [(i, e, a) for i, (e, a) in enumerate(zip(expected['states'], actual['states'], strict=True)) if e != a]
-                raise AssertionError(f"Segmenter mismatch {case['name']}: {differences[:1]}")
     groups = {}
     for case, result in zip(cases, rust, strict=True):
         if case['invariantGroup']:
@@ -116,13 +101,9 @@ def main():
             assert previous == segments, case['name']
     report = dict(cases=len(cases), snapshots=sum(len(result['states']) for result in rust),
                   segments=sum(len(state['segments']) for result in rust for state in result['states']),
-                  legacyFragmentationGroups=len(groups), corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust)),
-                  sources={path.relative_to(ROOT).as_posix(): sha(path.read_bytes()) for path in SOURCES})
-    if args.write_reference: REFERENCE.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    else: assert report == json.loads(REFERENCE.read_text(encoding='utf-8')), 'Pinned segmenter reference changed'
-    report.update(status='passed', nativeSwiftRun=not args.rust_only,
-                  scope='Exact PCM hashes, offset bits, body counts, speech flags, previews and flush/configuration transitions; not device capture, resampling, WAV IO, engine feeding or native UI acceptance.')
+                  legacyFragmentationGroups=len(groups), corpusSHA256=sha(payload), resultSHA256=sha(encoded(rust)))
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    check(report, REFERENCE, args.write_reference)
     print(json.dumps(report, indent=2))
 
 if __name__ == '__main__': main()

@@ -47,15 +47,12 @@ node web/bridge/server.mjs           # prints a tokenized 127.0.0.1:5274 URL
 
 ### Shape is locked by tests, not just prose
 
-The event/export contract these fixtures embody is guarded by the Swift core suite
-(`cd apps/macos && swift test`):
+The event and export contract these fixtures embody is checked in CI:
 
-- `Tests/EventContractTests.swift` — parses the exact `EVENTS_FILE` event shape.
-- `Tests/EngineProtocolTests.swift` — the frozen stdout transcript contract.
-- `Tests/SovereignCoreTests/RoundTripExportParseTests.swift` — renders a
-  multi-speaker transcript to the saved-Markdown shape and round-trips it back
-  through the real parser, asserting speaker ids, names, timecodes, text, and the
-  low-confidence flag survive.
+- `scripts/check_transcribe_parser_parity.py` — the frozen stdout transcript contract.
+- `scripts/check_structured_parser_parity.py` — the exact `EVENTS_FILE` event shape.
+- `scripts/check_archive_parity.py` and `scripts/check_export_parity.py` — the saved
+  Markdown and the exports, read back through the real parser.
 
 If a change breaks the attributed-transcript or export shape, these fail — so the
 fixtures above stay a truthful reference.

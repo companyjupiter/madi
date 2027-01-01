@@ -22,7 +22,7 @@ const { Gauge } = await server.ssrLoadModule('/src/GraphicsGauge.tsx');
 const { ModelGate } = await server.ssrLoadModule('/src/ModelGate.tsx');
 const { windowsFileArtwork, windowsModelArtwork, windowsSettingsArtwork } = await server.ssrLoadModule('/src/windowsArtwork.ts');
 const tables = ['strings', 'settings-strings', 'model-strings'].map(name =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, `../src/${name}.generated.json`), 'utf8')));
+  JSON.parse(readFileSync(resolve(import.meta.dirname, `../src/${name}.json`), 'utf8')));
 
 test('no shared sentence mentions a Mac, its keys or its Finder on Windows', () => {
   for (const table of tables) for (const [key, row] of Object.entries(table)) for (const language of ['ko', 'en', 'ja']) {

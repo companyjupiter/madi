@@ -1,5 +1,5 @@
 // Generated from Foundation case folding and its grapheme-extend bitmap.
-// Regeneration and independent comparison: tests/parity/ReconcileNames.swift.
+// scripts/check_reconcile_names_parity.py compares it with the captured table.
 pub(super) const NAME_FOLD: &[(char, &str)] = &[
     ('\u{41}', "\u{61}"),
     ('\u{42}', "\u{62}"),

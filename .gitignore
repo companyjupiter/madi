@@ -64,11 +64,10 @@ engine/metal/assets/resnet34_diar.bin
 engine/metal/assets/kaldi_melbank.bin
 engine/metal/bench/__pycache__/
 
+__pycache__/
+
 # macOS app build artifacts
-apps/macos/build/
 apps/macos/.build/
-apps/macos/*.xcodeproj/xcuserdata/
-apps/macos/DerivedData/
 *.dmg
 engine/metal/bench/wer_runs/
 engine/metal/bench/runs/*

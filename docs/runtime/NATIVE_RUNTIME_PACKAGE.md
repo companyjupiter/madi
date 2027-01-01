@@ -5,7 +5,7 @@ The debug macOS Tauri app now includes the original inference runtime:
 - `Contents/MacOS`: the host, AVFoundation decoder, `transcribe`,
   `translate-engine-2b` and `translate-engine-4b`.
 - `Contents/Resources/assets-small`: the same seven BPE/filter/VAD/diarization/
-  overlap/suppression files as `make_app.sh`.
+  overlap/suppression files as the first app.
 - `Contents/Resources`: the informational embedded metallib copy, Madi license,
   NOTICE, third-party notices and the separately licensed translation engines'
   binary license.

@@ -40,11 +40,10 @@ clearance without adding a second bottom content inset.
 
 ```sh
 python3 scripts/check_transcript_follow_parity.py
-python3 scripts/check_transcript_follow_parity.py --frontend-only
 ```
 
-The first command compiles the unchanged Swift model plus a JSON-only wrapper,
-then compares every state and action with the production TypeScript class. It
+The command compares every state and action of the production TypeScript class with
+results recorded from the unchanged Swift model. It
 covers threshold boundaries, live/static geometry, wheel direction/intent,
 late growth, merge identity removal, the time fallback, empty/reset, uppercase
 UUID representation, pill taps and deterministic mixed sequences. The pinned

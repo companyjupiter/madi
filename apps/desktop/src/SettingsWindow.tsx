@@ -7,7 +7,7 @@ import { workspaceSnapshot, workspaceCommand, chooseWorkspaceFolder } from './wo
 import { usePreferences, type UILanguage } from './preferences';
 import { MiddleText } from './MiddleText';
 import { copyDiagnostics, glossarySnapshot, glossaryCommand, manageModels, modelLocations, revealSettings, settingsMetadata, type SettingsMetadata, type ModelLocations } from './settings';
-import strings from './settings-strings.generated.json';
+import strings from './settings-strings.json';
 import './settings.css';
 const table = strings as Record<string, Record<UILanguage, string>>;
 const tabNames = {recording: 'Recording', save: 'Save', translation: 'Translation', glossary: 'Glossary', model: 'Model'};

@@ -1,6 +1,6 @@
 /* theme.css — design tokens (design/tokens.json) as CSS variables, plus a dark
    "control-room" surface palette. Keep the brand/speaker/state colors in sync
-   with app/Sovereign/UI/Theme.swift so the web + macOS products match. */
+   with apps/desktop/src/theme.css so the web and desktop products match. */
 :root {
   /* brand / state (design/tokens.json) */
   --accent: #007AFF;
@@ -9,7 +9,7 @@
   --low-conf: #FF9F0A;       /* amber — low-confidence word highlight */
   --overlap: #FF9500;        /* ⟨+Speaker N 겹침⟩ */
 
-  /* speaker palette (8) — Theme.swift speakerPalette */
+  /* speaker palette (8) */
   --spk-0: #007AFF; --spk-1: #FF9500; --spk-2: #28CD41; --spk-3: #AF52DE;
   --spk-4: #FF2D55; --spk-5: #30B0C7; --spk-6: #FF3B30; --spk-7: #5856D6;
 

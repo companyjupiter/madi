@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential translation queue, prompt, cleanup and retry policy oracle."""
+"""Check the translation queue, prompt, cleanup and retry policy (pinned from the retired Swift app)."""
 import argparse
 from collections import Counter
 import hashlib
@@ -7,15 +7,14 @@ import itertools
 import json
 import os
 from pathlib import Path
-import platform
 import random
 import subprocess
-from check_asr_config_parity import block
+
+from pinned_reference import check
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out/translation-parity'
 REFERENCE=ROOT/'design/parity/translation-reference.json'
-SOURCES=[ROOT/'apps/macos/Sovereign'/p for p in ('Engine/TranslationTurnQueue.swift','Transcript/TranslationShedPolicy.swift','Engine/TranslationStability.swift')]
 def encoded(value):
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')
 def turn(index,lang,source,kind,reserved=False):
@@ -84,76 +83,17 @@ def cases():
         result.append(dict(kind='queue',operations=ops))
     return result
 
-DRIVER=r'''
-// Internal keys have Swift Character equality (canonical equivalence). Only
-// this diagnostic projection is normalized; all product text stays byte-exact.
-extension TranslationOutputPolicy { static func oracleKeys(_ text:String)->[String] {echoKeys(text).map{String($0).precomposedStringWithCanonicalMapping}} }
-@main enum Main {
- static func serialize(_ t:TranslationTurn)->[String:Any] {
-  ["id":t.id.uuidString.lowercased(),"lang":t.lang,"source":t.source,"prompt":t.prompt,"prefix":t.prefix as Any? ?? NSNull(),"body":t.body as Any? ?? NSNull(),"retries":t.retries,"kind":t.kind == .committed ? "committed":"interim","reserved":t.reserved,"forced":t.forced as Any? ?? NSNull(),"exampleTarget":t.exampleTarget as Any? ?? NSNull(),"exampleSource":t.exampleSource as Any? ?? NSNull()]
- }
- static func turn(_ t:[String:Any])->TranslationTurn {
-  TranslationTurn(id:UUID(uuidString:t["id"] as! String)!,lang:t["lang"] as! String,source:t["source"] as! String,prompt:t["prompt"] as! String,prefix:t["prefix"] as? String,body:t["body"] as? String,retries:t["retries"] as! Int,kind:t["kind"] as! String == "committed" ? .committed:.interim,reserved:t["reserved"] as! Bool,forced:t["forced"] as? String,exampleTarget:t["exampleTarget"] as? String,exampleSource:t["exampleSource"] as? String)
- }
- static func main() throws {
-  let cases=try JSONSerialization.jsonObject(with:FileHandle.standardInput.readDataToEndOfFile()) as! [[String:Any]]
-  var results:[Any]=[]
-  for c in cases {
-   switch c["kind"] as! String {
-   case "policy":
-    let source=c["source"] as! String,text=c["text"] as! String,target=c["target"] as! String,example=c["example"] as? String
-    results.append(["clean":TranslationOutputPolicy.clean(text),"markers":TranslationOutputPolicy.stripPromptMarkerEcho(text),"arrows":TranslationOutputPolicy.stripInlineArrows(text),"stripped":TranslationOutputPolicy.stripExampleEcho(text,exampleTarget:example,source:source),"mayEcho":TranslationOutputPolicy.mayBeExampleEcho(text,exampleTarget:example),"replay":TranslationOutputPolicy.isExampleReplay(text,exampleTarget:example,source:source,exampleSource:c["exampleSource"] as? String),"retry":TranslationOutputPolicy.shouldRetry(text,source:source,target:target),"cap":TranslationOutputPolicy.tokenCap(source:source),"limit":TranslationOutputPolicy.runawayLimit(source:source,target:target),"factor":TranslationOutputPolicy.expansionFactor(source:source,target:target),"cut":TranslationOutputPolicy.truncateRunaway(text,limit:c["limit"] as! Int),"language":TranslationOutputPolicy.sourceLanguageName(for:source),"keys":TranslationOutputPolicy.oracleKeys(text),"similarityBits":String(format:"%016llx",TranslationOutputPolicy.similarity(text,source).bitPattern)])
-   case "prompt":
-    let ex=(c["example"] as? [String:String]).map{TranslatePrompt.Example(source:$0["source"]!,target:$0["target"]!)}
-    let usable=TranslatePrompt.usableExample(ex,for:c["text"] as! String,maxChars:c["maxChars"] as! Int)
-    results.append(["usable":usable.map{["source":$0.source,"target":$0.target]} as Any? ?? NSNull(),"body":TranslatePrompt.body(text:c["text"] as! String,example:usable,anchor:c["anchor"] as! String)])
-   case "shed":
-    let decision=TranslationShedPolicy.committedTargets(requested:c["requested"] as! [String],priority:c["priority"] as? String,committedBacklog:c["backlog"] as! Int,threshold:c["threshold"] as! Int)
-    results.append(["send":decision.send,"shed":decision.shed,"guarantee":InterimTuning.adaptiveGuarantee(base:c["base"] as! Double,committedBacklog:c["backlog"] as! Int) as Any? ?? NSNull()])
-   case "guarantee":
-    let base=Double(bitPattern:UInt64(c["baseBits"] as! String,radix:16)!)
-    let interval=InterimTuning.adaptiveGuarantee(base:base,committedBacklog:c["backlog"] as! Int)
-    results.append(["bits":interval.map{String(format:"%016llx",$0.bitPattern)} as Any? ?? NSNull()])
-   default:
-    var queue=TranslationTurnQueue();var rows:[[String:Any]]=[]
-    for op in c["operations"] as! [[String:Any]] {
-     var result:Any=NSNull()
-     switch op["op"] as! String {
-      case "enqueue":let value=queue.enqueue(turn(op["turn"] as! [String:Any]),blockInterim:op["block"] as! Bool,replaceExisting:op["replace"] as! Bool);result=["accepted":value.accepted,"displaced":value.displaced.map(serialize)]
-      case "pop":result=queue.popNext().map(serialize) as Any? ?? NSNull()
-      case "shed":result=queue.shedOldest(to:op["cap"] as! Int).map(serialize)
-      default:queue.removeAll()
-     }
-     rows.append(["result":result,"turns":queue.turns.map(serialize),"next":queue.next.map(serialize) as Any? ?? NSNull(),"hasCommitted":queue.hasCommitted])
-    }
-    results.append(rows)
-   }
-  }
-  FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:results,options:[.sortedKeys,.fragmentsAllowed]))
- }
-}
-'''
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--rust-only',action='store_true');p.add_argument('--write-reference',action='store_true');args=p.parse_args()
-    if args.write_reference and args.rust_only:p.error('Native Swift required')
-    if not args.rust_only and platform.system()!='Darwin':p.error('Native Swift requires macOS')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--write-reference',action='store_true');args=p.parse_args()
     OUT.mkdir(parents=True,exist_ok=True);corpus=cases();payload=encoded(corpus);(OUT/'cases.json').write_bytes(payload)
     subprocess.run([os.environ.get('CARGO','cargo'),'build','--locked','-p','madi-core','--example','translation_oracle'],cwd=ROOT,check=True)
     binary=ROOT/'target/debug/examples'/('translation_oracle.exe' if os.name=='nt' else 'translation_oracle')
     actual=json.loads(subprocess.check_output([str(binary)],input=payload));(OUT/'result.json').write_bytes(encoded(actual))
-    if not args.rust_only:
-        tuning=block(SOURCES[2].read_text(encoding='utf-8'),'    static func adaptiveGuarantee(')
-        driver=OUT/'TranslationOracle.swift';driver.write_text(SOURCES[0].read_text(encoding='utf-8')+'\nenum InterimTuning {\n'+tuning+'\n}\n'+DRIVER,encoding='utf-8')
-        native=OUT/'swift-oracle';subprocess.run(['xcrun','swiftc','-parse-as-library',str(driver),str(SOURCES[1]),'-o',str(native)],check=True)
-        expected=json.loads(subprocess.check_output([str(native)],input=payload));(OUT/'swift.json').write_bytes(encoded(expected))
-        for index,(case,want,got) in enumerate(zip(corpus,expected,actual,strict=True)):
-            assert want==got,json.dumps(dict(index=index,case=case,swift=want,rust=got),ensure_ascii=False,indent=2)
     kinds=dict(Counter(c['kind'] for c in corpus))
     decisions={key:sum(bool(row[key]) for case,row in zip(corpus,actual,strict=True) if case['kind']=='policy') for key in ('replay','mayEcho','retry')}
     assert all(decisions.values()),'Policy corpus must include positive retry and echo/replay decisions'
-    report=dict(cases=len(corpus),caseKinds=kinds,queueOperations=sum(len(c['operations']) for c in corpus if c['kind']=='queue'),positivePolicyDecisions=decisions,corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(actual)).hexdigest(),sources={s.relative_to(ROOT).as_posix():hashlib.sha256(s.read_bytes()).hexdigest() for s in SOURCES})
-    if args.write_reference:REFERENCE.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-    else:assert report==json.loads(REFERENCE.read_text(encoding='utf-8')),'Translation reference changed'
-    report.update(status='passed',nativeSwiftRun=not args.rust_only)
-    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps(report,indent=2))
+    report=dict(cases=len(corpus),caseKinds=kinds,queueOperations=sum(len(c['operations']) for c in corpus if c['kind']=='queue'),positivePolicyDecisions=decisions,corpusSHA256=hashlib.sha256(payload).hexdigest(),resultSHA256=hashlib.sha256(encoded(actual)).hexdigest())
+    (OUT/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    check(report,REFERENCE,args.write_reference)
+    print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

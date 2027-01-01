@@ -137,7 +137,7 @@ cd apps/desktop && npm ci && npm run test:ui
 | Mac 음성 엔진 | `engine/metal` | Zig와 Metal, 화자 구분 포함 |
 | Windows 음성 엔진 | `engine/cpu` | Mac 엔진과 같은 Zig 소스에 CPU 백엔드(`engine/metal/cpu_backend.zig`)와 인코더용 Direct3D 11 셰이더. 오디오 파일을 여는 부분은 이전 C++ 엔진 |
 | 번역 엔진 | `engine/prebuilt` | Mac과 Windows용, 바이너리로 제공 |
-| 1.0.0 이전 | `apps/macos` | 더는 배포하지 않는 SwiftUI 앱과, 지금도 Mac 앱을 배포하는 스크립트 |
+| Mac 배포 | `apps/macos` | Mac 앱을 빌드하고 서명해 배포하는 스크립트 |
 
 음성 엔진은 별도 프로세스로 실행됩니다. M4 Pro에서 Mac 엔진의 최대 메모리는 1.05 GB이고,
 LibriSpeech clean 단어 오류율은 2.17%, FLEURS 한국어 글자 오류율은 4.05%입니다. 명령줄 도구와

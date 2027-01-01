@@ -19,7 +19,7 @@ to Madi. It is an engineering record, not legal advice.
   model/engine aggregate must not be described as wholly open source.
 - The Madi name, logo, and app icon are not licensed by Apache-2.0 (section 6).
 
-Use `MADI_BUNDLE_TRANSLATE_ENGINES=0 apps/macos/scripts/make_app.sh` to produce a
+Set `MADI_BUNDLE_TRANSLATE_ENGINES=0` for `apps/desktop/scripts/make_release_app.sh` to produce a
 bundle containing the Apache-2.0 application and source-built transcription engine but
 not the separately licensed translation-engine executables. The optional
 translation, summary, Q&A, and AI-title features require those executables and

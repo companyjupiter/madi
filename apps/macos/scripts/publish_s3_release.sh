@@ -80,7 +80,7 @@ sparkle_signature_attributes() {
 verify_update_signature() {
   local public_key signature
   signature="$(printf '%s' "$1" | sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p')"
-  public_key="${SPARKLE_PUBLIC_ED_KEY:-$(sed -nE '/<key>SUPublicEDKey</s/.*<string>([^<]+)<.*/\1/p' "$HERE/../Sovereign/Info.plist")}"
+  public_key="${SPARKLE_PUBLIC_ED_KEY:-$(cat "$HERE/sparkle-public-key")}"
   command -v node >/dev/null || { echo "❌ node is required to verify the Sparkle signature" >&2; return 1; }
   node -e '
     const [key, signature, file] = process.argv.slice(1);

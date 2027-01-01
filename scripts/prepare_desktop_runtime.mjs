@@ -39,8 +39,11 @@ export function prepareRuntime(target) {
   for (const asset of assets.files) {
     stage(join(root, 'engine/metal/assets', asset.name), join(resources, 'assets-small', asset.name), asset);
   }
+  // 0 leaves out the separately licensed engines; make_release_app.sh then drops
+  // them from the bundle list as well.
+  const translation = process.env.MADI_BUNDLE_TRANSLATE_ENGINES !== '0';
   const manifest = JSON.parse(readFileSync(join(root, 'engine/prebuilt/MANIFEST.json'), 'utf8'));
-  for (const name of ['translate-engine-2b', 'translate-engine-4b']) {
+  for (const name of translation ? ['translate-engine-2b', 'translate-engine-4b'] : []) {
     const engine = manifest.engines.find(engine => engine.name === name);
     if (!engine || engine.arch !== 'arm64' || engine.minos !== '14.0') throw new Error(`Unsupported prebuilt engine metadata: ${name}`);
     stage(join(root, 'engine/prebuilt', name), join(out, `${name}-${target}`), { bytes: engine.size, sha256: engine.sha256 });
@@ -51,7 +54,7 @@ export function prepareRuntime(target) {
   stage(join(root, 'engine/metal/out/transcribe'), join(out, `transcribe-${target}`));
   stage(join(root, 'engine/metal/whisper.metallib'), join(resources, 'whisper.metallib'));
   for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.md']) stage(join(root, name), join(resources, name));
-  stage(join(root, 'engine/prebuilt/LICENSE.md'), join(resources, 'TRANSLATE_ENGINE_LICENSE.md'));
+  if (translation) stage(join(root, 'engine/prebuilt/LICENSE.md'), join(resources, 'TRANSLATE_ENGINE_LICENSE.md'));
   // Preserve the relative notice links from THIRD_PARTY_LICENSES.md inside the
   // app, including direct Rust/React notices retained during the migration.
   for (const name of readdirSync(join(root, 'apps/desktop/licenses')).sort()) {
