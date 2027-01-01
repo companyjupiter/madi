@@ -73,6 +73,7 @@ Examples:
 | `DIAR_SIL_TAU` | 0.10 | below this silhouette → single speaker |
 | `DIAR_VAD` | 0.40 | energy-VAD threshold (× median RMS) |
 | `WHISPER_LANG_ID` | auto | force language token (e.g. 50259 en, 50264 ko) |
+| `FILE_PAUSE_CUT` | 1 | file mode: end each window of up to 30 s in a pause (latest pause of ≥ 0.3 s in its last 12 s) so a sentence is not cut and lost; 0 = a window every 30 s |
 | `ENC_BATCH` | 4 (file) / 1 (live) | encode N 30s chunks in one batched forward — amortizes weight reads + dequant (~8% faster encoder on long files, byte-identical output) |
 | `DIAR_RECLUSTER` | 16 | live mode: re-cluster all speaker embeddings every N windows (batch k-means + stable id remap; 0 = old online-only) |
 
