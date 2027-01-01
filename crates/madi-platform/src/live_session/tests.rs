@@ -140,9 +140,10 @@ async fn control(controls: &mut mpsc::UnboundedReceiver<Control>, expected: Cont
         Some(expected)
     );
 }
+/// Waits for what the engine writes: its file exists a moment before the text does.
 async fn marker(path: &Path) {
     timeout(Duration::from_secs(8), async {
-        while !path.exists() {
+        while std::fs::metadata(path).map_or(0, |file| file.len()) == 0 {
             sleep(Duration::from_millis(10)).await;
         }
     })
