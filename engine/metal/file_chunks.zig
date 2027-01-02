@@ -4,7 +4,8 @@ const std = @import("std");
 // middle of a sentence loses that sentence: the model closes on the last
 // complete one and the cut-off tail is never decoded (measured on 7–13 minute
 // Korean recordings: 21% of the speech, all of it at window tails). So a
-// window ends in a pause when its last seconds hold one.
+// window ends in a pause when its last seconds hold one, and where they are
+// quietest when background noise fills every pause.
 
 pub const SAMPLE_RATE: usize = 16000;
 pub const FRAME: usize = 320; // 20 ms
@@ -38,8 +39,9 @@ pub fn speechLevel(alloc: std.mem.Allocator, rms: []const f32) !f32 {
 }
 
 /// Where the window that starts at `start` ends, as a frame index. The latest
-/// pause in the window's last 12 s, cut at its middle; the full 30 s when that
-/// stretch has none.
+/// pause in the window's last 12 s, cut at its middle. Without one, the middle
+/// of the quietest 0.3 s there: noise louder than QUIET_RATIO hides a pause
+/// from the first rule, but speech on top of the noise is still louder.
 pub fn cutFrame(rms: []const f32, start: usize, level: f32) usize {
     const end = start + WINDOW_FRAMES;
     if (end > rms.len) return end;
@@ -55,7 +57,21 @@ pub fn cutFrame(rms: []const f32, start: usize, level: f32) usize {
         while (first > earliest and rms[first - 1] < quiet) first -= 1;
         return (first + i + run) / 2;
     }
-    return end;
+    return quietest(rms[earliest..end]) + earliest;
+}
+
+/// The middle of the PAUSE_FRAMES with the least energy; the latest on a tie.
+fn quietest(rms: []const f32) usize {
+    var least: f32 = std.math.inf(f32);
+    var middle: usize = 0;
+    for (0..rms.len - PAUSE_FRAMES + 1) |i| {
+        var energy: f32 = 0;
+        for (rms[i..][0..PAUSE_FRAMES]) |x| energy += x * x;
+        if (energy > least) continue;
+        least = energy;
+        middle = i + PAUSE_FRAMES / 2;
+    }
+    return middle;
 }
 
 /// The sample at which each window starts. The last window takes what is left.
@@ -111,22 +127,45 @@ test "of several pauses the latest one is taken" {
     try testing.expectEqual(@as(usize, 28 * 50 + 12), cutFrame(rms, 0, level));
 }
 
-test "speech without a pause is cut at 30 s as before" {
-    const rms = try recording(testing.allocator, 95, &.{});
+test "noise that fills the pauses does not hide them" {
+    // The pause at 24 s sits at 0.4 of the speech level, far above QUIET_RATIO.
+    const rms = try recording(testing.allocator, 70, &.{});
     defer testing.allocator.free(rms);
-    const starts = try planStarts(testing.allocator, rms, 95 * SAMPLE_RATE);
-    defer testing.allocator.free(starts);
-    const fixed = try fixedStarts(testing.allocator, 95 * SAMPLE_RATE);
-    defer testing.allocator.free(fixed);
-    try testing.expectEqualSlices(usize, fixed, starts);
+    @memset(rms[24 * 50 .. 24 * 50 + 25], 0.04);
+    const level = try speechLevel(testing.allocator, rms);
+    const cut = cutFrame(rms, 0, level);
+    try testing.expect(cut >= 24 * 50 + 7 and cut <= 24 * 50 + 18); // all 0.3 s inside it
 }
 
-test "a pause too early or too short does not move the cut" {
-    // 10 s is before the earliest cut; 0.2 s is a stop consonant, not a pause.
-    const rms = try recording(testing.allocator, 40, &.{ .{ 10.0, 11.0 }, .{ 25.0, 25.2 } });
+test "a short gap is better than none" {
+    // 0.1 s between two sentences spoken in one breath.
+    const rms = try recording(testing.allocator, 40, &.{.{ 21.0, 21.1 }});
     defer testing.allocator.free(rms);
     const level = try speechLevel(testing.allocator, rms);
-    try testing.expectEqual(WINDOW_FRAMES, cutFrame(rms, 0, level));
+    const cut = cutFrame(rms, 0, level);
+    try testing.expect(cut >= 21 * 50 - 3 and cut <= 21 * 50 + 8);
+}
+
+test "a real pause wins over a quieter but shorter gap" {
+    const rms = try recording(testing.allocator, 40, &.{.{ 20.0, 20.4 }});
+    defer testing.allocator.free(rms);
+    @memset(rms[28 * 50 .. 28 * 50 + 5], 0); // 0.1 s of digital silence
+    const level = try speechLevel(testing.allocator, rms);
+    try testing.expectEqual(@as(usize, 20 * 50 + 10), cutFrame(rms, 0, level));
+}
+
+test "a pause before the last 12 s is not used" {
+    const rms = try recording(testing.allocator, 40, &.{.{ 10.0, 11.0 }});
+    defer testing.allocator.free(rms);
+    const level = try speechLevel(testing.allocator, rms);
+    try testing.expect(cutFrame(rms, 0, level) >= EARLIEST_CUT_FRAMES);
+}
+
+test "sound of one loudness keeps windows close to 30 s" {
+    const rms = try recording(testing.allocator, 95, &.{});
+    defer testing.allocator.free(rms);
+    const level = try speechLevel(testing.allocator, rms);
+    try testing.expectEqual(WINDOW_FRAMES - PAUSE_FRAMES + PAUSE_FRAMES / 2, cutFrame(rms, 0, level));
 }
 
 test "a recording of at most 30 s is one window" {

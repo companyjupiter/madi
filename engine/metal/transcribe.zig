@@ -3572,6 +3572,14 @@ fn assignFixedKUnknown(X: []const f32, m: usize, segd: usize, N: usize, asg: []u
     return N;
 }
 
+// Where speaker window `i` stops counting. The last window before a cut reaches
+// past it (spk_len), over the first window of the next part; from the cut on,
+// that one decides.
+fn spkWindowEnd(t0: []const f32, i: usize, seg_sec: f32) f32 {
+    const end = t0[i] + seg_sec;
+    return if (i + 1 < t0.len) @min(end, t0[i + 1]) else end;
+}
+
 // Global speaker diarization on 256-d ResNet34 speaker embeddings. Pipeline:
 // relative energy VAD → L2-normalize → k-means (K = `diar_k`, deterministic
 // farthest-point init) → merge consecutive same-speaker segments → timeline +
@@ -3699,11 +3707,12 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
     var s_start: f32 = 0; var s_end: f32 = 0; var s_spk: i32 = -1;
     for (0..n) |i| {
         if (spk[i] < 0) continue; // non-speech segment → breaks any run
+        const end = spkWindowEnd(t0[0..n], i, seg_sec);
         if (open_seg and spk[i] == s_spk and t0[i] - s_end < seg_sec + 0.01) {
-            s_end = t0[i] + seg_sec;
+            s_end = end;
         } else {
             if (open_seg) try flush(out, &rttm, file_id, s_start, s_end, s_spk);
-            open_seg = true; s_start = t0[i]; s_spk = spk[i]; s_end = t0[i] + seg_sec;
+            open_seg = true; s_start = t0[i]; s_spk = spk[i]; s_end = end;
         }
     }
     if (open_seg) try flush(out, &rttm, file_id, s_start, s_end, s_spk);
@@ -3724,7 +3733,7 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
             // diar window containing ft
             for (0..n) |i| {
                 if (spk[i] < 0) continue;
-                if (ft >= t0[i] and ft < t0[i] + seg_sec) {
+                if (ft >= t0[i] and ft < spkWindowEnd(t0[0..n], i, seg_sec)) {
                     const g: usize = @intCast(spk[i]);
                     if (g < 16) votes[c - 1][g] += 1;
                     break;
@@ -3756,7 +3765,7 @@ fn diarizeEmb(out: anytype, emb: []f32, bm: []const f32, t0: []const f32, n: usi
                 var prim: i32 = -1;
                 for (0..n) |i| {
                     if (spk[i] < 0) continue;
-                    if (ft >= t0[i] and ft < t0[i] + seg_sec) {
+                    if (ft >= t0[i] and ft < spkWindowEnd(t0[0..n], i, seg_sec)) {
                         prim = spk[i];
                         break;
                     }

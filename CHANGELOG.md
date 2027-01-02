@@ -32,7 +32,10 @@ release and provenance policy.
   the engine, until they take less than 3. Speakers are worked out while a sentence is
   still being spoken, so it no longer waits for them, with the live preview off as well.
 - Recordings longer than 30 seconds no longer lose sentences that were cut in two every
-  30 seconds: each part now ends in a pause when its last 12 seconds hold one.
+  30 seconds: each part now ends in a pause when its last 12 seconds hold one, and where
+  they are quietest when background noise or fast talking leaves no clear pause. When
+  someone else starts talking right after such a cut, their first words are less often
+  given to the previous speaker.
 - On Windows, translation can run on a discrete graphics chip as well. Madi measures it
   against the CPU once and uses the faster one. An integrated chip is left to speech
   recognition and the CPU translates, because the two together were too much for it. The
