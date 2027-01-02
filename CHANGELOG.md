@@ -50,7 +50,8 @@ release and provenance policy.
 **Windows: first download, a test version**
 
 - There is now an installer. It is not code-signed, so Windows warns before it opens,
-  and it does not update itself. It has run on only two real PCs so far.
+  and it does not update itself. It has not been tried on a wide range of PCs: so far
+  mainly on an LG gram (Core i5, integrated graphics) and on AWS EC2.
 - Madi on Windows records live meetings from the microphone, the system audio or both,
   tells speakers apart with the same model as the Mac, translates and summarizes, with
   the Mac's screens. It runs the Mac's Zig speech engine on the CPU and needs a processor
