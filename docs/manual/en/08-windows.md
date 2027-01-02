@@ -16,7 +16,7 @@ On Windows x64, Madi also writes down a meeting while people talk, tells the spe
 | Play a line's audio; open MP3, M4A or video | — |
 | Updates inside the app | — |
 
-The other chapters describe the Mac app, but recording, speakers, translation and summaries look the same here. Where they say ⌘, use Ctrl. The Windows version is a test version: it is tested automatically, but it has run on only two real PCs so far.
+The other chapters describe the Mac app, but recording, speakers, translation and summaries look the same here. Where they say ⌘, use Ctrl. The Windows version is a test version: it is tested automatically, but it has not been tried on a wide range of Windows PCs. So far it has run mainly on an LG gram (Core i5, integrated graphics) and on AWS EC2.
 
 ## Getting it
 

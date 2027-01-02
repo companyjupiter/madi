@@ -138,6 +138,27 @@ delete the file. Restore it with `generate_keys -f <file>`. The tool is in
 Zig 0.17.1 must be installed. `scripts/zig-path.sh` finds it; set `ZIG` if it is in
 an unusual place.
 
+**Prepare a fresh checkout once before the first `build` or `publish`.** The CLI runs the
+tests before it builds anything, and the desktop tests need the engine and helper files in
+`out/desktop-native`. Without them the run stops with `resource path
+…/madi-audio-decode-aarch64-apple-darwin doesn't exist`. `prepare-native` builds the engine
+too:
+
+```sh
+apps/macos/scripts/fetch_runtime_assets.sh
+npm --prefix apps/desktop ci
+npm --prefix apps/desktop run prepare-native
+```
+
+**Keep the release Mac unlocked until notarization ends.** While the screen is locked,
+`notarytool` cannot read its profile from the login keychain. The build then stops after
+signing, with `No Keychain password item found for profile: madi`, although the profile is
+there. Unlock the screen and run the same command again. This check should print the history:
+
+```sh
+xcrun notarytool history --keychain-profile madi
+```
+
 Use `apps/macos/scripts/madi_release.sh` as the release entrypoint. It accepts
 the exact subcommands below:
 

@@ -42,7 +42,8 @@ large-v3-turbo model.
 | In-app updates | ✓ | — |
 | Runs on | Metal GPU | CPU (AVX2), with help from the graphics chip: speech recognition on integrated or discrete graphics, translation on discrete graphics only |
 
-The Windows version is a test version. CI tests it, but it has run on only two real PCs so far, and on
+The Windows version is a test version. CI tests it, but **it has not been tried on a wide range of
+Windows PCs**: so far mainly on an LG gram (Core i5, integrated graphics) and on AWS EC2. On
 integrated graphics it [falls behind the speaker](#limits-on-integrated-graphics). What comes next is in the [roadmap](ROADMAP.md). A Linux version has not been started.
 
 ## Install
