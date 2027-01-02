@@ -4,7 +4,10 @@ Released builds are published to the S3 `stable` channel and served through
 CloudFront; the in-app updater reads `channels/stable/latest.json`. Release
 mechanics and the git-tag rule are in [docs/RELEASE.md](RELEASE.md).
 
-**Current `stable`: 1.0.2** (2026-12-27, `v1.0.2`). Past meetings open from the first screen, and a
+**Current `stable`: 1.1.0** (2027-01-03, `v1.1.0`). Live meetings on the Mac tell speakers apart with
+NVIDIA's Nemotron 3 Diarization, the speaker panel is back, and long recordings are cut in pauses
+instead of every 30 seconds. It is the first version with a Windows installer, a test version.
+**1.0.2** (2026-12-27, `v1.0.2`): past meetings open from the first screen, and a
 translation can be corrected in the Detail view. It also fixes the title bar color and the
 **Detail** button in the English app. **1.0.1** (2026-12-23, `v1.0.1`) fixes words that could go missing from
 the end of a segment while another app was using the GPU, and builds the speech engine with

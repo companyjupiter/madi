@@ -105,6 +105,10 @@ def prepare(zig, target):
 
 def package(host, runtime, dest):
     entries = [(host, "Madi.exe")]
+    # A build with the GNU target loads WebView2 through this DLL; MSVC links it in.
+    loader = host.with_name("WebView2Loader.dll")
+    if loader.is_file():
+        entries.append((loader, loader.name))
     entries.extend((runtime / name, name) for name in RUNTIME)
     entries.extend((runtime / "assets" / name, "assets/"+name) for name in ASSETS)
     entries.extend((ROOT / name, name) for name in ("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"))
@@ -120,10 +124,12 @@ def package(host, runtime, dest):
 
 def make_installer(bundle, output, makensis):
     # The installer embeds the same files as the portable distribution.
+    # Microsoft replaces the file behind this link now and then. Check the new
+    # one's Microsoft signature before changing the hash.
     cache = ROOT / "out/desktop-native/download-cache"
     cache.mkdir(parents=True, exist_ok=True)
     webview = download("https://go.microsoft.com/fwlink/p/?LinkId=2124703",
-                       "32b9a5803be0d338b20f3faf9bd0932bead82320158c03d3807eddca081494b4", cache)
+                       "63e5bf691a7ef836950a28ab98dca63a0572bdadabe15a69588e61cf7f1812a1", cache)
     output.parent.mkdir(parents=True, exist_ok=True)
     define = "/D" if os.name == "nt" else "-D"
     with tempfile.TemporaryDirectory() as temp:
@@ -140,7 +146,8 @@ def make_installer(bundle, output, makensis):
         manifest.write_text("\n".join(removals), encoding="utf-8")
         dest = work / "Setup.exe"
         values = {"OUTPUT": dest, "ICON": ROOT / "apps/desktop/src-tauri/icons/icon.ico",
-                  "PAYLOAD": payload, "BOOTSTRAPPER": webview, "REMOVE_FILES": manifest}
+                  "PAYLOAD": payload, "BOOTSTRAPPER": webview, "REMOVE_FILES": manifest,
+                  "VERSION": (ROOT / "VERSION").read_text(encoding="utf-8").strip()}
         subprocess.run([makensis, *(define + key + "=" + str(path) for key, path in values.items()),
                         str(ROOT / "apps/desktop/windows/installer.nsi")], check=True)
         shutil.copyfile(dest, output)

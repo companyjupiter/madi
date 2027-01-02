@@ -13,27 +13,46 @@ App 界面没有中文，下面以英文界面为准。
 | 翻译、AI 摘要 | ✓ |
 | 转写 WAV 文件（PCM、float） | ✓ |
 | 词级时间戳、语言自动检测 | ✓ |
-| 使用 CPU 运行；集成或独立显卡更快时用显卡识别语音 | ✓ |
+| 使用 CPU 运行，集成或独立显卡协助语音识别 | ✓ |
 | 自动保存、以往会议、导出 | ✓ |
 | 逐行播放音频；打开 MP3、M4A 或视频 | — |
 | App 内更新 | — |
 
-其他章节介绍的是 Mac 版，但录音、说话人、翻译和摘要的界面相同。文中的 ⌘ 请换成 Ctrl。Windows 版经过自动测试，但尚未在多种真实电脑上验证。
+其他章节介绍的是 Mac 版，但录音、说话人、翻译和摘要的界面相同。文中的 ⌘ 请换成 Ctrl。Windows 版是测试版：经过自动测试，但目前只在两台真实电脑上运行过。
 
 ## 获取方式
 
-目前还没有公开发布的 Windows 安装包。请按照[构建说明](https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription)自行构建 ZIP 或安装程序。
+1. 从[最新版本](https://github.com/companyjupiter/madi/releases/latest)下载 **Madi-Setup-…-x64.exe**。
+2. 打开文件。安装程序没有代码签名，Windows 会显示警告，请选择 **更多信息 → 仍要运行**。
+3. 安装程序会为当前用户安装 Madi；如果缺少 Microsoft WebView2 Runtime，会一并安装。
 
-- **ZIP：** 解压整个文件夹，然后打开 **Madi.exe**。需要 Microsoft WebView2 Runtime。
-- **安装程序：** 为当前用户安装 Madi；如果缺少 WebView2，会一并安装。
-
-构建结果没有代码签名，打开时 Windows 可能会显示警告。
+要确认文件与发布的一致，请用 PowerShell 的 `Get-FileHash` 算出 SHA-256，并与发布页上的值比较。Windows 版不会自动更新；有新版本时，请下载并运行新的安装程序。如需自行构建便携 ZIP 或安装程序，请参阅[构建说明](https://github.com/companyjupiter/madi/blob/main/apps/desktop/README.md#windows-x64-file-transcription)。
 
 ## 所需配置
 
 - **处理器：** 支持 AVX2 的 x64 CPU（2013 年以后的大多数电脑）。更旧的处理器只能转写文件。
 - **内存：** 建议 16 GB。内存达到 8 GB 时，Madi 会在启动时预先加载语音模型，约占 1 GB。翻译使用适合实时会议的小模型（DNA 3.0 2B，约 1.3 GB）。
 - **速度：** 语音识别和翻译共用 CPU。电脑较慢时，文字和译文会晚一些出现，并且会减少预览，优先处理已确定的句子。
+
+## 集成显卡的限制
+
+Intel Iris Xe 这类集成显卡几乎没有自己的显存。它与 CPU 共用电脑的内存、速度和功耗，因此只能分担 CPU 的工作，并不比 CPU 更快。Madi 把语音识别中最重的一步和说话人区分交给集成显卡，包括翻译在内的其余工作都由 CPU 完成。
+
+以下数值是在一台 Core i5-1340P、Iris Xe、16 GB 内存的笔记本上用 1.1.0 测试版测得的。
+
+| 实时会议 | 一句话说完到最终文字出现的时间 |
+|---|---|
+| 仅转写，第一分钟 | 3～6 秒 |
+| 仅转写，第二分钟 | 7～12 秒 |
+| 同时翻译 | 通常 4～10 秒，最长 25 秒；译文再晚 2～4 秒 |
+
+如果文字落后太多：
+
+- 不要选择 **Output language**（输出语言）。这类电脑跟不上的主要是翻译。
+- 在设置中关闭 **Live preview**（实时预览）。
+- 接通电源，并把 Windows 的电源模式设为最佳性能。
+
+发布的版本在落后时会暂停预览。这能改善多少，以及独立显卡的速度，都还没有在真实电脑上测量。
 
 ## 首次运行
 

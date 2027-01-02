@@ -52,6 +52,7 @@ Section "Install"
   ; Shortcut of earlier builds
   Delete "$SMPROGRAMS\Madi\Madi Graphics Report.lnk"
   WriteRegStr HKCU "${PRODUCT_KEY}" "DisplayName" "Madi"
+  WriteRegStr HKCU "${PRODUCT_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${PRODUCT_KEY}" "DisplayIcon" "$INSTDIR\Madi.exe"
   WriteRegStr HKCU "${PRODUCT_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${PRODUCT_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

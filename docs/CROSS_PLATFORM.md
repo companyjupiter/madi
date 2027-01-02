@@ -21,7 +21,7 @@ Windows engine dependencies that must be resolved before product completion.
 | Linux engine | None selected | Needs CUDA and/or CPU backend |
 | Desktop app | Tauri (`apps/desktop`, `crates/`) with Core Audio and ScreenCaptureKit on macOS, WASAPI on Windows | macOS: full product. Windows: no line playback, WAV files only |
 | macOS packaging | `.app`, codesign, notarization, DMG | Published |
-| Windows packaging | Portable ZIP and per-user NSIS installer | Built from source, unsigned, not published |
+| Windows packaging | Portable ZIP and per-user NSIS installer | The installer is published as a test version, unsigned. The ZIP is built from source |
 | Dashboard | Vite web dashboard | Portable as web UI |
 
 ## Target architecture
@@ -56,7 +56,9 @@ model is stored under `%APPDATA%\Madi`, and the Mac's screens work with WASAPI
 capture, speaker labels, translation, summaries and native Windows dialogs. Still open:
 
 - Check it on real Intel, AMD and NVIDIA PCs.
-- Sign and publish a download.
+- Sign the download.
+- Keep up with live translation on integrated graphics
+  ([measured limits](../README.md#limits-on-integrated-graphics)).
 - Open compressed audio and video, and play a line's audio.
 - Run the decoder on graphics chips as well.
 

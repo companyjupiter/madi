@@ -2,8 +2,8 @@
 
 This directory holds the Madi desktop app for both platforms. Since 1.0.0 the
 published Mac app is built from it by `scripts/make_release_app.sh`, through
-`apps/macos/scripts/madi_release.sh`. On Windows x64 it builds an app that
-transcribes WAV files; see [below](#windows-x64-file-transcription).
+`apps/macos/scripts/madi_release.sh`. The Windows x64 test version comes from it too; see
+[below](#windows-x64-file-transcription).
 The rest of this page describes the debug development host on macOS, `Madi UI Dev.app`.
 The host has its own `tv.devart.madi.parity` identifier and persists its settings
 separately. On macOS it reads the original model locations and initial settings,
@@ -145,6 +145,9 @@ Q8 download separately.
 
 ### Automatic graphics on Windows
 
+What an integrated chip can and cannot keep up with, in numbers from a real PC, is in the
+[README](../../README.md#limits-on-integrated-graphics).
+
 `madi-engine.exe` can run the Whisper encoder on any Direct3D 11 chip
 (`engine/cpu/graphics.zig`, `encoder.hlsl`, `device_d3d11.c`). Windows reports
 whether a chip shares the CPU's memory. An integrated chip qualifies when it can
@@ -217,4 +220,6 @@ python ../../scripts/prepare_windows_cpu.py --package-host ../../target/release/
 
 Setup installs Madi and the Start menu shortcuts for the current user and checks
 for WebView2. If needed, the bundled Microsoft bootstrapper downloads Evergreen.
+Microsoft replaces that file now and then. When `prepare_windows_cpu.py` reports a
+SHA-256 mismatch for it, check the new file's Microsoft signature, then update the hash.
 Uninstall through Windows Settings. Downloaded models are retained.

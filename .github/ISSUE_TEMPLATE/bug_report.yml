@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Madi version
-      description: For example 1.0.2. For a Windows build, give the commit it was built from
+      description: For example 1.1.0. If you built it yourself, give the commit
     validations:
       required: true
   - type: input

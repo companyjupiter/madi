@@ -9,12 +9,18 @@ new network destination or a new category of stored data must update this file.
 
 ### Windows
 
-- Madi transcribes the WAV file you choose with the bundled engine. It does not record
-  audio, and it does not save transcripts automatically.
-- The speech model is stored under `%APPDATA%\Madi`.
-- `%LOCALAPPDATA%\Madi\graphics.txt` records the CPU vendor, the selected processor or
-  GPU and speed checks. It contains no audio, file name or transcript.
-- Working files are written to the temporary folder during a transcription.
+- While you record, microphone and system audio (everything the PC plays) go to the
+  bundled transcription engine. A WAV file you choose is read by the same engine.
+- Finished transcripts are saved automatically to `madi` in your Documents folder, or to
+  a folder you choose. You can turn this off.
+- The speech, speaker and translation models are stored under `%APPDATA%\Madi`. Your
+  settings and glossary are under `%APPDATA%\com.companyjupiter.madi`.
+- `%LOCALAPPDATA%\Madi` holds `diagnostics.txt`, `graphics.txt` and
+  `translation-graphics.txt`: the processor, memory size and graphics chips, the chosen
+  one, and how long loading, transcribing and translating took. They contain no audio,
+  file name or transcript. Nothing sends them; **Copy diagnostics** puts them on the
+  clipboard for you.
+- Short WAV pieces are written to the temporary folder during a transcription.
 
 ### macOS
 
@@ -42,9 +48,10 @@ Madi connects to the network only for software and model delivery:
 
 - the speech model and optional translation model are downloaded from the URLs
   declared in `crates/madi-core/src/assets.rs`; downloaded files are verified by SHA-256;
-- update metadata and appcast files are read from `madi.devart.tv`; and
-- Sparkle downloads an update selected by the user and verifies its EdDSA
-  signature. The legacy updater also verifies byte size and SHA-256.
+- on a Mac, update metadata and appcast files are read from `madi.devart.tv`;
+- on a Mac, Sparkle downloads an update selected by the user and verifies its EdDSA
+  signature. The legacy updater also verifies byte size and SHA-256; and
+- the Windows installer downloads the WebView2 Runtime from Microsoft if the PC lacks it.
 
 Normal transcription, diarization, translation, and summaries do
 not call a cloud inference service.
@@ -56,7 +63,8 @@ requests.
 
 ## Permissions
 
-- **Microphone:** captures microphone audio when the user starts a session.
+- **Microphone:** captures microphone audio when the user starts a session. On Windows,
+  system audio needs no permission, so none is asked for.
 - **Screen Recording / System Audio:** captures audio playing on the Mac. Video
   frames are discarded.
 - **Calendar:** the codebase contains a local, read-only meeting-context bridge.
@@ -79,7 +87,8 @@ Delete exported transcripts from the selected save folder. Delete downloaded
 models, debug bundles, voiceprints, and local caches by removing
 `~/Library/Application Support/Madi/` (and the legacy
 `~/Library/Application Support/Sovereign/` cache if present) while Madi is not
-running. App preferences can be cleared with:
+running. On Windows, delete `%APPDATA%\Madi`, `%LOCALAPPDATA%\Madi` and the
+`com.companyjupiter.madi` folders beside them. App preferences on a Mac can be cleared with:
 
 ```sh
 defaults delete com.companyjupiter.madi

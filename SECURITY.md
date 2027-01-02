@@ -21,7 +21,8 @@ Useful to know when you assess impact:
   size in the release feed.
 - The app is distributed outside the Mac App Store and is not sandboxed. DMGs from
   1.0.0 on are signed with a Developer ID and notarized by Apple.
-- Windows builds are made from source and are not code-signed.
+- The Windows installer is a test version. It is not code-signed and does not update
+  itself; its SHA-256 is in the GitHub Release.
 - Session debug bundles (Settings → diagnostic capture) contain transcripts and
   audio-derived data. Never attach one to a public issue.
 
@@ -31,4 +32,10 @@ and in `https://madi.devart.tv/channels/stable/latest.json`):
 
 ```sh
 shasum -a 256 madi-<version>-arm64.dmg
+```
+
+The SHA-256 of the Windows installer is in the GitHub Release only. In PowerShell:
+
+```powershell
+Get-FileHash Madi-Setup-<version>-x64.exe
 ```

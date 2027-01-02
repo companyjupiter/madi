@@ -5,7 +5,8 @@ are the source of truth for work in progress.
 
 ## Now
 
-- a signed, published Windows download, checked on real Intel, AMD and NVIDIA PCs
+- a code-signed Windows download, checked on real Intel, AMD and NVIDIA PCs
+- live meetings on Windows that keep up on integrated graphics, with translation
 - reliable local transcription, speaker attribution, and export on Apple Silicon
 - transparent open-source builds, licensing boundaries, release provenance, and
   reproducible release checks
