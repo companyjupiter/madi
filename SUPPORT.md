@@ -1,9 +1,11 @@
 # Support
 
 Madi runs on Apple Silicon Macs with macOS 14 or later and on Windows x64. On
-macOS, the latest stable release is the supported binary. Windows transcribes WAV
-files only and has no published download yet. Source builds on both systems are
-supported on a best-effort basis. See [Platforms](README.md#platforms).
+macOS, the latest stable release is the supported binary. The Windows installer is a
+test version: it and source builds on both systems are supported on a best-effort
+basis. If Windows is slow, first read
+[Limits on integrated graphics](README.md#limits-on-integrated-graphics), and attach
+what Settings → Model → **Copy diagnostics** gives you. See [Platforms](README.md#platforms).
 
 - Installation and usage: [user manual](docs/manual/en/01-getting-started.md)
 - Bugs: [bug report](https://github.com/companyjupiter/madi/issues/new?template=bug_report.yml)

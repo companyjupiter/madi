@@ -44,7 +44,7 @@ and native save/reopen interaction have not been exercised.
 - Unnamed speakers are saved and exported under the number on screen, not the
   engine id. The formatting functions are unchanged; the caller passes the labels
   (`SpeakerNumbers::labels`). A reopened file keeps its written numbers, except one
-  from before 1.0.3 with a `Speaker 0`, which is numbered in order of appearance.
+  from before 1.1.0 with a `Speaker 0`, which is numbered in order of appearance.
 
 ## File ownership
 

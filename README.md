@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/companyjupiter/madi/releases/latest"><b>⬇&nbsp; Download for Mac</b></a>
-  &nbsp;·&nbsp; <a href="#windows"><b>Build for Windows</b></a>
+  &nbsp;·&nbsp; <a href="#windows"><b>Windows test version</b></a>
   &nbsp;·&nbsp; <a href="docs/manual/en/01-getting-started.md"><b>Manual</b></a>
   &nbsp;·&nbsp; <a href="README_KR.md"><b>한국어</b></a>
 </p>
@@ -31,7 +31,7 @@ large-v3-turbo model.
 | | macOS | Windows |
 |---|---|---|
 | Computer | Apple Silicon (M1 or newer), macOS 14+ | x64 |
-| How to get it | [download](https://github.com/companyjupiter/madi/releases/latest) or Homebrew, notarized by Apple | [build from source](#windows), no download yet |
+| How to get it | [download](https://github.com/companyjupiter/madi/releases/latest) or Homebrew, notarized by Apple | [test version](#windows), not code-signed |
 | Transcribe files | audio and video | WAV (PCM or float) |
 | Word timestamps, language detection | ✓ | ✓ |
 | Live transcription (microphone, system audio) | ✓ | ✓ |
@@ -40,10 +40,10 @@ large-v3-turbo model.
 | Translation and summaries | ✓ | ✓ |
 | Play a line's audio | ✓ | — |
 | In-app updates | ✓ | — |
-| Runs on | Metal GPU | CPU (AVX2), with speech recognition on integrated or discrete graphics, and translation on discrete graphics, when that is faster |
+| Runs on | Metal GPU | CPU (AVX2), with help from the graphics chip: speech recognition on integrated or discrete graphics, translation on discrete graphics only |
 
-The Windows version is tested in CI but has not been checked on a range of real PCs yet.
-What comes next is in the [roadmap](ROADMAP.md). A Linux version has not been started.
+The Windows version is a test version. CI tests it, but it has run on only two real PCs so far, and on
+integrated graphics it [falls behind the speaker](#limits-on-integrated-graphics). What comes next is in the [roadmap](ROADMAP.md). A Linux version has not been started.
 
 ## Install
 
@@ -69,17 +69,46 @@ or drop in a file. 8 GB of memory is enough.
 
 ### Windows
 
-There is no published download yet. On an x64 PC, follow the
-[Windows build guide](apps/desktop/README.md#windows-x64-file-transcription) to make a
-portable ZIP or an installer. The build is not code-signed, so Windows may show a warning.
+Download **Madi-Setup-…-x64.exe** (~44 MB) from the
+[latest release](https://github.com/companyjupiter/madi/releases/latest). It is a test
+version and is not code-signed, so Windows warns before it opens: choose **More info → Run
+anyway**. You can compare the file with the SHA-256 in the release first. To make a portable
+ZIP or the installer yourself, follow the
+[Windows build guide](apps/desktop/README.md#windows-x64-file-transcription).
 
-1. Extract the whole ZIP and open **Madi.exe**, or run the installer. The ZIP needs the
-   Microsoft WebView2 Runtime; the installer adds it if it is missing.
+1. Run the installer. It installs Madi for the current user and adds the Microsoft WebView2
+   Runtime if it is missing.
 2. Download the speech and speaker models once (~975 MB), and the translation model if you
    want it.
 3. Start recording, or open a WAV file.
 
-[Madi on Windows](docs/manual/en/08-windows.md) in the manual covers the rest.
+[Madi on Windows](docs/manual/en/08-windows.md) in the manual covers the rest. The Windows
+version does not update itself; look for new versions on the release page.
+
+#### Limits on integrated graphics
+
+An integrated graphics chip, such as Intel Iris Xe, has almost no memory of its own (128 MB on
+the PC below). It borrows the PC's memory and shares its speed and power budget with the CPU,
+so it takes work off the CPU but is no faster than it. Madi therefore gives it only the heaviest
+step of speech recognition and telling speakers apart. The CPU writes the words and does all
+of the translation.
+
+Measured on a laptop with a Core i5-1340P, Iris Xe and 16 GB, with test builds of 1.1.0:
+
+| Live meeting | How long after a sentence its final text appears |
+|---|---|
+| Transcription only, first minute | 3–6 seconds |
+| Transcription only, second minute | 7–12 seconds |
+| With translation | usually 4–10 seconds, up to 25; the translation follows 2–4 seconds later |
+
+- **Transcription only** is usable live on such a PC. **Live translation cannot keep up**
+  with people who talk without a break.
+- To shorten the delay, leave the output language off, turn off **Live preview** in
+  Settings, plug the PC in and set Windows' power mode to **Best performance**.
+- The released build pauses the preview while it is behind, which should help, but that has
+  not been measured on a PC yet.
+- The speed of discrete graphics from NVIDIA, AMD and Intel has not been measured on a real
+  PC either.
 
 ## What you can do on a Mac
 
@@ -142,8 +171,10 @@ cd apps/desktop && npm ci && npm run test:ui
 | Translation engines | `engine/prebuilt` | Mac and Windows, shipped as binaries |
 | Mac release | `apps/macos` | the scripts that build, sign and publish the Mac app |
 
-The speech engine runs as a separate process. On an M4 Pro the Mac engine peaks at 1.05 GB of memory and makes 2.17% word errors on
-LibriSpeech clean. [The Mac speech engine](docs/ENGINE.md) has the command-line tools, all
+The speech engine runs as a separate process. On an M4 Pro the Mac engine peaks at 1.05 GB of
+memory for a short file and uses 1.26 GB in a live meeting with speaker labels. It makes 2.17%
+word errors on LibriSpeech clean. In live meetings the average speaker error over seven test
+recordings is 14.8%. [The Mac speech engine](docs/ENGINE.md) has the command-line tools, all
 measurements and how they were taken.
 
 ## Documentation
@@ -160,7 +191,8 @@ measurements and how they were taken.
 
 ## Version history
 
-Madi 1.0.0 (December 2026) replaced the SwiftUI app with the Tauri app and moved Madi's own
+Madi 1.1.0 (January 2027) brought a new speaker model for live meetings, the speaker panel and
+the first Windows download. Madi 1.0.0 (December 2026) replaced the SwiftUI app with the Tauri app and moved Madi's own
 code to Apache-2.0. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release, and
 [docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md) covers the versions before it.
 
@@ -174,8 +206,9 @@ The translation engines are separate programs under their own
 [free binary license](engine/prebuilt/LICENSE.md), so the downloads as a whole are not
 open source. [docs/PROVENANCE.md](docs/PROVENANCE.md) draws the exact line.
 
-Madi builds on OpenAI Whisper (MIT), WeSpeaker (Apache-2.0, weights CC BY 4.0), Silero VAD
-(MIT), pyannote segmentation-3.0 (MIT), DNA3.0 by Dnotitia (Apache-2.0), Sparkle (MIT) and,
-on Windows, OpenBLAS (BSD-3-Clause).
+Madi builds on OpenAI Whisper (MIT), WeSpeaker (Apache-2.0, weights CC BY 4.0), NVIDIA
+Nemotron 3 Diarization (weights OpenMDW-1.1, downloaded from NVIDIA), Silero VAD (MIT),
+pyannote segmentation-3.0 (MIT), DNA3.0 by Dnotitia (Apache-2.0), Sparkle (MIT) and, on
+Windows, OpenBLAS (BSD-3-Clause).
 The full notices are in [NOTICE](NOTICE) and
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

@@ -69,7 +69,7 @@ impl SpeakerNumbers {
         labels
     }
     /// The numbers written in a reopened transcript, where the id of an unnamed
-    /// speaker is its number. `None` for a file from before 1.0.3 that has a
+    /// speaker is its number. `None` for a file from before 1.1.0 that has a
     /// "Speaker 0", which the screen never shows: number that one afresh.
     pub fn written(lines: &[Line], names: &BTreeMap<i64, String>) -> Option<Self> {
         let ids = || lines.iter().map(|line| line.speaker);

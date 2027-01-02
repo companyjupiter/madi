@@ -253,6 +253,24 @@ Treat `releases/index.json` and `channels/<channel>/latest.json` as single-write
 mutable metadata. The publisher uses read-modify-write semantics without a
 lock, so run one publisher at a time.
 
+### Windows test version
+
+The CLI above releases the Mac app only. The Windows installer is built on the release Mac
+from the same commit and added to the same GitHub Release. It is not on S3 or in the update
+feed, and it is not code-signed. It needs NSIS (`makensis`), the Rust target
+`x86_64-pc-windows-gnu` and a MinGW-w64 linker:
+
+```sh
+V="$(cat VERSION)"; HOST=target/x86_64-pc-windows-gnu/release/madi-desktop.exe
+(cd apps/desktop && npm run tauri -- build --no-bundle --target x86_64-pc-windows-gnu --config "{\"version\":\"$V\"}")
+python3 scripts/prepare_windows_cpu.py
+python3 scripts/prepare_windows_cpu.py --package-host "$HOST" \
+  --zip "out/Madi-$V-Windows-x64.zip" --installer "out/Madi-Setup-$V-x64.exe"
+```
+
+Name the asset `Madi-Setup-<version>-x64.exe`, call it a test version in the release notes, and
+put its SHA-256 there. Publish the GitHub Release with the DMG in it as usual.
+
 ### Git tags
 
 `publish` never touches GitHub, so it does not create the git tag. Tag
